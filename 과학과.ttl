@@ -1,0 +1,272 @@
+@prefix ex:   <https://example.org/curriculum/science#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix dc:   <http://purl.org/dc/elements/1.1/> .
+
+ex:ScienceCurriculum a owl:Ontology ;
+    dc:title "2022 개정 초등학교 과학과 교육과정 구조화"@ko ;
+    dc:description "2022 개정 초등학교 과학과 영역, 핵심 아이디어, 내용 범주 및 교과 역량을 표현한 온톨로지"@ko .
+
+# --- RDFS: 클래스 정의 ---
+ex:Curriculum a owl:Class ; rdfs:label "교육과정"@ko .
+ex:Subject a owl:Class ; rdfs:subClassOf ex:Curriculum ; rdfs:label "교과"@ko .
+ex:LearningArea a owl:Class ; rdfs:label "내용 영역"@ko .
+ex:CoreIdea a owl:Class ; rdfs:label "핵심 아이디어"@ko .
+ex:ContentElement a owl:Class ; rdfs:label "내용 요소"@ko .
+ex:Competency a owl:Class ; rdfs:label "역량"@ko .
+ex:ProcessSkill a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "과정·기능"@ko .
+ex:ValueAttitude a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "가치·태도"@ko .
+ex:KnowledgeUnderstanding a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "지식·이해"@ko .
+
+# --- 속성 정의 (Object & Datatype Properties) ---
+ex:hasArea a owl:ObjectProperty ;
+    rdfs:domain ex:Subject ; rdfs:range ex:LearningArea ; rdfs:label "포함 영역"@ko .
+ex:hasCoreIdea a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:CoreIdea ; rdfs:label "핵심 아이디어"@ko .
+ex:hasContentElement a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:ContentElement ; rdfs:label "내용 요소"@ko .
+ex:developsCompetency a owl:ObjectProperty ;
+    rdfs:domain ex:Subject ; rdfs:range ex:Competency ; rdfs:label "함양 역량"@ko .
+ex:relatedToArea a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:LearningArea ; rdfs:label "관련 영역"@ko .
+ex:gradeBand a owl:DatatypeProperty ;
+    rdfs:domain ex:ContentElement ; rdfs:range xsd:string ; rdfs:label "학년군"@ko .
+ex:description a owl:DatatypeProperty ;
+    rdfs:range xsd:string ; rdfs:label "설명"@ko .
+
+# --- OWL: 제약 및 공리 ---
+ex:LearningArea owl:disjointWith ex:CoreIdea, ex:ContentElement, ex:Competency .
+ex:CoreIdea owl:disjointWith ex:ContentElement, ex:Competency .
+ex:KnowledgeUnderstanding owl:disjointWith ex:ProcessSkill, ex:ValueAttitude .
+ex:ProcessSkill owl:disjointWith ex:ValueAttitude .
+
+# --- RDF: 교과 개체 ---
+ex:Science a ex:Subject ;
+    rdfs:label "과학"@ko ;
+    ex:description "자연 현상에 대한 호기심을 바탕으로 과학적 소양을 기르고 탐구 능력을 함양하는 교과"@ko ;
+    ex:hasArea ex:MovementEnergy, ex:MatterMatterChange, ex:LifeEcosystem, ex:EarthSpace .
+
+# --- 교과 역량 인스턴스 ---
+ex:Comp_1 a ex:Competency ;
+    rdfs:label "과학적 사고력"@ko ;
+    ex:description "과학적 지식과 증거를 바탕으로 논리적이고 합리적으로 사고하는 역량"@ko .
+ex:Science ex:developsCompetency ex:Comp_1 .
+ex:Comp_2 a ex:Competency ;
+    rdfs:label "과학적 탐구 능력"@ko ;
+    ex:description "자연 현상에 대해 문제를 제기하고 가설을 검증하며 실험을 수행하는 역량"@ko .
+ex:Science ex:developsCompetency ex:Comp_2 .
+ex:Comp_3 a ex:Competency ;
+    rdfs:label "과학적 문제 해결력"@ko ;
+    ex:description "과학적 지식과 과학기술을 활용하여 실생활 문제를 창의적으로 해결하는 역량"@ko .
+ex:Science ex:developsCompetency ex:Comp_3 .
+ex:Comp_4 a ex:Competency ;
+    rdfs:label "과학적 의사소통 능력"@ko ;
+    ex:description "과학적 탐구 결과와 주장을 타당한 근거와 함께 표현하고 소통하는 역량"@ko .
+ex:Science ex:developsCompetency ex:Comp_4 .
+ex:Comp_5 a ex:Competency ;
+    rdfs:label "과학적 참여와 평생 학습 능력"@ko ;
+    ex:description "과학기술의 사회적 영향력을 이해하고 사회적 문제 해결에 참여하는 역량"@ko .
+ex:Science ex:developsCompetency ex:Comp_5 .
+
+# --- 내용 영역 및 핵심 아이디어, 내용 요소 ---
+# [영역] 운동과 에너지
+ex:MovementEnergy a ex:LearningArea ;
+    rdfs:label "운동과 에너지"@ko .
+ex:MovementEnergy_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "운동과 에너지 핵심 아이디어 1"@ko ;
+    ex:description "물체의 운동은 힘의 작용에 의해 변하며 위치와 속력으로 기술된다."@ko .
+ex:MovementEnergy ex:hasCoreIdea ex:MovementEnergy_CoreIdea_1 .
+ex:MovementEnergy_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "물체의 무게와 힘"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MovementEnergy ex:hasContentElement ex:MovementEnergy_Elem_1_1 .
+ex:MovementEnergy_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "속력과 운동"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MovementEnergy ex:hasContentElement ex:MovementEnergy_Elem_1_2 .
+ex:MovementEnergy_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "도구와 기계"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MovementEnergy ex:hasContentElement ex:MovementEnergy_Elem_1_3 .
+ex:MovementEnergy_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "운동과 에너지 핵심 아이디어 2"@ko ;
+    ex:description "빛, 소리, 열, 전기는 에너지의 형태로서 다양한 현상을 일으키고 변환된다."@ko .
+ex:MovementEnergy ex:hasCoreIdea ex:MovementEnergy_CoreIdea_2 .
+ex:MovementEnergy_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "빛의 굴절과 반사"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MovementEnergy ex:hasContentElement ex:MovementEnergy_Elem_2_1 .
+ex:MovementEnergy_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "소리의 성질"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MovementEnergy ex:hasContentElement ex:MovementEnergy_Elem_2_2 .
+ex:MovementEnergy_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "온도와 열의 이동"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MovementEnergy ex:hasContentElement ex:MovementEnergy_Elem_2_3 .
+ex:MovementEnergy_Elem_2_4 a ex:KnowledgeUnderstanding ;
+    rdfs:label "전기 회로"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MovementEnergy ex:hasContentElement ex:MovementEnergy_Elem_2_4 .
+ex:MovementEnergy_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "실험 기구 조작하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MovementEnergy ex:hasContentElement ex:MovementEnergy_Skill_1 .
+ex:MovementEnergy_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "힘과 운동 측정하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MovementEnergy ex:hasContentElement ex:MovementEnergy_Skill_2 .
+ex:MovementEnergy_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "변인 통제 실험 수행하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MovementEnergy ex:hasContentElement ex:MovementEnergy_Skill_3 .
+
+# [영역] 물질
+ex:MatterMatterChange a ex:LearningArea ;
+    rdfs:label "물질"@ko .
+ex:MatterMatterChange_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "물질 핵심 아이디어 1"@ko ;
+    ex:description "물질은 고유한 성질을 가지며 고체, 액체, 기체의 상태로 존재한다."@ko .
+ex:MatterMatterChange ex:hasCoreIdea ex:MatterMatterChange_CoreIdea_1 .
+ex:MatterMatterChange_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "물질의 성질"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MatterMatterChange ex:hasContentElement ex:MatterMatterChange_Elem_1_1 .
+ex:MatterMatterChange_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "물질의 상태 변화"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MatterMatterChange ex:hasContentElement ex:MatterMatterChange_Elem_1_2 .
+ex:MatterMatterChange_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "기체의 부피와 압력"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MatterMatterChange ex:hasContentElement ex:MatterMatterChange_Elem_1_3 .
+ex:MatterMatterChange_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "물질 핵심 아이디어 2"@ko ;
+    ex:description "물질의 혼합과 분리는 물질의 성질 차이를 이용하며, 화학 반응을 통해 새로운 물질이 생성된다."@ko .
+ex:MatterMatterChange ex:hasCoreIdea ex:MatterMatterChange_CoreIdea_2 .
+ex:MatterMatterChange_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "혼합물의 분리"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MatterMatterChange ex:hasContentElement ex:MatterMatterChange_Elem_2_1 .
+ex:MatterMatterChange_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "용해와 용액"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MatterMatterChange ex:hasContentElement ex:MatterMatterChange_Elem_2_2 .
+ex:MatterMatterChange_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "산과 염기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MatterMatterChange ex:hasContentElement ex:MatterMatterChange_Elem_2_3 .
+ex:MatterMatterChange_Elem_2_4 a ex:KnowledgeUnderstanding ;
+    rdfs:label "연소와 소화"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MatterMatterChange ex:hasContentElement ex:MatterMatterChange_Elem_2_4 .
+ex:MatterMatterChange_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "물질의 특성 관찰하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MatterMatterChange ex:hasContentElement ex:MatterMatterChange_Skill_1 .
+ex:MatterMatterChange_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "혼합물 분리 실험하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MatterMatterChange ex:hasContentElement ex:MatterMatterChange_Skill_2 .
+ex:MatterMatterChange_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "용액의 진하기 비교하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MatterMatterChange ex:hasContentElement ex:MatterMatterChange_Skill_3 .
+
+# [영역] 생명
+ex:LifeEcosystem a ex:LearningArea ;
+    rdfs:label "생명"@ko .
+ex:LifeEcosystem_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "생명 핵심 아이디어 1"@ko ;
+    ex:description "생물은 세포와 기관으로 구성되며 환경에 적응하며 살아간다."@ko .
+ex:LifeEcosystem ex:hasCoreIdea ex:LifeEcosystem_CoreIdea_1 .
+ex:LifeEcosystem_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "동물의 생활"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:LifeEcosystem ex:hasContentElement ex:LifeEcosystem_Elem_1_1 .
+ex:LifeEcosystem_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "식물의 구조와 기능"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:LifeEcosystem ex:hasContentElement ex:LifeEcosystem_Elem_1_2 .
+ex:LifeEcosystem_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "균류·세균·원생생물"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:LifeEcosystem ex:hasContentElement ex:LifeEcosystem_Elem_1_3 .
+ex:LifeEcosystem_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "생명 핵심 아이디어 2"@ko ;
+    ex:description "생태계는 생물과 환경의 상호작용으로 유지되며 생물 다양성은 보존되어야 한다."@ko .
+ex:LifeEcosystem ex:hasCoreIdea ex:LifeEcosystem_CoreIdea_2 .
+ex:LifeEcosystem_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "생물과 환경"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:LifeEcosystem ex:hasContentElement ex:LifeEcosystem_Elem_2_1 .
+ex:LifeEcosystem_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "먹이 그물"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:LifeEcosystem ex:hasContentElement ex:LifeEcosystem_Elem_2_2 .
+ex:LifeEcosystem_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "생태계 평형과 보전"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:LifeEcosystem ex:hasContentElement ex:LifeEcosystem_Elem_2_3 .
+ex:LifeEcosystem_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "현미경 관찰하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:LifeEcosystem ex:hasContentElement ex:LifeEcosystem_Skill_1 .
+ex:LifeEcosystem_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "생물의 한살이 기록하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:LifeEcosystem ex:hasContentElement ex:LifeEcosystem_Skill_2 .
+ex:LifeEcosystem_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "생태계 모형 설계하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:LifeEcosystem ex:hasContentElement ex:LifeEcosystem_Skill_3 .
+
+# [영역] 지구와 우주
+ex:EarthSpace a ex:LearningArea ;
+    rdfs:label "지구와 우주"@ko .
+ex:EarthSpace_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "지구와 우주 핵심 아이디어 1"@ko ;
+    ex:description "지구는 지표, 대기, 해양으로 이루어져 있으며 끊임없이 변화한다."@ko .
+ex:EarthSpace ex:hasCoreIdea ex:EarthSpace_CoreIdea_1 .
+ex:EarthSpace_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "지층과 화석"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:EarthSpace ex:hasContentElement ex:EarthSpace_Elem_1_1 .
+ex:EarthSpace_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "화산과 지진"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:EarthSpace ex:hasContentElement ex:EarthSpace_Elem_1_2 .
+ex:EarthSpace_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "날씨와 계절의 변화"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:EarthSpace ex:hasContentElement ex:EarthSpace_Elem_1_3 .
+ex:EarthSpace_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "지구와 우주 핵심 아이디어 2"@ko ;
+    ex:description "지구와 달의 운동은 다양한 천체 현상을 만들어내며 태양계는 거대한 시스템을 이룬다."@ko .
+ex:EarthSpace ex:hasCoreIdea ex:EarthSpace_CoreIdea_2 .
+ex:EarthSpace_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "지구의 자전과 공전"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:EarthSpace ex:hasContentElement ex:EarthSpace_Elem_2_1 .
+ex:EarthSpace_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "달의 모양 변화"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:EarthSpace ex:hasContentElement ex:EarthSpace_Elem_2_2 .
+ex:EarthSpace_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "태양계의 행성 탐사"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:EarthSpace ex:hasContentElement ex:EarthSpace_Elem_2_3 .
+ex:EarthSpace_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "지층 모형 만들기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:EarthSpace ex:hasContentElement ex:EarthSpace_Skill_1 .
+ex:EarthSpace_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "날씨 관측 및 일기도 해석하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:EarthSpace ex:hasContentElement ex:EarthSpace_Skill_2 .
+ex:EarthSpace_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "천체 관측 및 모델링하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:EarthSpace ex:hasContentElement ex:EarthSpace_Skill_3 .

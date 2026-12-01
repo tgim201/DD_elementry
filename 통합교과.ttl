@@ -1,0 +1,260 @@
+@prefix ex:   <https://example.org/curriculum/integrated-subjects#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix dc:   <http://purl.org/dc/elements/1.1/> .
+
+ex:IntegratedSubjectsCurriculum a owl:Ontology ;
+    dc:title "2022 개정 초등학교 통합교과(바른생활·슬기로운생활·즐거운생활) 교육과정 구조화"@ko ;
+    dc:description "2022 개정 초등학교 1-2학년군 바른 생활, 슬기로운 생활, 즐거운 생활의 영역, 핵심 아이디어, 내용 범주 및 역량을 표현한 온톨로지"@ko .
+
+# --- RDFS: 클래스 정의 ---
+ex:Curriculum a owl:Class ; rdfs:label "교육과정"@ko .
+ex:Subject a owl:Class ; rdfs:subClassOf ex:Curriculum ; rdfs:label "교과"@ko .
+ex:LearningArea a owl:Class ; rdfs:label "내용 영역"@ko .
+ex:CoreIdea a owl:Class ; rdfs:label "핵심 아이디어"@ko .
+ex:ContentElement a owl:Class ; rdfs:label "내용 요소"@ko .
+ex:Competency a owl:Class ; rdfs:label "역량"@ko .
+ex:ProcessSkill a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "과정·기능"@ko .
+ex:ValueAttitude a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "가치·태도"@ko .
+ex:KnowledgeUnderstanding a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "지식·이해"@ko .
+
+# --- 속성 정의 (Object & Datatype Properties) ---
+ex:hasArea a owl:ObjectProperty ;
+    rdfs:domain ex:Subject ; rdfs:range ex:LearningArea ; rdfs:label "포함 영역"@ko .
+ex:hasCoreIdea a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:CoreIdea ; rdfs:label "핵심 아이디어"@ko .
+ex:hasContentElement a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:ContentElement ; rdfs:label "내용 요소"@ko .
+ex:developsCompetency a owl:ObjectProperty ;
+    rdfs:domain ex:Subject ; rdfs:range ex:Competency ; rdfs:label "함양 역량"@ko .
+ex:relatedToArea a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:LearningArea ; rdfs:label "관련 영역"@ko .
+ex:gradeBand a owl:DatatypeProperty ;
+    rdfs:domain ex:ContentElement ; rdfs:range xsd:string ; rdfs:label "학년군"@ko .
+ex:description a owl:DatatypeProperty ;
+    rdfs:range xsd:string ; rdfs:label "설명"@ko .
+
+# --- OWL: 제약 및 공리 ---
+ex:LearningArea owl:disjointWith ex:CoreIdea, ex:ContentElement, ex:Competency .
+ex:CoreIdea owl:disjointWith ex:ContentElement, ex:Competency .
+ex:KnowledgeUnderstanding owl:disjointWith ex:ProcessSkill, ex:ValueAttitude .
+ex:ProcessSkill owl:disjointWith ex:ValueAttitude .
+
+# --- RDF: 교과 개체 ---
+ex:IntegratedSubjects a ex:Subject ;
+    rdfs:label "통합교과"@ko ;
+    ex:description "초등학교 1-2학년 학생의 발달 특성을 고려하여 자신, 학교, 마을, 계절 등 학생의 삶과 밀접한 주제를 통합적으로 탐구하고 실천하는 교과"@ko ;
+    ex:hasArea ex:SchoolAndI, ex:PeopleAndVillage, ex:NatureAndSeasons, ex:WorldAndFuture .
+
+# --- 교과 역량 인스턴스 ---
+ex:Comp_1 a ex:Competency ;
+    rdfs:label "지금-여기-우리 삶 역량"@ko ;
+    ex:description "자신의 일상과 주변 세계를 주체적으로 인식하고 건강하게 살아가는 역량"@ko .
+ex:IntegratedSubjects ex:developsCompetency ex:Comp_1 .
+ex:Comp_2 a ex:Competency ;
+    rdfs:label "탐구 역량"@ko ;
+    ex:description "주변의 사람, 사물, 자연에 호기심을 가지고 관찰하며 질문하고 탐구하는 역량"@ko .
+ex:IntegratedSubjects ex:developsCompetency ex:Comp_2 .
+ex:Comp_3 a ex:Competency ;
+    rdfs:label "표현 역량"@ko ;
+    ex:description "신체, 음악, 미술, 놀이 등 다양한 감각과 방법으로 자신의 생각과 느낌을 표현하는 역량"@ko .
+ex:IntegratedSubjects ex:developsCompetency ex:Comp_3 .
+ex:Comp_4 a ex:Competency ;
+    rdfs:label "실천 역량"@ko ;
+    ex:description "기본적인 생활 습관과 안전 수칙을 지키며 공동체 속에서 배려하고 협력하는 역량"@ko .
+ex:IntegratedSubjects ex:developsCompetency ex:Comp_4 .
+
+# --- 내용 영역 및 핵심 아이디어, 내용 요소 ---
+# [영역] 학교와 나
+ex:SchoolAndI a ex:LearningArea ;
+    rdfs:label "학교와 나"@ko .
+ex:SchoolAndI_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "학교와 나 핵심 아이디어 1"@ko ;
+    ex:description "학교는 다양한 친구들과 선생님이 함께 생활하며 배우고 성장하는 배움터이다."@ko .
+ex:SchoolAndI ex:hasCoreIdea ex:SchoolAndI_CoreIdea_1 .
+ex:SchoolAndI_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "학교 시설과 친구들"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SchoolAndI ex:hasContentElement ex:SchoolAndI_Elem_1_1 .
+ex:SchoolAndI_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "학급 규칙과 약속"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SchoolAndI ex:hasContentElement ex:SchoolAndI_Elem_1_2 .
+ex:SchoolAndI_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "나의 몸과 마음 돌보기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SchoolAndI ex:hasContentElement ex:SchoolAndI_Elem_1_3 .
+ex:SchoolAndI_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "학교와 나 핵심 아이디어 2"@ko ;
+    ex:description "기본 생활 습관을 바르게 익히고 건강한 자아를 형성한다."@ko .
+ex:SchoolAndI ex:hasCoreIdea ex:SchoolAndI_CoreIdea_2 .
+ex:SchoolAndI_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "바른 생활 습관"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SchoolAndI ex:hasContentElement ex:SchoolAndI_Elem_2_1 .
+ex:SchoolAndI_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "안전한 등하굣길"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SchoolAndI ex:hasContentElement ex:SchoolAndI_Elem_2_2 .
+ex:SchoolAndI_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "친구와 사이좋게 지내기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SchoolAndI ex:hasContentElement ex:SchoolAndI_Elem_2_3 .
+ex:SchoolAndI_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "학교 탐방하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SchoolAndI ex:hasContentElement ex:SchoolAndI_Skill_1 .
+ex:SchoolAndI_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "약속 정하고 지키기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SchoolAndI ex:hasContentElement ex:SchoolAndI_Skill_2 .
+ex:SchoolAndI_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "자기소개 놀이하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SchoolAndI ex:hasContentElement ex:SchoolAndI_Skill_3 .
+
+# [영역] 사람과 마을
+ex:PeopleAndVillage a ex:LearningArea ;
+    rdfs:label "사람과 마을"@ko .
+ex:PeopleAndVillage_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "사람과 마을 핵심 아이디어 1"@ko ;
+    ex:description "마을은 다양한 사람들의 삶의 터전이며 서로 도우며 살아가는 공동체이다."@ko .
+ex:PeopleAndVillage ex:hasCoreIdea ex:PeopleAndVillage_CoreIdea_1 .
+ex:PeopleAndVillage_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "마을의 다양한 직업"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:PeopleAndVillage ex:hasContentElement ex:PeopleAndVillage_Elem_1_1 .
+ex:PeopleAndVillage_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "고마운 이웃들"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:PeopleAndVillage ex:hasContentElement ex:PeopleAndVillage_Elem_1_2 .
+ex:PeopleAndVillage_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "우리 마을의 여러 장소"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:PeopleAndVillage ex:hasContentElement ex:PeopleAndVillage_Elem_1_3 .
+ex:PeopleAndVillage_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "사람과 마을 핵심 아이디어 2"@ko ;
+    ex:description "이웃과 어울려 소통하고 공공장소의 예절과 질서를 실천한다."@ko .
+ex:PeopleAndVillage ex:hasCoreIdea ex:PeopleAndVillage_CoreIdea_2 .
+ex:PeopleAndVillage_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "이웃 배려하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:PeopleAndVillage ex:hasContentElement ex:PeopleAndVillage_Elem_2_1 .
+ex:PeopleAndVillage_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "공공시설 올바르게 이용하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:PeopleAndVillage ex:hasContentElement ex:PeopleAndVillage_Elem_2_2 .
+ex:PeopleAndVillage_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "마을 축제 참여"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:PeopleAndVillage ex:hasContentElement ex:PeopleAndVillage_Elem_2_3 .
+ex:PeopleAndVillage_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "마을 지도 그리기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:PeopleAndVillage ex:hasContentElement ex:PeopleAndVillage_Skill_1 .
+ex:PeopleAndVillage_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "고마운 분들께 편지 쓰기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:PeopleAndVillage ex:hasContentElement ex:PeopleAndVillage_Skill_2 .
+ex:PeopleAndVillage_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "역할놀이(가게 놀이, 직업 놀이)"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:PeopleAndVillage ex:hasContentElement ex:PeopleAndVillage_Skill_3 .
+
+# [영역] 자연과 계절(봄·여름·가을·겨울)
+ex:NatureAndSeasons a ex:LearningArea ;
+    rdfs:label "자연과 계절(봄·여름·가을·겨울)"@ko .
+ex:NatureAndSeasons_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "자연과 계절(봄·여름·가을·겨울) 핵심 아이디어 1"@ko ;
+    ex:description "자연은 계절의 흐름에 따라 변화하며 생명들이 저마다의 모습으로 살아간다."@ko .
+ex:NatureAndSeasons ex:hasCoreIdea ex:NatureAndSeasons_CoreIdea_1 .
+ex:NatureAndSeasons_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "사계절의 날씨 변화"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NatureAndSeasons ex:hasContentElement ex:NatureAndSeasons_Elem_1_1 .
+ex:NatureAndSeasons_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "계절별 동식물의 모습"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NatureAndSeasons ex:hasContentElement ex:NatureAndSeasons_Elem_1_2 .
+ex:NatureAndSeasons_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "자연의 아름다움 느끼기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NatureAndSeasons ex:hasContentElement ex:NatureAndSeasons_Elem_1_3 .
+ex:NatureAndSeasons_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "자연과 계절(봄·여름·가을·겨울) 핵심 아이디어 2"@ko ;
+    ex:description "계절의 변화에 알맞게 생활하며 생명을 소중히 여기고 환경을 보호한다."@ko .
+ex:NatureAndSeasons ex:hasCoreIdea ex:NatureAndSeasons_CoreIdea_2 .
+ex:NatureAndSeasons_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "계절별 생활 모습"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NatureAndSeasons ex:hasContentElement ex:NatureAndSeasons_Elem_2_1 .
+ex:NatureAndSeasons_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "생명 존중 실천"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NatureAndSeasons ex:hasContentElement ex:NatureAndSeasons_Elem_2_2 .
+ex:NatureAndSeasons_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "자연물 놀이"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NatureAndSeasons ex:hasContentElement ex:NatureAndSeasons_Elem_2_3 .
+ex:NatureAndSeasons_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "자연물 관찰하고 채집하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NatureAndSeasons ex:hasContentElement ex:NatureAndSeasons_Skill_1 .
+ex:NatureAndSeasons_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "계절 노래 부르고 신체 표현하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NatureAndSeasons ex:hasContentElement ex:NatureAndSeasons_Skill_2 .
+ex:NatureAndSeasons_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "자연물로 만들기 놀이"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NatureAndSeasons ex:hasContentElement ex:NatureAndSeasons_Skill_3 .
+
+# [영역] 세계와 미래
+ex:WorldAndFuture a ex:LearningArea ;
+    rdfs:label "세계와 미래"@ko .
+ex:WorldAndFuture_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "세계와 미래 핵심 아이디어 1"@ko ;
+    ex:description "세상에는 다양한 나라와 문화가 존재하며 우리는 서로 연결되어 있다."@ko .
+ex:WorldAndFuture ex:hasCoreIdea ex:WorldAndFuture_CoreIdea_1 .
+ex:WorldAndFuture_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "다양한 나라의 문화와 놀이"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:WorldAndFuture ex:hasContentElement ex:WorldAndFuture_Elem_1_1 .
+ex:WorldAndFuture_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "미래의 모습 상상하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:WorldAndFuture ex:hasContentElement ex:WorldAndFuture_Elem_1_2 .
+ex:WorldAndFuture_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "통일과 평화"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:WorldAndFuture ex:hasContentElement ex:WorldAndFuture_Elem_1_3 .
+ex:WorldAndFuture_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "세계와 미래 핵심 아이디어 2"@ko ;
+    ex:description "새로운 세계에 대한 호기심을 가지고 상상력과 창의성을 발휘한다."@ko .
+ex:WorldAndFuture ex:hasCoreIdea ex:WorldAndFuture_CoreIdea_2 .
+ex:WorldAndFuture_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "미래 기술 상상 놀이"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:WorldAndFuture ex:hasContentElement ex:WorldAndFuture_Elem_2_1 .
+ex:WorldAndFuture_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "세계 전통 놀이 체험"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:WorldAndFuture ex:hasContentElement ex:WorldAndFuture_Elem_2_2 .
+ex:WorldAndFuture_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "지구촌 친구들에게 인사하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:WorldAndFuture ex:hasContentElement ex:WorldAndFuture_Elem_2_3 .
+ex:WorldAndFuture_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "세계 여러 나라 전통의상 꾸미기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:WorldAndFuture ex:hasContentElement ex:WorldAndFuture_Skill_1 .
+ex:WorldAndFuture_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "미래 마을 상상화 그리기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:WorldAndFuture ex:hasContentElement ex:WorldAndFuture_Skill_2 .
+ex:WorldAndFuture_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "다문화 놀이하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:WorldAndFuture ex:hasContentElement ex:WorldAndFuture_Skill_3 .

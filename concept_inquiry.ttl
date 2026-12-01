@@ -1,0 +1,395 @@
+@prefix ci:   <http://example.org/concept-inquiry/> .
+@prefix is:   <http://example.org/instruction-strategy#> .
+@prefix read: <http://example.org/reading#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix dc:   <http://purl.org/dc/elements/1.1/> .
+
+# =================================================================
+# 개념기반 탐구 6단계 수업전략 온톨로지 (신규 작성 2026-12-01)
+# -----------------------------------------------------------------
+# - Erickson & French의 개념기반 탐구 모형 중 '성찰하기'를 뺀 6단계를 대상으로 함
+#   (성찰은 단원 전체에 걸쳐 이루어지므로 별도 전략을 두지 않음)
+# - Big6·직소는 지도안 전체를 관통하는 전략이므로 단계별 전략에서 제외
+# - 우리말로 옮겼을 때 어색한 이름(보·생·궁, 색·상·은 등)은 쓰지 않고 수업 현장 용어로 정리
+# - 이미 다른 파일에 정의된 전략은 다시 정의하지 않고 URI로 참조
+#     is:   → instruction_strategy.ttl (정보활용 수업전략)
+#     read: → readstrategy.ttl        (독서전략)
+#   참조 전략의 설명·학년·기능어는 해당 파일의 값을 사용
+# - ci:strat2_ConceptSorting 은 readstrategy.ttl 의 '분류' 기능에서 참조하므로 URI를 유지함
+# - 학년 표기: 저(1~2)·중(3~4)·고(5~6), 저·중, 중·고, 전학년 (instruction_strategy.ttl 과 동일)
+# =================================================================
+
+ci:ConceptBasedInquiryOntology a owl:Ontology ;
+    dc:title "개념기반 탐구 6단계 수업전략 온톨로지"@ko ;
+    rdfs:comment "개념기반 탐구학습의 6단계(관계 맺기–집중하기–조사하기–조직하기–일반화하기–전이하기)별 목표와 초등 수업에 알맞은 교수·학습 전략을 연결한 온톨로지. 정보활용 수업전략·독서전략 온톨로지와 함께 불러와 사용한다."@ko .
+
+# =================================================================
+# 클래스
+# =================================================================
+
+ci:InquiryPhase a owl:Class ;
+    rdfs:label "탐구 단계"@ko .
+
+ci:InquiryStrategy a owl:Class ;
+    rdfs:label "탐구 단계 전략"@ko ;
+    rdfs:comment "개념기반 탐구의 특정 단계에서 학생의 사고를 돕기 위해 쓰는 교수·학습 전략."@ko .
+
+# =================================================================
+# 속성 — 탐구 단계
+# =================================================================
+
+ci:sequenceNumber a owl:DatatypeProperty ;
+    rdfs:domain ci:InquiryPhase ; rdfs:range xsd:integer ;
+    rdfs:label "단계 순서"@ko .
+
+ci:nextPhase a owl:ObjectProperty ;
+    rdfs:domain ci:InquiryPhase ; rdfs:range ci:InquiryPhase ;
+    rdfs:label "다음 단계"@ko .
+
+ci:phaseGoal a owl:DatatypeProperty ;
+    rdfs:domain ci:InquiryPhase ; rdfs:range xsd:string ;
+    rdfs:label "단계 목표"@ko .
+
+ci:teacherRole a owl:DatatypeProperty ;
+    rdfs:domain ci:InquiryPhase ; rdfs:range xsd:string ;
+    rdfs:label "교사의 역할"@ko .
+
+ci:keyQuestionExample a owl:DatatypeProperty ;
+    rdfs:domain ci:InquiryPhase ; rdfs:range xsd:string ;
+    rdfs:label "단계 핵심 발문 예시"@ko .
+
+ci:assessmentFocus a owl:DatatypeProperty ;
+    rdfs:domain ci:InquiryPhase ; rdfs:range xsd:string ;
+    rdfs:label "평가 초점"@ko .
+
+ci:hasStrategy a owl:ObjectProperty ;
+    rdfs:domain ci:InquiryPhase ;
+    rdfs:label "단계에 알맞은 전략"@ko ;
+    rdfs:comment "이 파일의 ci:InquiryStrategy 와 다른 파일의 전략(is:, read:)을 모두 값으로 가질 수 있음."@ko .
+
+# =================================================================
+# 속성 — 전략
+# =================================================================
+
+ci:strategyType a owl:DatatypeProperty ;
+    rdfs:domain ci:InquiryStrategy ; rdfs:range xsd:string ;
+    rdfs:label "전략 유형"@ko ;
+    rdfs:comment "사고 루틴 / 질문 전략 / 개념 형성 / 조사 활동 / 그래픽 조직자 / 글쓰기 비계 / 수행 과제 중 하나"@ko .
+
+ci:strategyDescription a owl:DatatypeProperty ;
+    rdfs:domain ci:InquiryStrategy ; rdfs:range xsd:string ;
+    rdfs:label "전략 설명"@ko .
+
+ci:activitySteps a owl:DatatypeProperty ;
+    rdfs:domain ci:InquiryStrategy ; rdfs:range xsd:string ;
+    rdfs:label "활동 순서"@ko .
+
+ci:teacherPrompt a owl:DatatypeProperty ;
+    rdfs:domain ci:InquiryStrategy ; rdfs:range xsd:string ;
+    rdfs:label "교사 발문 예시"@ko .
+
+ci:expectedProduct a owl:DatatypeProperty ;
+    rdfs:domain ci:InquiryStrategy ; rdfs:range xsd:string ;
+    rdfs:label "학생 산출물"@ko .
+
+ci:targetSchoolLevel a owl:DatatypeProperty ;
+    rdfs:domain ci:InquiryStrategy ; rdfs:range xsd:string ;
+    rdfs:label "대상 학년군"@ko .
+
+ci:relatedSkillVerb a owl:ObjectProperty ;
+    rdfs:domain ci:InquiryStrategy ; rdfs:range is:CurriculumSkillVerb ;
+    rdfs:label "연결 교과 기능어"@ko ;
+    rdfs:comment "instruction_strategy.ttl 의 교과 기능어(41개)와 연결하여 기능어 기반 전략 추천에 활용."@ko .
+
+# =================================================================
+# 1단계: 관계 맺기
+# =================================================================
+
+ci:phase1_Engage a ci:InquiryPhase ;
+    rdfs:label "1단계: 관계 맺기"@ko ;
+    ci:sequenceNumber 1 ;
+    ci:phaseGoal "학생의 호기심을 깨우고, 배울 주제를 자신의 삶과 경험에 연결한다."@ko ;
+    ci:teacherRole "궁금증을 일으키는 자료를 제시하고, 학생이 이미 알고 있는 것과 궁금한 것을 자유롭게 꺼내도록 돕는다."@ko ;
+    ci:keyQuestionExample "무엇이 보이나요? 이것을 보니 어떤 생각이 드나요? 무엇이 궁금한가요?"@ko ;
+    ci:assessmentFocus "사전 지식 수준, 주제에 대한 관심과 질문 생성 여부(관찰 평가)"@ko ;
+    ci:hasStrategy ci:Strat_미스터리_상자, ci:Strat_보고_생각하고_궁금해하기, ci:Strat_갤러리_워크,
+                   is:Strat_KWLS, is:Strat_라면_대화, is:Strat_Y차트_확장, read:Strat_사진_속으로 ;
+    ci:nextPhase ci:phase2_Focus .
+
+ci:Strat_미스터리_상자 a ci:InquiryStrategy ;
+    rdfs:label "미스터리 상자"@ko ;
+    ci:strategyType "사고 루틴"@ko ;
+    ci:strategyDescription "주제와 관련된 실물·사진·글 조각을 상자에 담아 하나씩 꺼내 보며 무엇에 관한 공부인지 추측하게 하여 호기심을 일으킨다."@ko ;
+    ci:activitySteps "① 상자 속 단서를 하나씩 꺼내 보여 준다 ② 단서마다 떠오르는 생각을 짝과 나눈다 ③ 단서를 모아 오늘 배울 주제를 추측한다 ④ 추측과 궁금한 점을 칠판에 모은다"@ko ;
+    ci:teacherPrompt "이 물건들은 어떤 공통점이 있을까요? 우리가 무엇을 배우게 될지 추측해 볼까요?"@ko ;
+    ci:expectedProduct "주제 추측 메모, 궁금한 질문 목록"@ko ;
+    ci:targetSchoolLevel "전학년"@ko ;
+    ci:relatedSkillVerb is:Verb_예측하기, is:Verb_추론하기, is:Verb_질문하기 .
+
+ci:Strat_보고_생각하고_궁금해하기 a ci:InquiryStrategy ;
+    rdfs:label "보고-생각하고-궁금해하기"@ko ;
+    ci:strategyType "사고 루틴"@ko ;
+    ci:strategyDescription "사진·그림·영상을 자세히 관찰한 뒤, 본 것과 생각한 것과 궁금한 것을 차례로 구분해 말하거나 적게 하는 사고 루틴(Project Zero의 See-Think-Wonder)."@ko ;
+    ci:activitySteps "① 자료를 1~2분 동안 조용히 관찰한다 ② '본 것'을 사실대로 적는다 ③ '생각한 것'을 이유와 함께 적는다 ④ '궁금한 것'을 질문으로 적고 모둠과 나눈다"@ko ;
+    ci:teacherPrompt "무엇이 보이나요? 왜 그렇게 생각했나요? 더 알고 싶은 것은 무엇인가요?"@ko ;
+    ci:expectedProduct "세 칸 활동지(본 것·생각한 것·궁금한 것)"@ko ;
+    ci:targetSchoolLevel "전학년"@ko ;
+    ci:relatedSkillVerb is:Verb_탐색하기, is:Verb_생각하기, is:Verb_질문하기 .
+
+ci:Strat_갤러리_워크 a ci:InquiryStrategy ;
+    rdfs:label "갤러리 워크(둘러보기)"@ko ;
+    ci:strategyType "사고 루틴"@ko ;
+    ci:strategyDescription "교실 곳곳에 주제와 관련된 사진·자료를 붙여 두고 모둠별로 돌아보며 떠오르는 생각과 질문을 붙임쪽지에 남기게 한다."@ko ;
+    ci:activitySteps "① 교실 벽에 자료 4~6개를 붙인다 ② 모둠별로 정해진 시간 동안 자료를 돌아본다 ③ 자료마다 생각이나 질문을 붙임쪽지에 남긴다 ④ 제자리로 돌아와 가장 많이 나온 질문을 함께 확인한다"@ko ;
+    ci:teacherPrompt "가장 눈길이 간 자료는 무엇인가요? 친구들이 남긴 질문 중 함께 탐구해 보고 싶은 것은 무엇인가요?"@ko ;
+    ci:expectedProduct "자료별 붙임쪽지 생각·질문 모음"@ko ;
+    ci:targetSchoolLevel "전학년"@ko ;
+    ci:relatedSkillVerb is:Verb_탐색하기, is:Verb_공유하기, is:Verb_질문하기 .
+
+# =================================================================
+# 2단계: 집중하기
+# =================================================================
+
+ci:phase2_Focus a ci:InquiryPhase ;
+    rdfs:label "2단계: 집중하기"@ko ;
+    ci:sequenceNumber 2 ;
+    ci:phaseGoal "탐구할 핵심 개념을 알아보고, 사실·개념·토론 질문을 구분하며 탐구 질문을 정한다."@ko ;
+    ci:teacherRole "핵심 개념을 예와 예가 아닌 것으로 안내하고, 학생 질문을 탐구 질문으로 다듬도록 돕는다."@ko ;
+    ci:keyQuestionExample "'상호작용'이란 무엇일까요? 어떤 것이 예가 되고 어떤 것이 예가 아닐까요?"@ko ;
+    ci:assessmentFocus "핵심 개념의 뜻과 특징 이해, 탐구 질문의 수준(사실·개념·토론 질문 구분)"@ko ;
+    ci:hasStrategy ci:Strat_예와_예아닌것_찾기, ci:strat2_ConceptSorting, ci:Strat_질문_분류하기,
+                   is:Strat_프레이어_모델, is:Strat_질문_그물망, is:Strat_질문_해부_전략, read:Strat_개념_정의_지도그리기 ;
+    ci:nextPhase ci:phase3_Investigate .
+
+ci:Strat_예와_예아닌것_찾기 a ci:InquiryStrategy ;
+    rdfs:label "예와 예 아닌 것 찾기"@ko ;
+    ci:strategyType "개념 형성"@ko ;
+    ci:strategyDescription "개념에 해당하는 예와 해당하지 않는 예를 나란히 보여 주고, 학생이 둘을 비교해 개념의 공통 특징을 스스로 찾아내게 한다(개념 획득 모형)."@ko ;
+    ci:activitySteps "① '예'와 '예 아님' 카드를 차례로 제시한다 ② '예' 카드들의 공통점을 추측한다 ③ 새 카드를 보고 예인지 아닌지 판단하고 이유를 말한다 ④ 찾아낸 특징으로 개념의 뜻을 정리한다"@ko ;
+    ci:teacherPrompt "'예' 카드들은 어떤 점이 같을까요? 이 카드는 왜 '예'가 아닐까요?"@ko ;
+    ci:expectedProduct "개념의 공통 특징 목록, 학생이 정리한 개념의 뜻"@ko ;
+    ci:targetSchoolLevel "중·고"@ko ;
+    ci:relatedSkillVerb is:Verb_비교하기, is:Verb_구별하기, is:Verb_추론하기, is:Verb_식별하기 .
+
+ci:strat2_ConceptSorting a ci:InquiryStrategy ;
+    rdfs:label "개념·낱말 카드 분류하기"@ko ;
+    ci:strategyType "개념 형성"@ko ;
+    ci:strategyDescription "주제와 관련된 낱말이나 개념 카드를 기준을 세워 묶어 보면서 개념 사이의 관계와 범위를 분명히 한다. 기준을 교사가 주거나(닫힌 분류) 학생이 정한다(열린 분류)."@ko ;
+    ci:activitySteps "① 모둠별로 낱말 카드를 받는다 ② 비슷한 것끼리 묶고 묶음 이름을 붙인다 ③ 왜 그렇게 묶었는지 설명한다 ④ 다른 모둠과 비교하며 분류 기준을 다듬는다"@ko ;
+    ci:teacherPrompt "어떤 기준으로 묶었나요? 어디에도 넣기 어려운 카드는 무엇이고 왜 그런가요?"@ko ;
+    ci:expectedProduct "분류 결과판, 묶음 이름과 분류 기준"@ko ;
+    ci:targetSchoolLevel "전학년"@ko ;
+    ci:relatedSkillVerb is:Verb_분류하기, is:Verb_관련짓기, is:Verb_설명하기 .
+
+ci:Strat_질문_분류하기 a ci:InquiryStrategy ;
+    rdfs:label "질문 분류하기(사실·개념·토론 질문)"@ko ;
+    ci:strategyType "질문 전략"@ko ;
+    ci:strategyDescription "1단계에서 모은 학생 질문을 사실 질문(답이 정해진 질문), 개념 질문(여러 사례에 적용되는 질문), 토론 질문(의견이 나뉘는 질문)으로 나누고 함께 탐구할 질문을 고른다."@ko ;
+    ci:activitySteps "① 모은 질문을 카드에 옮겨 적는다 ② 세 종류의 질문 예시를 보고 기준을 익힌다 ③ 질문 카드를 세 칸에 나누어 붙인다 ④ 모둠이 탐구할 개념 질문 1~2개를 고른다"@ko ;
+    ci:teacherPrompt "이 질문은 책에서 답을 바로 찾을 수 있나요? 다른 사례에도 똑같이 물어볼 수 있는 질문은 무엇인가요?"@ko ;
+    ci:expectedProduct "세 종류로 나눈 질문판, 모둠 탐구 질문"@ko ;
+    ci:targetSchoolLevel "고"@ko ;
+    ci:relatedSkillVerb is:Verb_질문하기, is:Verb_분류하기, is:Verb_선별하기 .
+
+# =================================================================
+# 3단계: 조사하기
+# =================================================================
+
+ci:phase3_Investigate a ci:InquiryPhase ;
+    rdfs:label "3단계: 조사하기"@ko ;
+    ci:sequenceNumber 3 ;
+    ci:phaseGoal "여러 자료와 사례를 찾아 읽고 관찰하며, 개념을 뒷받침할 사실과 근거를 모은다."@ko ;
+    ci:teacherRole "학교도서관 자료·디지털 자료·전문가 등 다양한 정보원을 안내하고, 출처를 밝혀 기록하도록 지도한다."@ko ;
+    ci:keyQuestionExample "이 사례에서 무슨 일이 일어났나요? 그 사실은 어디에서 찾았나요? 믿을 만한 자료인가요?"@ko ;
+    ci:assessmentFocus "자료 수집의 다양성, 출처 기록, 자료의 신뢰성 판단(체크리스트)"@ko ;
+    ci:hasStrategy ci:Strat_여러_사례_조사하기, ci:Strat_자료_카드_쓰기, ci:Strat_전문가_인터뷰, ci:Strat_관찰_기록하기,
+                   is:Strat_정보_장바구니, is:Strat_출처_추적, read:Strat_앙케이트_질문표 ;
+    ci:nextPhase ci:phase4_Organize .
+
+ci:Strat_여러_사례_조사하기 a ci:InquiryStrategy ;
+    rdfs:label "여러 사례 조사하기"@ko ;
+    ci:strategyType "조사 활동"@ko ;
+    ci:strategyDescription "시대·지역·대상이 서로 다른 사례를 2~4개 정해 같은 질문으로 조사하게 하여, 다음 단계에서 공통 규칙을 찾을 수 있는 바탕을 만든다."@ko ;
+    ci:activitySteps "① 교사가 서로 다른 사례 목록을 제시한다 ② 모둠별로 사례를 나누어 맡는다 ③ 공통 조사 질문(무엇이·왜·어떤 결과)에 따라 조사한다 ④ 조사 내용을 같은 양식에 정리한다"@ko ;
+    ci:teacherPrompt "다른 모둠과 같은 질문으로 조사했나요? 이 사례에서만 나타나는 점은 무엇인가요?"@ko ;
+    ci:expectedProduct "사례별 조사 정리표"@ko ;
+    ci:targetSchoolLevel "중·고"@ko ;
+    ci:relatedSkillVerb is:Verb_조사하기, is:Verb_수집하기, is:Verb_정리하기 .
+
+ci:Strat_자료_카드_쓰기 a ci:InquiryStrategy ;
+    rdfs:label "자료 카드 쓰기"@ko ;
+    ci:strategyType "조사 활동"@ko ;
+    ci:strategyDescription "책·누리집·영상에서 찾은 사실을 카드 한 장에 하나씩 적고, 출처(책 이름·지은이·쪽수 또는 누리집 주소)를 함께 기록한다."@ko ;
+    ci:activitySteps "① 탐구 질문과 관련된 자료를 찾는다 ② 중요한 사실 한 가지를 내 말로 카드에 적는다 ③ 카드 아래에 출처를 적는다 ④ 모은 카드를 탐구 질문별로 모아 둔다"@ko ;
+    ci:teacherPrompt "이 사실은 탐구 질문과 어떤 관련이 있나요? 출처를 빠짐없이 적었나요?"@ko ;
+    ci:expectedProduct "출처가 적힌 자료 카드 묶음"@ko ;
+    ci:targetSchoolLevel "중·고"@ko ;
+    ci:relatedSkillVerb is:Verb_수집하기, is:Verb_요약하기, is:Verb_선별하기 .
+
+ci:Strat_전문가_인터뷰 a ci:InquiryStrategy ;
+    rdfs:label "전문가 인터뷰"@ko ;
+    ci:strategyType "조사 활동"@ko ;
+    ci:strategyDescription "주제와 관련된 직업인이나 지역 인사에게 미리 준비한 질문으로 직접·화상·서면 인터뷰를 하거나, 전문가 인터뷰 영상을 보고 1차 자료를 얻는다."@ko ;
+    ci:activitySteps "① 알고 싶은 내용을 정해 인터뷰 질문을 만든다 ② 질문 순서를 정하고 역할(질문·기록)을 나눈다 ③ 인터뷰하며 답을 기록한다 ④ 알게 된 점을 자료 카드로 옮긴다"@ko ;
+    ci:teacherPrompt "책에서는 알 수 없고 전문가에게만 들을 수 있는 내용은 무엇일까요?"@ko ;
+    ci:expectedProduct "인터뷰 질문지와 답변 기록"@ko ;
+    ci:targetSchoolLevel "중·고"@ko ;
+    ci:relatedSkillVerb is:Verb_질문하기, is:Verb_조사하기, is:Verb_소통하기 .
+
+ci:Strat_관찰_기록하기 a ci:InquiryStrategy ;
+    rdfs:label "관찰 기록하기"@ko ;
+    ci:strategyType "조사 활동"@ko ;
+    ci:strategyDescription "실험·현장 체험·생활 관찰에서 보고 측정한 것을 그림, 글, 표로 꾸준히 기록하여 직접 얻은 사실을 모은다."@ko ;
+    ci:activitySteps "① 무엇을 관찰할지 정한다 ② 날짜·장소와 함께 관찰 내용을 그림과 글로 적는다 ③ 변화나 수치를 표로 정리한다 ④ 관찰하며 생긴 궁금증을 덧붙인다"@ko ;
+    ci:teacherPrompt "어제와 달라진 점은 무엇인가요? 숫자로 나타낼 수 있는 것이 있나요?"@ko ;
+    ci:expectedProduct "관찰 기록장"@ko ;
+    ci:targetSchoolLevel "전학년"@ko ;
+    ci:relatedSkillVerb is:Verb_탐색하기, is:Verb_수집하기, is:Verb_정리하기 .
+
+# =================================================================
+# 4단계: 조직하기
+# =================================================================
+
+ci:phase4_Organize a ci:InquiryPhase ;
+    rdfs:label "4단계: 조직하기"@ko ;
+    ci:sequenceNumber 4 ;
+    ci:phaseGoal "모은 사실을 묶고 비교하며, 사례 사이의 공통점·차이점과 원인-결과 관계를 눈에 보이게 정리한다."@ko ;
+    ci:teacherRole "알맞은 그래픽 조직자를 고르도록 안내하고, 사례 사이에서 되풀이되는 규칙을 찾도록 발문한다."@ko ;
+    ci:keyQuestionExample "여러 사례에서 똑같이 나타나는 점은 무엇인가요? 무엇이 원인이고 무엇이 결과인가요?"@ko ;
+    ci:assessmentFocus "정보를 기준에 따라 묶고 관계를 바르게 나타냈는지(그래픽 조직자 완성도)"@ko ;
+    ci:hasStrategy ci:Strat_공통점_찾아_묶기, ci:Strat_색깔_기호_그림으로_나타내기,
+                   is:Strat_생각_그물망, is:Strat_벤다이어그램, is:Strat_사슬_그리기, is:Strat_의견벽,
+                   read:Strat_대조표, read:Strat_피라미드_다이어그램 ;
+    ci:nextPhase ci:phase5_Generalize .
+
+ci:Strat_공통점_찾아_묶기 a ci:InquiryStrategy ;
+    rdfs:label "공통점 찾아 묶기"@ko ;
+    ci:strategyType "그래픽 조직자"@ko ;
+    ci:strategyDescription "여러 사례의 조사 내용을 한 표에 나란히 놓고, 여러 사례에서 되풀이되는 점에 같은 색으로 표시한 뒤 묶어 규칙을 찾는다."@ko ;
+    ci:activitySteps "① 사례를 가로, 조사 질문을 세로로 한 표를 만든다 ② 조사 내용을 칸에 채운다 ③ 되풀이되는 내용에 같은 색으로 표시한다 ④ 색깔별 묶음에 '규칙' 이름을 붙인다"@ko ;
+    ci:teacherPrompt "세 사례에 모두 나타나는 점은 무엇인가요? 한 사례에만 있는 점은 왜 다를까요?"@ko ;
+    ci:expectedProduct "사례 비교표와 찾아낸 규칙 목록"@ko ;
+    ci:targetSchoolLevel "중·고"@ko ;
+    ci:relatedSkillVerb is:Verb_비교하기, is:Verb_분류하기, is:Verb_분석하기, is:Verb_조직하기 .
+
+ci:Strat_색깔_기호_그림으로_나타내기 a ci:InquiryStrategy ;
+    rdfs:label "색깔·기호·그림으로 나타내기"@ko ;
+    ci:strategyType "사고 루틴"@ko ;
+    ci:strategyDescription "조사한 내용의 핵심 생각을 하나의 색깔, 하나의 기호, 하나의 그림으로 나타내고 그렇게 고른 까닭을 설명하게 한다(Project Zero의 Color-Symbol-Image)."@ko ;
+    ci:activitySteps "① 조사 내용의 핵심 생각을 떠올린다 ② 어울리는 색깔을 고르고 이유를 적는다 ③ 기호를 하나 정해 그리고 이유를 적는다 ④ 그림을 그리고 모둠에 설명한다"@ko ;
+    ci:teacherPrompt "왜 그 색깔을 골랐나요? 그 기호는 조사한 내용의 어떤 점을 나타내나요?"@ko ;
+    ci:expectedProduct "색깔·기호·그림 활동지와 이유 설명"@ko ;
+    ci:targetSchoolLevel "중·고"@ko ;
+    ci:relatedSkillVerb is:Verb_표현하기, is:Verb_요약하기, is:Verb_설명하기 .
+
+# =================================================================
+# 5단계: 일반화하기
+# =================================================================
+
+ci:phase5_Generalize a ci:InquiryPhase ;
+    rdfs:label "5단계: 일반화하기"@ko ;
+    ci:sequenceNumber 5 ;
+    ci:phaseGoal "찾아낸 규칙을 바탕으로 두 개 이상의 개념 사이의 관계를 한 문장(일반화)으로 나타낸다."@ko ;
+    ci:teacherRole "문장 틀을 제공하고, 특정 사례 이름을 빼고도 성립하는 문장이 되도록 함께 다듬는다."@ko ;
+    ci:keyQuestionExample "우리가 찾은 규칙을 한 문장으로 말하면 무엇일까요? 다른 사례에도 그 문장이 맞을까요?"@ko ;
+    ci:assessmentFocus "일반화 문장에 두 개 이상의 개념과 그 관계가 드러나는지, 근거 사례가 있는지(루브릭)"@ko ;
+    ci:hasStrategy ci:Strat_일반화_문장_틀_쓰기, ci:Strat_문장_구절_낱말_고르기, ci:Strat_신문_제목_짓기, ci:Strat_일반화_문장_다듬기,
+                   is:Strat_핵심_한_장_카드, read:Strat_중심생각_수레바퀴 ;
+    ci:nextPhase ci:phase6_Transfer .
+
+ci:Strat_일반화_문장_틀_쓰기 a ci:InquiryStrategy ;
+    rdfs:label "일반화 문장 틀 쓰기"@ko ;
+    ci:strategyType "글쓰기 비계"@ko ;
+    ci:strategyDescription "'(개념)은/는 (개념)에 영향을 준다', '(개념)이/가 변하면 (개념)도 변한다'와 같은 문장 틀에 탐구한 개념을 넣어 일반화 문장을 쓰게 한다."@ko ;
+    ci:activitySteps "① 4단계에서 찾은 규칙을 다시 읽는다 ② 규칙에 나오는 핵심 개념 두 가지를 고른다 ③ 문장 틀에 개념을 넣어 문장을 완성한다 ④ 문장을 뒷받침하는 사례를 두 가지 이상 적는다"@ko ;
+    ci:teacherPrompt "이 문장에 들어간 개념은 무엇과 무엇인가요? 이 문장이 맞다는 증거가 되는 사례는 무엇인가요?"@ko ;
+    ci:expectedProduct "일반화 문장과 근거 사례"@ko ;
+    ci:targetSchoolLevel "중·고"@ko ;
+    ci:relatedSkillVerb is:Verb_관련짓기, is:Verb_추론하기, is:Verb_표현하기 .
+
+ci:Strat_문장_구절_낱말_고르기 a ci:InquiryStrategy ;
+    rdfs:label "문장·구절·낱말 고르기"@ko ;
+    ci:strategyType "사고 루틴"@ko ;
+    ci:strategyDescription "읽은 글이나 조사 자료에서 가장 중요하다고 생각하는 문장 하나, 구절 하나, 낱말 하나를 골라 이유를 나누며 핵심 개념을 좁혀 간다(Project Zero의 Sentence-Phrase-Word)."@ko ;
+    ci:activitySteps "① 자료를 다시 읽는다 ② 가장 중요한 문장, 구절, 낱말을 하나씩 고른다 ③ 고른 까닭을 모둠에 설명한다 ④ 모둠이 공통으로 고른 낱말로 핵심 개념을 정한다"@ko ;
+    ci:teacherPrompt "이 낱말을 고른 까닭은 무엇인가요? 친구들이 많이 고른 낱말은 무엇을 말해 주나요?"@ko ;
+    ci:expectedProduct "문장·구절·낱말 기록지, 모둠 핵심 개념"@ko ;
+    ci:targetSchoolLevel "중·고"@ko ;
+    ci:relatedSkillVerb is:Verb_파악하기, is:Verb_선별하기, is:Verb_요약하기 .
+
+ci:Strat_신문_제목_짓기 a ci:InquiryStrategy ;
+    rdfs:label "신문 제목 짓기"@ko ;
+    ci:strategyType "사고 루틴"@ko ;
+    ci:strategyDescription "탐구로 알게 된 가장 중요한 생각을 신문 기사 제목처럼 짧고 강하게 한 줄로 쓰게 한다(Project Zero의 Headlines)."@ko ;
+    ci:activitySteps "① 탐구로 알게 된 점을 떠올린다 ② 가장 중요한 생각을 신문 제목처럼 한 줄로 쓴다 ③ 모둠 제목을 모아 비교한다 ④ 탐구 전과 후에 지은 제목이 어떻게 달라졌는지 살펴본다"@ko ;
+    ci:teacherPrompt "오늘 배운 것을 신문 제목으로 쓴다면? 그 제목에는 어떤 개념이 들어 있나요?"@ko ;
+    ci:expectedProduct "한 줄 신문 제목"@ko ;
+    ci:targetSchoolLevel "중·고"@ko ;
+    ci:relatedSkillVerb is:Verb_요약하기, is:Verb_표현하기, is:Verb_전달하기 .
+
+ci:Strat_일반화_문장_다듬기 a ci:InquiryStrategy ;
+    rdfs:label "일반화 문장 다듬기"@ko ;
+    ci:strategyType "글쓰기 비계"@ko ;
+    ci:strategyDescription "짝이나 모둠이 점검표(개념이 두 개 이상인가? 특정 사례 이름이 빠졌는가? 다른 사례에도 맞는가?)로 서로의 일반화 문장을 살펴보고 고쳐 쓴다."@ko ;
+    ci:activitySteps "① 짝과 일반화 문장을 바꿔 읽는다 ② 점검표에 따라 확인한다 ③ 잘된 점과 고칠 점을 한 가지씩 말해 준다 ④ 받은 의견을 반영해 문장을 고쳐 쓴다"@ko ;
+    ci:teacherPrompt "이 문장에서 특정 지역이나 사람 이름을 빼도 뜻이 통하나요? 다른 사례에도 이 문장이 맞을까요?"@ko ;
+    ci:expectedProduct "고쳐 쓴 일반화 문장"@ko ;
+    ci:targetSchoolLevel "고"@ko ;
+    ci:relatedSkillVerb is:Verb_평가하기, is:Verb_조정하기, is:Verb_소통하기 .
+
+# =================================================================
+# 6단계: 전이하기
+# =================================================================
+
+ci:phase6_Transfer a ci:InquiryPhase ;
+    rdfs:label "6단계: 전이하기"@ko ;
+    ci:sequenceNumber 6 ;
+    ci:phaseGoal "만든 일반화를 새로운 사례나 생활 속 문제에 적용하여 문제를 해결하거나 실천한다."@ko ;
+    ci:teacherRole "실제 상황과 비슷한 과제를 제시하고, 일반화를 근거로 해결 방안을 세우도록 돕는다."@ko ;
+    ci:keyQuestionExample "우리가 만든 일반화로 이 새로운 상황을 설명할 수 있나요? 그렇다면 어떻게 해결하면 좋을까요?"@ko ;
+    ci:assessmentFocus "일반화를 새로운 상황에 알맞게 적용했는지, 산출물의 실제성과 근거(수행평가 루브릭)"@ko ;
+    ci:hasStrategy ci:Strat_새_사례에_적용하기, ci:Strat_주장_근거_질문하기, ci:Strat_역할_수행_과제, ci:Strat_실천_캠페인,
+                   is:Strat_4칸_문제해결, is:Strat_PMI, is:Strat_네모퉁이_토론, is:Strat_미니북_제작, read:Strat_RAFT .
+
+ci:Strat_새_사례에_적용하기 a ci:InquiryStrategy ;
+    rdfs:label "새 사례에 적용하기"@ko ;
+    ci:strategyType "사고 루틴"@ko ;
+    ci:strategyDescription "탐구하지 않았던 새로운 사례(다른 지역, 다른 시대, 우리 학교)를 보여 주고, 만든 일반화로 그 사례를 설명하거나 결과를 예측하게 한다."@ko ;
+    ci:activitySteps "① 새로운 사례 자료를 읽는다 ② 우리의 일반화 문장을 다시 확인한다 ③ 일반화로 사례를 설명하거나 앞으로 일어날 일을 예측한다 ④ 일반화가 잘 맞지 않는 부분이 있는지 찾는다"@ko ;
+    ci:teacherPrompt "우리가 만든 문장이 이 사례에도 맞나요? 맞지 않는 부분이 있다면 문장을 어떻게 고쳐야 할까요?"@ko ;
+    ci:expectedProduct "새 사례 설명·예측 글"@ko ;
+    ci:targetSchoolLevel "중·고"@ko ;
+    ci:relatedSkillVerb is:Verb_예측하기, is:Verb_설명하기, is:Verb_관련짓기 .
+
+ci:Strat_주장_근거_질문하기 a ci:InquiryStrategy ;
+    rdfs:label "주장-근거-질문하기"@ko ;
+    ci:strategyType "사고 루틴"@ko ;
+    ci:strategyDescription "새로운 문제에 대해 자신의 주장을 세우고, 탐구에서 얻은 근거를 들고, 아직 남은 질문을 함께 적게 한다(Project Zero의 Claim-Support-Question)."@ko ;
+    ci:activitySteps "① 문제 상황을 읽는다 ② 나의 주장을 한 문장으로 쓴다 ③ 조사·일반화에서 찾은 근거를 두 가지 이상 쓴다 ④ 더 알아봐야 할 질문을 적고 친구와 나눈다"@ko ;
+    ci:teacherPrompt "그렇게 주장하는 근거는 무엇인가요? 그 근거는 우리가 조사한 어떤 자료에서 나왔나요?"@ko ;
+    ci:expectedProduct "주장·근거·질문 활동지"@ko ;
+    ci:targetSchoolLevel "중·고"@ko ;
+    ci:relatedSkillVerb is:Verb_주장하기, is:Verb_설명하기, is:Verb_질문하기 .
+
+ci:Strat_역할_수행_과제 a ci:InquiryStrategy ;
+    rdfs:label "역할 수행 과제"@ko ;
+    ci:strategyType "수행 과제"@ko ;
+    ci:strategyDescription "학생이 실제 역할(예: 마을 환경 지킴이, 어린이 기자)을 맡아 목표, 대상, 상황, 결과물, 평가 기준이 정해진 과제를 해결하게 한다(백워드 설계의 GRASPS 과제)."@ko ;
+    ci:activitySteps "① 과제 안내문으로 목표·역할·대상·상황·결과물·평가 기준을 확인한다 ② 일반화를 근거로 해결 방안을 계획한다 ③ 결과물(안내서·제안서·발표 등)을 만든다 ④ 대상에게 발표하고 평가 기준으로 점검한다"@ko ;
+    ci:teacherPrompt "여러분은 누구의 입장에서, 누구에게 무엇을 전해야 하나요? 우리가 배운 어떤 생각을 근거로 쓸 수 있나요?"@ko ;
+    ci:expectedProduct "과제 결과물(안내서, 제안서, 발표 자료 등)"@ko ;
+    ci:targetSchoolLevel "고"@ko ;
+    ci:relatedSkillVerb is:Verb_해결하기, is:Verb_계획하기, is:Verb_제작하기, is:Verb_전달하기 .
+
+ci:Strat_실천_캠페인 a ci:InquiryStrategy ;
+    rdfs:label "실천 캠페인"@ko ;
+    ci:strategyType "수행 과제"@ko ;
+    ci:strategyDescription "배운 내용을 학교나 마을에서 실천할 수 있도록 포스터·카드뉴스·전시·캠페인 활동을 기획하고 실행한다."@ko ;
+    ci:activitySteps "① 학교·마을에서 실천할 문제를 정한다 ② 알릴 대상과 방법(포스터, 카드뉴스, 전시 등)을 정한다 ③ 캠페인 자료를 만든다 ④ 캠페인을 실행하고 반응을 기록한다"@ko ;
+    ci:teacherPrompt "우리가 배운 것을 누구에게 알리면 변화가 생길까요? 어떤 방법이 그 사람들에게 가장 잘 전해질까요?"@ko ;
+    ci:expectedProduct "캠페인 자료(포스터, 카드뉴스, 전시물)와 실천 기록"@ko ;
+    ci:targetSchoolLevel "전학년"@ko ;
+    ci:relatedSkillVerb is:Verb_참여하기, is:Verb_제작하기, is:Verb_전달하기, is:Verb_공유하기 .

@@ -1,0 +1,264 @@
+@prefix ex:   <https://example.org/curriculum/social-studies#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix dc:   <http://purl.org/dc/elements/1.1/> .
+
+ex:SocialStudiesCurriculum a owl:Ontology ;
+    dc:title "2022 개정 초등학교 사회과 교육과정 구조화"@ko ;
+    dc:description "2022 개정 초등학교 사회과 영역, 핵심 아이디어, 내용 범주 및 교과 역량을 표현한 온톨로지"@ko .
+
+# --- RDFS: 클래스 정의 ---
+ex:Curriculum a owl:Class ; rdfs:label "교육과정"@ko .
+ex:Subject a owl:Class ; rdfs:subClassOf ex:Curriculum ; rdfs:label "교과"@ko .
+ex:LearningArea a owl:Class ; rdfs:label "내용 영역"@ko .
+ex:CoreIdea a owl:Class ; rdfs:label "핵심 아이디어"@ko .
+ex:ContentElement a owl:Class ; rdfs:label "내용 요소"@ko .
+ex:Competency a owl:Class ; rdfs:label "역량"@ko .
+ex:ProcessSkill a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "과정·기능"@ko .
+ex:ValueAttitude a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "가치·태도"@ko .
+ex:KnowledgeUnderstanding a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "지식·이해"@ko .
+
+# --- 속성 정의 (Object & Datatype Properties) ---
+ex:hasArea a owl:ObjectProperty ;
+    rdfs:domain ex:Subject ; rdfs:range ex:LearningArea ; rdfs:label "포함 영역"@ko .
+ex:hasCoreIdea a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:CoreIdea ; rdfs:label "핵심 아이디어"@ko .
+ex:hasContentElement a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:ContentElement ; rdfs:label "내용 요소"@ko .
+ex:developsCompetency a owl:ObjectProperty ;
+    rdfs:domain ex:Subject ; rdfs:range ex:Competency ; rdfs:label "함양 역량"@ko .
+ex:relatedToArea a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:LearningArea ; rdfs:label "관련 영역"@ko .
+ex:gradeBand a owl:DatatypeProperty ;
+    rdfs:domain ex:ContentElement ; rdfs:range xsd:string ; rdfs:label "학년군"@ko .
+ex:description a owl:DatatypeProperty ;
+    rdfs:range xsd:string ; rdfs:label "설명"@ko .
+
+# --- OWL: 제약 및 공리 ---
+ex:LearningArea owl:disjointWith ex:CoreIdea, ex:ContentElement, ex:Competency .
+ex:CoreIdea owl:disjointWith ex:ContentElement, ex:Competency .
+ex:KnowledgeUnderstanding owl:disjointWith ex:ProcessSkill, ex:ValueAttitude .
+ex:ProcessSkill owl:disjointWith ex:ValueAttitude .
+
+# --- RDF: 교과 개체 ---
+ex:SocialStudies a ex:Subject ;
+    rdfs:label "사회"@ko ;
+    ex:description "사회현상을 체계적으로 탐구하고 민주 시민으로서의 자질과 비판적 문제해결력을 기르는 교과"@ko ;
+    ex:hasArea ex:LocalPlaceLife, ex:SocietyChangeDemocracy, ex:EconomyLifeGlobal, ex:HistoryHeritage .
+
+# --- 교과 역량 인스턴스 ---
+ex:Comp_1 a ex:Competency ;
+    rdfs:label "창의적·비판적 사고 역량"@ko ;
+    ex:description "다양한 사회 현상과 자료를 종합하여 문제를 합리적으로 해결하는 역량"@ko .
+ex:SocialStudies ex:developsCompetency ex:Comp_1 .
+ex:Comp_2 a ex:Competency ;
+    rdfs:label "문제 해결력 및 의사결정 역량"@ko ;
+    ex:description "사회적 쟁점에 대해 다양한 대안을 모색하고 최선의 방안을 결정하는 역량"@ko .
+ex:SocialStudies ex:developsCompetency ex:Comp_2 .
+ex:Comp_3 a ex:Competency ;
+    rdfs:label "의사소통 및 협업 역량"@ko ;
+    ex:description "타인의 의견을 존중하고 공동의 목표를 위해 협력하며 소통하는 역량"@ko .
+ex:SocialStudies ex:developsCompetency ex:Comp_3 .
+ex:Comp_4 a ex:Competency ;
+    rdfs:label "정보 활용 역량"@ko ;
+    ex:description "공간 정보 및 사회과학적 통계 자료를 수집·분석·가공하는 역량"@ko .
+ex:SocialStudies ex:developsCompetency ex:Comp_4 .
+ex:Comp_5 a ex:Competency ;
+    rdfs:label "시민적 참여 및 사회성 역량"@ko ;
+    ex:description "민주 시민으로서 사회 문제 해결에 적극적으로 참여하고 연대하는 역량"@ko .
+ex:SocialStudies ex:developsCompetency ex:Comp_5 .
+
+# --- 내용 영역 및 핵심 아이디어, 내용 요소 ---
+# [영역] 우리가 사는 곳과 고장의 생활
+ex:LocalPlaceLife a ex:LearningArea ;
+    rdfs:label "우리가 사는 곳과 고장의 생활"@ko .
+ex:LocalPlaceLife_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "우리가 사는 곳과 고장의 생활 핵심 아이디어 1"@ko ;
+    ex:description "고장의 지리적 환경과 인문 환경은 주민들의 삶의 모습과 밀접한 관계를 맺는다."@ko .
+ex:LocalPlaceLife ex:hasCoreIdea ex:LocalPlaceLife_CoreIdea_1 .
+ex:LocalPlaceLife_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "고장의 모습"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:LocalPlaceLife ex:hasContentElement ex:LocalPlaceLife_Elem_1_1 .
+ex:LocalPlaceLife_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "디지털 영상지도 활용"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:LocalPlaceLife ex:hasContentElement ex:LocalPlaceLife_Elem_1_2 .
+ex:LocalPlaceLife_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "우리 고장의 자랑거리"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:LocalPlaceLife ex:hasContentElement ex:LocalPlaceLife_Elem_1_3 .
+ex:LocalPlaceLife_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "우리가 사는 곳과 고장의 생활 핵심 아이디어 2"@ko ;
+    ex:description "고장의 유래와 문화유산을 탐구하며 고장에 대한 애향심을 기른다."@ko .
+ex:LocalPlaceLife ex:hasCoreIdea ex:LocalPlaceLife_CoreIdea_2 .
+ex:LocalPlaceLife_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "역사 문화유산"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:LocalPlaceLife ex:hasContentElement ex:LocalPlaceLife_Elem_2_1 .
+ex:LocalPlaceLife_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "고장의 옛이야기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:LocalPlaceLife ex:hasContentElement ex:LocalPlaceLife_Elem_2_2 .
+ex:LocalPlaceLife_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "지역 주민의 상호작용"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:LocalPlaceLife ex:hasContentElement ex:LocalPlaceLife_Elem_2_3 .
+ex:LocalPlaceLife_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "지도 읽기 및 위치 파악하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:LocalPlaceLife ex:hasContentElement ex:LocalPlaceLife_Skill_1 .
+ex:LocalPlaceLife_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "지역 답사 및 현장 조사하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:LocalPlaceLife ex:hasContentElement ex:LocalPlaceLife_Skill_2 .
+ex:LocalPlaceLife_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "고장 소개 자료 제작하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:LocalPlaceLife ex:hasContentElement ex:LocalPlaceLife_Skill_3 .
+
+# [영역] 사회의 변화와 민주주의
+ex:SocietyChangeDemocracy a ex:LearningArea ;
+    rdfs:label "사회의 변화와 민주주의"@ko .
+ex:SocietyChangeDemocracy_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "사회의 변화와 민주주의 핵심 아이디어 1"@ko ;
+    ex:description "민주주의는 모든 인간의 존엄성과 자유, 평등을 실현하기 위한 제도이자 생활양식이다."@ko .
+ex:SocietyChangeDemocracy ex:hasCoreIdea ex:SocietyChangeDemocracy_CoreIdea_1 .
+ex:SocietyChangeDemocracy_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "민주주의의 기본 정신"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocietyChangeDemocracy ex:hasContentElement ex:SocietyChangeDemocracy_Elem_1_1 .
+ex:SocietyChangeDemocracy_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "국민 투표와 선거"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocietyChangeDemocracy ex:hasContentElement ex:SocietyChangeDemocracy_Elem_1_2 .
+ex:SocietyChangeDemocracy_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "국가 기관의 역할"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocietyChangeDemocracy ex:hasContentElement ex:SocietyChangeDemocracy_Elem_1_3 .
+ex:SocietyChangeDemocracy_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "사회의 변화와 민주주의 핵심 아이디어 2"@ko ;
+    ex:description "현대 사회의 다양한 변화(저출생·고령화, 다문화, 정보화)에 능동적으로 대처한다."@ko .
+ex:SocietyChangeDemocracy ex:hasCoreIdea ex:SocietyChangeDemocracy_CoreIdea_2 .
+ex:SocietyChangeDemocracy_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "사회 변동"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocietyChangeDemocracy ex:hasContentElement ex:SocietyChangeDemocracy_Elem_2_1 .
+ex:SocietyChangeDemocracy_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "다양성 존중"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocietyChangeDemocracy ex:hasContentElement ex:SocietyChangeDemocracy_Elem_2_2 .
+ex:SocietyChangeDemocracy_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "민주적 의사결정 원리"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocietyChangeDemocracy ex:hasContentElement ex:SocietyChangeDemocracy_Elem_2_3 .
+ex:SocietyChangeDemocracy_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "선거 및 모의투표 체험하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocietyChangeDemocracy ex:hasContentElement ex:SocietyChangeDemocracy_Skill_1 .
+ex:SocietyChangeDemocracy_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "사회 쟁점 토론하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocietyChangeDemocracy ex:hasContentElement ex:SocietyChangeDemocracy_Skill_2 .
+ex:SocietyChangeDemocracy_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "민주적 문제 해결안 제안하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocietyChangeDemocracy ex:hasContentElement ex:SocietyChangeDemocracy_Skill_3 .
+
+# [영역] 경제생활과 지속가능한 지구촌
+ex:EconomyLifeGlobal a ex:LearningArea ;
+    rdfs:label "경제생활과 지속가능한 지구촌"@ko .
+ex:EconomyLifeGlobal_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "경제생활과 지속가능한 지구촌 핵심 아이디어 1"@ko ;
+    ex:description "합리적 선택과 시장 경제의 기본 원리를 이해하여 책임 있는 경제 주체로 성장한다."@ko .
+ex:EconomyLifeGlobal ex:hasCoreIdea ex:EconomyLifeGlobal_CoreIdea_1 .
+ex:EconomyLifeGlobal_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "희소성과 선택"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:EconomyLifeGlobal ex:hasContentElement ex:EconomyLifeGlobal_Elem_1_1 .
+ex:EconomyLifeGlobal_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "시장과 가격"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:EconomyLifeGlobal ex:hasContentElement ex:EconomyLifeGlobal_Elem_1_2 .
+ex:EconomyLifeGlobal_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "현명한 소비"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:EconomyLifeGlobal ex:hasContentElement ex:EconomyLifeGlobal_Elem_1_3 .
+ex:EconomyLifeGlobal_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "경제생활과 지속가능한 지구촌 핵심 아이디어 2"@ko ;
+    ex:description "지구촌의 다양한 문제(기후변화, 빈곤, 분쟁)를 인식하고 지속가능한 발전을 위해 연대한다."@ko .
+ex:EconomyLifeGlobal ex:hasCoreIdea ex:EconomyLifeGlobal_CoreIdea_2 .
+ex:EconomyLifeGlobal_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "세계 시민 의식"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:EconomyLifeGlobal ex:hasContentElement ex:EconomyLifeGlobal_Elem_2_1 .
+ex:EconomyLifeGlobal_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "지구촌 환경 문제"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:EconomyLifeGlobal ex:hasContentElement ex:EconomyLifeGlobal_Elem_2_2 .
+ex:EconomyLifeGlobal_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "국제 협력"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:EconomyLifeGlobal ex:hasContentElement ex:EconomyLifeGlobal_Elem_2_3 .
+ex:EconomyLifeGlobal_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "가계·기업 경제활동 분석하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:EconomyLifeGlobal ex:hasContentElement ex:EconomyLifeGlobal_Skill_1 .
+ex:EconomyLifeGlobal_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "지구촌 문제 원인 조사하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:EconomyLifeGlobal ex:hasContentElement ex:EconomyLifeGlobal_Skill_2 .
+ex:EconomyLifeGlobal_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "캠페인 및 제안서 작성하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:EconomyLifeGlobal ex:hasContentElement ex:EconomyLifeGlobal_Skill_3 .
+
+# [영역] 우리나라의 역사와 문화
+ex:HistoryHeritage a ex:LearningArea ;
+    rdfs:label "우리나라의 역사와 문화"@ko .
+ex:HistoryHeritage_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "우리나라의 역사와 문화 핵심 아이디어 1"@ko ;
+    ex:description "우리 역사의 주요 발전 과정과 인물들의 활약을 통해 역사의식과 정체성을 확립한다."@ko .
+ex:HistoryHeritage ex:hasCoreIdea ex:HistoryHeritage_CoreIdea_1 .
+ex:HistoryHeritage_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "선사시대부터 현대까지의 발전"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:HistoryHeritage ex:hasContentElement ex:HistoryHeritage_Elem_1_1 .
+ex:HistoryHeritage_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "주요 역사적 사건과 인물"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:HistoryHeritage ex:hasContentElement ex:HistoryHeritage_Elem_1_2 .
+ex:HistoryHeritage_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "국난 극복"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:HistoryHeritage ex:hasContentElement ex:HistoryHeritage_Elem_1_3 .
+ex:HistoryHeritage_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "우리나라의 역사와 문화 핵심 아이디어 2"@ko ;
+    ex:description "역사적 사료와 유물을 비판적으로 검토하며 과거와 현재를 연결하여 조망한다."@ko .
+ex:HistoryHeritage ex:hasCoreIdea ex:HistoryHeritage_CoreIdea_2 .
+ex:HistoryHeritage_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "사료 비판"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:HistoryHeritage ex:hasContentElement ex:HistoryHeritage_Elem_2_1 .
+ex:HistoryHeritage_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "문화재 보호"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:HistoryHeritage ex:hasContentElement ex:HistoryHeritage_Elem_2_2 .
+ex:HistoryHeritage_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "역사적 상상력"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:HistoryHeritage ex:hasContentElement ex:HistoryHeritage_Elem_2_3 .
+ex:HistoryHeritage_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "역사 연표 만들기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:HistoryHeritage ex:hasContentElement ex:HistoryHeritage_Skill_1 .
+ex:HistoryHeritage_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "사료 비교 분석하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:HistoryHeritage ex:hasContentElement ex:HistoryHeritage_Skill_2 .
+ex:HistoryHeritage_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "역사적 인물 가상 인터뷰하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:HistoryHeritage ex:hasContentElement ex:HistoryHeritage_Skill_3 .

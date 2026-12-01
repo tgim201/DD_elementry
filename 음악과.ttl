@@ -1,0 +1,260 @@
+@prefix ex:   <https://example.org/curriculum/music#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix dc:   <http://purl.org/dc/elements/1.1/> .
+
+ex:MusicCurriculum a owl:Ontology ;
+    dc:title "2022 개정 초등학교 음악과 교육과정 구조화"@ko ;
+    dc:description "2022 개정 초등학교 음악과 영역, 핵심 아이디어, 내용 범주 및 교과 역량을 표현한 온톨로지"@ko .
+
+# --- RDFS: 클래스 정의 ---
+ex:Curriculum a owl:Class ; rdfs:label "교육과정"@ko .
+ex:Subject a owl:Class ; rdfs:subClassOf ex:Curriculum ; rdfs:label "교과"@ko .
+ex:LearningArea a owl:Class ; rdfs:label "내용 영역"@ko .
+ex:CoreIdea a owl:Class ; rdfs:label "핵심 아이디어"@ko .
+ex:ContentElement a owl:Class ; rdfs:label "내용 요소"@ko .
+ex:Competency a owl:Class ; rdfs:label "역량"@ko .
+ex:ProcessSkill a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "과정·기능"@ko .
+ex:ValueAttitude a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "가치·태도"@ko .
+ex:KnowledgeUnderstanding a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "지식·이해"@ko .
+
+# --- 속성 정의 (Object & Datatype Properties) ---
+ex:hasArea a owl:ObjectProperty ;
+    rdfs:domain ex:Subject ; rdfs:range ex:LearningArea ; rdfs:label "포함 영역"@ko .
+ex:hasCoreIdea a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:CoreIdea ; rdfs:label "핵심 아이디어"@ko .
+ex:hasContentElement a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:ContentElement ; rdfs:label "내용 요소"@ko .
+ex:developsCompetency a owl:ObjectProperty ;
+    rdfs:domain ex:Subject ; rdfs:range ex:Competency ; rdfs:label "함양 역량"@ko .
+ex:relatedToArea a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:LearningArea ; rdfs:label "관련 영역"@ko .
+ex:gradeBand a owl:DatatypeProperty ;
+    rdfs:domain ex:ContentElement ; rdfs:range xsd:string ; rdfs:label "학년군"@ko .
+ex:description a owl:DatatypeProperty ;
+    rdfs:range xsd:string ; rdfs:label "설명"@ko .
+
+# --- OWL: 제약 및 공리 ---
+ex:LearningArea owl:disjointWith ex:CoreIdea, ex:ContentElement, ex:Competency .
+ex:CoreIdea owl:disjointWith ex:ContentElement, ex:Competency .
+ex:KnowledgeUnderstanding owl:disjointWith ex:ProcessSkill, ex:ValueAttitude .
+ex:ProcessSkill owl:disjointWith ex:ValueAttitude .
+
+# --- RDF: 교과 개체 ---
+ex:Music a ex:Subject ;
+    rdfs:label "음악"@ko ;
+    ex:description "음악적 감수성과 창의적 표현력을 기르고 음악 문화를 향유하며 소통하는 교과"@ko ;
+    ex:hasArea ex:MusicExpression, ex:MusicCreation, ex:MusicAppreciation, ex:MusicEverydayLife .
+
+# --- 교과 역량 인스턴스 ---
+ex:Comp_1 a ex:Competency ;
+    rdfs:label "음악적 감수성 역량"@ko ;
+    ex:description "음악의 요소와 아름다움을 오감으로 느끼고 반응하는 역량"@ko .
+ex:Music ex:developsCompetency ex:Comp_1 .
+ex:Comp_2 a ex:Competency ;
+    rdfs:label "음악적 창의·융합 사고 역량"@ko ;
+    ex:description "음악 요소를 바탕으로 새로운 음악을 창작하고 타 분야와 융합하는 역량"@ko .
+ex:Music ex:developsCompetency ex:Comp_2 .
+ex:Comp_3 a ex:Competency ;
+    rdfs:label "음악적 소통 역량"@ko ;
+    ex:description "음악을 통해 자신의 생각과 감정을 표현하고 타인과 공감하며 교류하는 역량"@ko .
+ex:Music ex:developsCompetency ex:Comp_3 .
+ex:Comp_4 a ex:Competency ;
+    rdfs:label "문화적 공동체 역량"@ko ;
+    ex:description "전통음악 및 세계 다양한 음악 문화를 존중하고 음악 활동에 참여하는 역량"@ko .
+ex:Music ex:developsCompetency ex:Comp_4 .
+
+# --- 내용 영역 및 핵심 아이디어, 내용 요소 ---
+# [영역] 연주(가창·기악)
+ex:MusicExpression a ex:LearningArea ;
+    rdfs:label "연주(가창·기악)"@ko .
+ex:MusicExpression_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "연주(가창·기악) 핵심 아이디어 1"@ko ;
+    ex:description "노래 부르기와 악기 연주는 음악 요소를 신체와 악기로 구현하는 표현 활동이다."@ko .
+ex:MusicExpression ex:hasCoreIdea ex:MusicExpression_CoreIdea_1 .
+ex:MusicExpression_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "바른 발성과 호흡"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicExpression ex:hasContentElement ex:MusicExpression_Elem_1_1 .
+ex:MusicExpression_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "다양한 악기 주법(리코더, 실로폰, 장구)"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicExpression ex:hasContentElement ex:MusicExpression_Elem_1_2 .
+ex:MusicExpression_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "앙상블과 하모니"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicExpression ex:hasContentElement ex:MusicExpression_Elem_1_3 .
+ex:MusicExpression_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "연주(가창·기악) 핵심 아이디어 2"@ko ;
+    ex:description "악곡의 분위기와 특징을 살려 감정을 담아 능동적으로 연주한다."@ko .
+ex:MusicExpression ex:hasCoreIdea ex:MusicExpression_CoreIdea_2 .
+ex:MusicExpression_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "셈여림과 빠르기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicExpression ex:hasContentElement ex:MusicExpression_Elem_2_1 .
+ex:MusicExpression_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "장단과 리듬꼴"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicExpression ex:hasContentElement ex:MusicExpression_Elem_2_2 .
+ex:MusicExpression_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "협주와 화음"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicExpression ex:hasContentElement ex:MusicExpression_Elem_2_3 .
+ex:MusicExpression_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "악보 읽고 계이름 부르기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicExpression ex:hasContentElement ex:MusicExpression_Skill_1 .
+ex:MusicExpression_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "악기 주법 익혀 연주하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicExpression ex:hasContentElement ex:MusicExpression_Skill_2 .
+ex:MusicExpression_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "합창 및 합주 호흡 맞추기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicExpression ex:hasContentElement ex:MusicExpression_Skill_3 .
+
+# [영역] 창작
+ex:MusicCreation a ex:LearningArea ;
+    rdfs:label "창작"@ko .
+ex:MusicCreation_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "창작 핵심 아이디어 1"@ko ;
+    ex:description "음악 창작은 소리의 성질과 음악 요소를 탐색하여 새로운 소리를 조직하는 행위이다."@ko .
+ex:MusicCreation ex:hasCoreIdea ex:MusicCreation_CoreIdea_1 .
+ex:MusicCreation_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "주변 소리 탐색"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicCreation ex:hasContentElement ex:MusicCreation_Elem_1_1 .
+ex:MusicCreation_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "리듬꼴 만들기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicCreation ex:hasContentElement ex:MusicCreation_Elem_1_2 .
+ex:MusicCreation_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "가사 바꾸기 및 간단한 가락 짓기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicCreation ex:hasContentElement ex:MusicCreation_Elem_1_3 .
+ex:MusicCreation_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "창작 핵심 아이디어 2"@ko ;
+    ex:description "디지털 음악 도구를 활용하여 다양한 음악적 아이디어를 자유롭게 구현한다."@ko .
+ex:MusicCreation ex:hasCoreIdea ex:MusicCreation_CoreIdea_2 .
+ex:MusicCreation_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "신체 타악기 창작"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicCreation ex:hasContentElement ex:MusicCreation_Elem_2_1 .
+ex:MusicCreation_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "디지털 음원 제작"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicCreation ex:hasContentElement ex:MusicCreation_Elem_2_2 .
+ex:MusicCreation_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "극음악 배경음악 만들기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicCreation ex:hasContentElement ex:MusicCreation_Elem_2_3 .
+ex:MusicCreation_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "말리듬 짓기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicCreation ex:hasContentElement ex:MusicCreation_Skill_1 .
+ex:MusicCreation_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "오스티나토 만들기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicCreation ex:hasContentElement ex:MusicCreation_Skill_2 .
+ex:MusicCreation_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "디지털 악기 앱으로 음악 만들기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicCreation ex:hasContentElement ex:MusicCreation_Skill_3 .
+
+# [영역] 감상
+ex:MusicAppreciation a ex:LearningArea ;
+    rdfs:label "감상"@ko .
+ex:MusicAppreciation_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "감상 핵심 아이디어 1"@ko ;
+    ex:description "음악 감상은 음악의 요소와 형식을 이해하고 심미적 반응을 경험하는 과정이다."@ko .
+ex:MusicAppreciation ex:hasCoreIdea ex:MusicAppreciation_CoreIdea_1 .
+ex:MusicAppreciation_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "악기 음색 구별"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicAppreciation ex:hasContentElement ex:MusicAppreciation_Elem_1_1 .
+ex:MusicAppreciation_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "음악의 구조와 형식"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicAppreciation ex:hasContentElement ex:MusicAppreciation_Elem_1_2 .
+ex:MusicAppreciation_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "표제음악과 순수음악"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicAppreciation ex:hasContentElement ex:MusicAppreciation_Elem_1_3 .
+ex:MusicAppreciation_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "감상 핵심 아이디어 2"@ko ;
+    ex:description "우리 국악의 멋과 세계 여러 나라의 다양한 음악적 특징을 비교 감상한다."@ko .
+ex:MusicAppreciation ex:hasCoreIdea ex:MusicAppreciation_CoreIdea_2 .
+ex:MusicAppreciation_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "판소리·민요·사물놀이"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicAppreciation ex:hasContentElement ex:MusicAppreciation_Elem_2_1 .
+ex:MusicAppreciation_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "세계 민속음악"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicAppreciation ex:hasContentElement ex:MusicAppreciation_Elem_2_2 .
+ex:MusicAppreciation_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "시대별 클래식 음악"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicAppreciation ex:hasContentElement ex:MusicAppreciation_Elem_2_3 .
+ex:MusicAppreciation_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "음악 요소 집중하여 듣기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicAppreciation ex:hasContentElement ex:MusicAppreciation_Skill_1 .
+ex:MusicAppreciation_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "악곡의 특징 신체나 그림으로 표현하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicAppreciation ex:hasContentElement ex:MusicAppreciation_Skill_2 .
+ex:MusicAppreciation_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "감상평 작성하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicAppreciation ex:hasContentElement ex:MusicAppreciation_Skill_3 .
+
+# [영역] 생활화
+ex:MusicEverydayLife a ex:LearningArea ;
+    rdfs:label "생활화"@ko .
+ex:MusicEverydayLife_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "생활화 핵심 아이디어 1"@ko ;
+    ex:description "음악은 개인의 정서 함양과 공동체의 화합을 이끄는 생활 속 문화이다."@ko .
+ex:MusicEverydayLife ex:hasCoreIdea ex:MusicEverydayLife_CoreIdea_1 .
+ex:MusicEverydayLife_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "생활 속 행사 음악"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicEverydayLife ex:hasContentElement ex:MusicEverydayLife_Elem_1_1 .
+ex:MusicEverydayLife_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "음악을 통한 치유와 휴식"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicEverydayLife ex:hasContentElement ex:MusicEverydayLife_Elem_1_2 .
+ex:MusicEverydayLife_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "교내외 음악 축제"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicEverydayLife ex:hasContentElement ex:MusicEverydayLife_Elem_1_3 .
+ex:MusicEverydayLife_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "생활화 핵심 아이디어 2"@ko ;
+    ex:description "음악 저작권을 보호하고 바른 관람 예절을 실천하는 문화 시민으로 성장한다."@ko .
+ex:MusicEverydayLife ex:hasCoreIdea ex:MusicEverydayLife_CoreIdea_2 .
+ex:MusicEverydayLife_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "공연 관람 에티켓"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicEverydayLife ex:hasContentElement ex:MusicEverydayLife_Elem_2_1 .
+ex:MusicEverydayLife_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "음악 저작권 존중"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicEverydayLife ex:hasContentElement ex:MusicEverydayLife_Elem_2_2 .
+ex:MusicEverydayLife_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "지속적인 음악 활동 참여"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicEverydayLife ex:hasContentElement ex:MusicEverydayLife_Elem_2_3 .
+ex:MusicEverydayLife_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "공연 관람 예절 지키기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicEverydayLife ex:hasContentElement ex:MusicEverydayLife_Skill_1 .
+ex:MusicEverydayLife_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "음악 플레이리스트 만들기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicEverydayLife ex:hasContentElement ex:MusicEverydayLife_Skill_2 .
+ex:MusicEverydayLife_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "음악 봉사 및 발표회 참여하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:MusicEverydayLife ex:hasContentElement ex:MusicEverydayLife_Skill_3 .

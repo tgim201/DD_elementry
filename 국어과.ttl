@@ -1,0 +1,416 @@
+@prefix ex:   <https://example.org/curriculum/korean#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix dc:   <http://purl.org/dc/elements/1.1/> .
+
+ex:KoreanCurriculum a owl:Ontology ;
+    dc:title "2022 개정 초등학교 국어과 교육과정 구조화"@ko ;
+    dc:description "2022 개정 초등학교 국어과 영역, 핵심 아이디어, 내용 범주 및 교과 역량을 표현한 온톨로지"@ko .
+
+# --- RDFS: 클래스 정의 ---
+ex:Curriculum a owl:Class ; rdfs:label "교육과정"@ko .
+ex:Subject a owl:Class ; rdfs:subClassOf ex:Curriculum ; rdfs:label "교과"@ko .
+ex:LearningArea a owl:Class ; rdfs:label "내용 영역"@ko .
+ex:CoreIdea a owl:Class ; rdfs:label "핵심 아이디어"@ko .
+ex:ContentElement a owl:Class ; rdfs:label "내용 요소"@ko .
+ex:Competency a owl:Class ; rdfs:label "역량"@ko .
+ex:ProcessSkill a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "과정·기능"@ko .
+ex:ValueAttitude a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "가치·태도"@ko .
+ex:KnowledgeUnderstanding a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "지식·이해"@ko .
+
+# --- 속성 정의 (Object & Datatype Properties) ---
+ex:hasArea a owl:ObjectProperty ;
+    rdfs:domain ex:Subject ; rdfs:range ex:LearningArea ; rdfs:label "포함 영역"@ko .
+ex:hasCoreIdea a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:CoreIdea ; rdfs:label "핵심 아이디어"@ko .
+ex:hasContentElement a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:ContentElement ; rdfs:label "내용 요소"@ko .
+ex:developsCompetency a owl:ObjectProperty ;
+    rdfs:domain ex:Subject ; rdfs:range ex:Competency ; rdfs:label "함양 역량"@ko .
+ex:relatedToArea a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:LearningArea ; rdfs:label "관련 영역"@ko .
+ex:gradeBand a owl:DatatypeProperty ;
+    rdfs:domain ex:ContentElement ; rdfs:range xsd:string ; rdfs:label "학년군"@ko .
+ex:description a owl:DatatypeProperty ;
+    rdfs:range xsd:string ; rdfs:label "설명"@ko .
+
+# --- OWL: 제약 및 공리 ---
+ex:LearningArea owl:disjointWith ex:CoreIdea, ex:ContentElement, ex:Competency .
+ex:CoreIdea owl:disjointWith ex:ContentElement, ex:Competency .
+ex:KnowledgeUnderstanding owl:disjointWith ex:ProcessSkill, ex:ValueAttitude .
+ex:ProcessSkill owl:disjointWith ex:ValueAttitude .
+
+# --- RDF: 교과 개체 ---
+ex:Korean a ex:Subject ;
+    rdfs:label "국어"@ko ;
+    ex:description "국어로 이루어지는 다양한 담화와 글을 비판적이고 창의적으로 수용·생산하며 국어 발전에 기여하는 능력을 기르는 교과"@ko ;
+    ex:hasArea ex:ListeningSpeaking, ex:Reading, ex:Writing, ex:GrammarLiteracy, ex:Literature, ex:Media .
+
+# --- 교과 역량 인스턴스 ---
+ex:Comp_1 a ex:Competency ;
+    rdfs:label "비판적·창의적 사고 역량"@ko ;
+    ex:description "다양한 상황이나 자료 등에서 적절하고 가치 있는 정보를 추출하고 비판적이고 창의적으로 판단·종합하는 역량"@ko .
+ex:Korean ex:developsCompetency ex:Comp_1 .
+ex:Comp_2 a ex:Competency ;
+    rdfs:label "디지털·미디어 역량"@ko ;
+    ex:description "다양한 디지털 매체를 활용하여 정보를 수집, 분석, 평가하고 매체 자료를 생산·소통하는 역량"@ko .
+ex:Korean ex:developsCompetency ex:Comp_2 .
+ex:Comp_3 a ex:Competency ;
+    rdfs:label "의사소통 역량"@ko ;
+    ex:description "음성언어, 문자언어, 매체 등을 통해 다른 사람과 원활하게 생각과 감정을 나누는 역량"@ko .
+ex:Korean ex:developsCompetency ex:Comp_3 .
+ex:Comp_4 a ex:Competency ;
+    rdfs:label "공동체·대인 관계 역량"@ko ;
+    ex:description "공동체 구성원으로서 배려와 협동의 태도를 지니고 소통하고 연대하는 역량"@ko .
+ex:Korean ex:developsCompetency ex:Comp_4 .
+ex:Comp_5 a ex:Competency ;
+    rdfs:label "문화 향유 역량"@ko ;
+    ex:description "국어 문학 및 언어문화를 향유하며 심미적 감수성을 계발하고 자아를 형성하는 역량"@ko .
+ex:Korean ex:developsCompetency ex:Comp_5 .
+ex:Comp_6 a ex:Competency ;
+    rdfs:label "자기성찰·계발 역량"@ko ;
+    ex:description "자신의 언어생활과 학습 과정을 점검·조절하며 자율적으로 학습하고 실천하는 역량"@ko .
+ex:Korean ex:developsCompetency ex:Comp_6 .
+
+# --- 내용 영역 및 핵심 아이디어, 내용 요소 ---
+# [영역] 듣기·말하기
+ex:ListeningSpeaking a ex:LearningArea ;
+    rdfs:label "듣기·말하기"@ko .
+ex:ListeningSpeaking_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "듣기·말하기 핵심 아이디어 1"@ko ;
+    ex:description "듣기·말하기는 화자와 청자가 구어 및 매체 자료를 매개로 상호작용하며 의미를 구성하는 과정이다."@ko .
+ex:ListeningSpeaking ex:hasCoreIdea ex:ListeningSpeaking_CoreIdea_1 .
+ex:ListeningSpeaking_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "담화의 본질"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ListeningSpeaking ex:hasContentElement ex:ListeningSpeaking_Elem_1_1 .
+ex:ListeningSpeaking_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "맥락 고려"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ListeningSpeaking ex:hasContentElement ex:ListeningSpeaking_Elem_1_2 .
+ex:ListeningSpeaking_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "공감적 대화"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ListeningSpeaking ex:hasContentElement ex:ListeningSpeaking_Elem_1_3 .
+ex:ListeningSpeaking_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "듣기·말하기 핵심 아이디어 2"@ko ;
+    ex:description "상황과 목적에 맞는 적절한 언어적·비언어적 전략을 활용하여 원활하게 소통한다."@ko .
+ex:ListeningSpeaking ex:hasCoreIdea ex:ListeningSpeaking_CoreIdea_2 .
+ex:ListeningSpeaking_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "경청과 반응"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ListeningSpeaking ex:hasContentElement ex:ListeningSpeaking_Elem_2_1 .
+ex:ListeningSpeaking_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "발표와 토의"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ListeningSpeaking ex:hasContentElement ex:ListeningSpeaking_Elem_2_2 .
+ex:ListeningSpeaking_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "갈등 조정"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ListeningSpeaking ex:hasContentElement ex:ListeningSpeaking_Elem_2_3 .
+ex:ListeningSpeaking_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "상황 파악하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ListeningSpeaking ex:hasContentElement ex:ListeningSpeaking_Skill_1 .
+ex:ListeningSpeaking_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "내용 생성하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ListeningSpeaking ex:hasContentElement ex:ListeningSpeaking_Skill_2 .
+ex:ListeningSpeaking_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "조직·표현하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ListeningSpeaking ex:hasContentElement ex:ListeningSpeaking_Skill_3 .
+ex:ListeningSpeaking_Skill_4 a ex:ProcessSkill ;
+    rdfs:label "경청하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ListeningSpeaking ex:hasContentElement ex:ListeningSpeaking_Skill_4 .
+ex:ListeningSpeaking_Skill_5 a ex:ProcessSkill ;
+    rdfs:label "상호작용하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ListeningSpeaking ex:hasContentElement ex:ListeningSpeaking_Skill_5 .
+ex:ListeningSpeaking_Skill_6 a ex:ProcessSkill ;
+    rdfs:label "점검·조정하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ListeningSpeaking ex:hasContentElement ex:ListeningSpeaking_Skill_6 .
+
+# [영역] 읽기
+ex:Reading a ex:LearningArea ;
+    rdfs:label "읽기"@ko .
+ex:Reading_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "읽기 핵심 아이디어 1"@ko ;
+    ex:description "읽기는 독자가 배경지식을 활용하여 텍스트의 의미를 구성하고 비판적으로 수용하는 과정이다."@ko .
+ex:Reading ex:hasCoreIdea ex:Reading_CoreIdea_1 .
+ex:Reading_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "글의 구조 파악"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Reading ex:hasContentElement ex:Reading_Elem_1_1 .
+ex:Reading_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "중심 생각 찾기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Reading ex:hasContentElement ex:Reading_Elem_1_2 .
+ex:Reading_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "사실과 의견 구별"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Reading ex:hasContentElement ex:Reading_Elem_1_3 .
+ex:Reading_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "읽기 핵심 아이디어 2"@ko ;
+    ex:description "다양한 매체와 형식의 글을 능동적으로 읽으며 지식과 정서를 풍부하게 확장한다."@ko .
+ex:Reading ex:hasCoreIdea ex:Reading_CoreIdea_2 .
+ex:Reading_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "다양한 목적의 독서"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Reading ex:hasContentElement ex:Reading_Elem_2_1 .
+ex:Reading_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "독서 습관 형성"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Reading ex:hasContentElement ex:Reading_Elem_2_2 .
+ex:Reading_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "비판적 독해"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Reading ex:hasContentElement ex:Reading_Elem_2_3 .
+ex:Reading_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "글자·낱말 인지하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Reading ex:hasContentElement ex:Reading_Skill_1 .
+ex:Reading_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "내용 확인하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Reading ex:hasContentElement ex:Reading_Skill_2 .
+ex:Reading_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "추론하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Reading ex:hasContentElement ex:Reading_Skill_3 .
+ex:Reading_Skill_4 a ex:ProcessSkill ;
+    rdfs:label "비판하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Reading ex:hasContentElement ex:Reading_Skill_4 .
+ex:Reading_Skill_5 a ex:ProcessSkill ;
+    rdfs:label "감상하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Reading ex:hasContentElement ex:Reading_Skill_5 .
+ex:Reading_Skill_6 a ex:ProcessSkill ;
+    rdfs:label "독서 과정 점검하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Reading ex:hasContentElement ex:Reading_Skill_6 .
+
+# [영역] 쓰기
+ex:Writing a ex:LearningArea ;
+    rdfs:label "쓰기"@ko .
+ex:Writing_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "쓰기 핵심 아이디어 1"@ko ;
+    ex:description "쓰기는 독자와 상호작용하며 의미를 문자 및 다양한 매체로 표현하는 과정이다."@ko .
+ex:Writing ex:hasCoreIdea ex:Writing_CoreIdea_1 .
+ex:Writing_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "주제 설정"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Writing ex:hasContentElement ex:Writing_Elem_1_1 .
+ex:Writing_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "자료 수집·선별"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Writing ex:hasContentElement ex:Writing_Elem_1_2 .
+ex:Writing_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "내용 조직 및 초고 작성"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Writing ex:hasContentElement ex:Writing_Elem_1_3 .
+ex:Writing_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "쓰기 핵심 아이디어 2"@ko ;
+    ex:description "글쓰기 윤리를 준수하며 책임감 있게 자신의 생각과 감정을 표현한다."@ko .
+ex:Writing ex:hasCoreIdea ex:Writing_CoreIdea_2 .
+ex:Writing_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "고쳐쓰기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Writing ex:hasContentElement ex:Writing_Elem_2_1 .
+ex:Writing_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "공유 및 피드백"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Writing ex:hasContentElement ex:Writing_Elem_2_2 .
+ex:Writing_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "저작권 준수"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Writing ex:hasContentElement ex:Writing_Elem_2_3 .
+ex:Writing_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "아이디어 착상하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Writing ex:hasContentElement ex:Writing_Skill_1 .
+ex:Writing_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "자료 탐색하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Writing ex:hasContentElement ex:Writing_Skill_2 .
+ex:Writing_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "조직하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Writing ex:hasContentElement ex:Writing_Skill_3 .
+ex:Writing_Skill_4 a ex:ProcessSkill ;
+    rdfs:label "초고 쓰기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Writing ex:hasContentElement ex:Writing_Skill_4 .
+ex:Writing_Skill_5 a ex:ProcessSkill ;
+    rdfs:label "고쳐쓰기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Writing ex:hasContentElement ex:Writing_Skill_5 .
+ex:Writing_Skill_6 a ex:ProcessSkill ;
+    rdfs:label "독자와 소통하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Writing ex:hasContentElement ex:Writing_Skill_6 .
+
+# [영역] 문법
+ex:GrammarLiteracy a ex:LearningArea ;
+    rdfs:label "문법"@ko .
+ex:GrammarLiteracy_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "문법 핵심 아이디어 1"@ko ;
+    ex:description "국어는 음운, 단어, 문장, 담화의 규칙적인 체계로 구성되어 있다."@ko .
+ex:GrammarLiteracy ex:hasCoreIdea ex:GrammarLiteracy_CoreIdea_1 .
+ex:GrammarLiteracy_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "낱말 형성"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:GrammarLiteracy ex:hasContentElement ex:GrammarLiteracy_Elem_1_1 .
+ex:GrammarLiteracy_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "문장 성분"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:GrammarLiteracy ex:hasContentElement ex:GrammarLiteracy_Elem_1_2 .
+ex:GrammarLiteracy_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "올바른 발음과 표기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:GrammarLiteracy ex:hasContentElement ex:GrammarLiteracy_Elem_1_3 .
+ex:GrammarLiteracy_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "문법 핵심 아이디어 2"@ko ;
+    ex:description "국어의 가치를 인식하고 올바른 언어 예절을 지키며 국어생활을 영위한다."@ko .
+ex:GrammarLiteracy ex:hasCoreIdea ex:GrammarLiteracy_CoreIdea_2 .
+ex:GrammarLiteracy_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "언어 예절"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:GrammarLiteracy ex:hasContentElement ex:GrammarLiteracy_Elem_2_1 .
+ex:GrammarLiteracy_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "한글의 창제 원리"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:GrammarLiteracy ex:hasContentElement ex:GrammarLiteracy_Elem_2_2 .
+ex:GrammarLiteracy_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "국어 생활 성찰"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:GrammarLiteracy ex:hasContentElement ex:GrammarLiteracy_Elem_2_3 .
+ex:GrammarLiteracy_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "언어 현상 관찰하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:GrammarLiteracy ex:hasContentElement ex:GrammarLiteracy_Skill_1 .
+ex:GrammarLiteracy_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "규칙 탐구하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:GrammarLiteracy ex:hasContentElement ex:GrammarLiteracy_Skill_2 .
+ex:GrammarLiteracy_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "적용하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:GrammarLiteracy ex:hasContentElement ex:GrammarLiteracy_Skill_3 .
+ex:GrammarLiteracy_Skill_4 a ex:ProcessSkill ;
+    rdfs:label "언어생활 점검하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:GrammarLiteracy ex:hasContentElement ex:GrammarLiteracy_Skill_4 .
+
+# [영역] 문학
+ex:Literature a ex:LearningArea ;
+    rdfs:label "문학"@ko .
+ex:Literature_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "문학 핵심 아이디어 1"@ko ;
+    ex:description "문학은 인간의 삶과 세계를 언어로 형상화한 예술적 산물이다."@ko .
+ex:Literature ex:hasCoreIdea ex:Literature_CoreIdea_1 .
+ex:Literature_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "시·이야기·극의 특성"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Literature ex:hasContentElement ex:Literature_Elem_1_1 .
+ex:Literature_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "인물의 마음 파악"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Literature ex:hasContentElement ex:Literature_Elem_1_2 .
+ex:Literature_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "문학적 표현의 아름다움"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Literature ex:hasContentElement ex:Literature_Elem_1_3 .
+ex:Literature_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "문학 핵심 아이디어 2"@ko ;
+    ex:description "문학 작품을 감상하고 창의적으로 재구성하며 심미적 감수성과 인간에 대한 이해를 높인다."@ko .
+ex:Literature ex:hasCoreIdea ex:Literature_CoreIdea_2 .
+ex:Literature_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "작품 감상"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Literature ex:hasContentElement ex:Literature_Elem_2_1 .
+ex:Literature_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "모방 및 재창작"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Literature ex:hasContentElement ex:Literature_Elem_2_2 .
+ex:Literature_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "문학 나눔"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Literature ex:hasContentElement ex:Literature_Elem_2_3 .
+ex:Literature_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "작품 수용하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Literature ex:hasContentElement ex:Literature_Skill_1 .
+ex:Literature_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "인물·사건 분석하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Literature ex:hasContentElement ex:Literature_Skill_2 .
+ex:Literature_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "심미적 체험하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Literature ex:hasContentElement ex:Literature_Skill_3 .
+ex:Literature_Skill_4 a ex:ProcessSkill ;
+    rdfs:label "재구성 및 창작하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Literature ex:hasContentElement ex:Literature_Skill_4 .
+ex:Literature_Skill_5 a ex:ProcessSkill ;
+    rdfs:label "가치 평가하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Literature ex:hasContentElement ex:Literature_Skill_5 .
+
+# [영역] 매체
+ex:Media a ex:LearningArea ;
+    rdfs:label "매체"@ko .
+ex:Media_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "매체 핵심 아이디어 1"@ko ;
+    ex:description "매체 언어는 문자, 음성, 이미지, 영상 등이 복합된 다면적 의사소통 양식이다."@ko .
+ex:Media ex:hasCoreIdea ex:Media_CoreIdea_1 .
+ex:Media_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "복합양식성"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Media ex:hasContentElement ex:Media_Elem_1_1 .
+ex:Media_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "매체 자료의 비판적 수용"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Media ex:hasContentElement ex:Media_Elem_1_2 .
+ex:Media_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "디지털 매체 윤리"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Media ex:hasContentElement ex:Media_Elem_1_3 .
+ex:Media_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "매체 핵심 아이디어 2"@ko ;
+    ex:description "디지털 환경에서 목적에 맞게 매체 자료를 생산하고 책임감 있게 공유한다."@ko .
+ex:Media ex:hasCoreIdea ex:Media_CoreIdea_2 .
+ex:Media_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "매체 제작 도구 활용"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Media ex:hasContentElement ex:Media_Elem_2_1 .
+ex:Media_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "정보 공유와 소통"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Media ex:hasContentElement ex:Media_Elem_2_2 .
+ex:Media_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "디지털 시민성"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Media ex:hasContentElement ex:Media_Elem_2_3 .
+ex:Media_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "매체 자료 탐색하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Media ex:hasContentElement ex:Media_Skill_1 .
+ex:Media_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "정보의 신뢰성 판별하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Media ex:hasContentElement ex:Media_Skill_2 .
+ex:Media_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "매체 언어 제작하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Media ex:hasContentElement ex:Media_Skill_3 .
+ex:Media_Skill_4 a ex:ProcessSkill ;
+    rdfs:label "상호작용 및 공유하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:Media ex:hasContentElement ex:Media_Skill_4 .

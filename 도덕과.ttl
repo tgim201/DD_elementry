@@ -1,0 +1,260 @@
+@prefix ex:   <https://example.org/curriculum/ethics#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix dc:   <http://purl.org/dc/elements/1.1/> .
+
+ex:EthicsCurriculum a owl:Ontology ;
+    dc:title "2022 개정 초등학교 도덕과 교육과정 구조화"@ko ;
+    dc:description "2022 개정 초등학교 도덕과 영역, 핵심 아이디어, 내용 범주 및 교과 역량을 표현한 온톨로지"@ko .
+
+# --- RDFS: 클래스 정의 ---
+ex:Curriculum a owl:Class ; rdfs:label "교육과정"@ko .
+ex:Subject a owl:Class ; rdfs:subClassOf ex:Curriculum ; rdfs:label "교과"@ko .
+ex:LearningArea a owl:Class ; rdfs:label "내용 영역"@ko .
+ex:CoreIdea a owl:Class ; rdfs:label "핵심 아이디어"@ko .
+ex:ContentElement a owl:Class ; rdfs:label "내용 요소"@ko .
+ex:Competency a owl:Class ; rdfs:label "역량"@ko .
+ex:ProcessSkill a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "과정·기능"@ko .
+ex:ValueAttitude a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "가치·태도"@ko .
+ex:KnowledgeUnderstanding a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "지식·이해"@ko .
+
+# --- 속성 정의 (Object & Datatype Properties) ---
+ex:hasArea a owl:ObjectProperty ;
+    rdfs:domain ex:Subject ; rdfs:range ex:LearningArea ; rdfs:label "포함 영역"@ko .
+ex:hasCoreIdea a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:CoreIdea ; rdfs:label "핵심 아이디어"@ko .
+ex:hasContentElement a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:ContentElement ; rdfs:label "내용 요소"@ko .
+ex:developsCompetency a owl:ObjectProperty ;
+    rdfs:domain ex:Subject ; rdfs:range ex:Competency ; rdfs:label "함양 역량"@ko .
+ex:relatedToArea a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:LearningArea ; rdfs:label "관련 영역"@ko .
+ex:gradeBand a owl:DatatypeProperty ;
+    rdfs:domain ex:ContentElement ; rdfs:range xsd:string ; rdfs:label "학년군"@ko .
+ex:description a owl:DatatypeProperty ;
+    rdfs:range xsd:string ; rdfs:label "설명"@ko .
+
+# --- OWL: 제약 및 공리 ---
+ex:LearningArea owl:disjointWith ex:CoreIdea, ex:ContentElement, ex:Competency .
+ex:CoreIdea owl:disjointWith ex:ContentElement, ex:Competency .
+ex:KnowledgeUnderstanding owl:disjointWith ex:ProcessSkill, ex:ValueAttitude .
+ex:ProcessSkill owl:disjointWith ex:ValueAttitude .
+
+# --- RDF: 교과 개체 ---
+ex:Ethics a ex:Subject ;
+    rdfs:label "도덕"@ko ;
+    ex:description "도덕적 탐구와 성찰을 통해 올바른 도덕적 판단력과 실천 역량을 길러 바람직한 인격을 형성하는 교과"@ko ;
+    ex:hasArea ex:SelfRelation, ex:OthersRelation, ex:SocietyRelation, ex:NatureUniverseRelation .
+
+# --- 교과 역량 인스턴스 ---
+ex:Comp_1 a ex:Competency ;
+    rdfs:label "도덕적 사고 역량"@ko ;
+    ex:description "도덕적 쟁점과 가치를 비판적·합리적으로 탐구하고 판단하는 역량"@ko .
+ex:Ethics ex:developsCompetency ex:Comp_1 .
+ex:Comp_2 a ex:Competency ;
+    rdfs:label "도덕적 정서 역량"@ko ;
+    ex:description "도덕적 정서를 바탕으로 타인과 공감하고 윤리적 민감성을 발휘하는 역량"@ko .
+ex:Ethics ex:developsCompetency ex:Comp_2 .
+ex:Comp_3 a ex:Competency ;
+    rdfs:label "도덕적 공동체 역량"@ko ;
+    ex:description "민주시민으로서 공동체의 규범과 정의를 존중하고 협력하는 역량"@ko .
+ex:Ethics ex:developsCompetency ex:Comp_3 .
+ex:Comp_4 a ex:Competency ;
+    rdfs:label "도덕적 자아 정체성 역량"@ko ;
+    ex:description "도덕적 신념과 가치에 따라 삶을 성찰하고 자기주도적으로 실천하는 역량"@ko .
+ex:Ethics ex:developsCompetency ex:Comp_4 .
+
+# --- 내용 영역 및 핵심 아이디어, 내용 요소 ---
+# [영역] 자신과의 관계
+ex:SelfRelation a ex:LearningArea ;
+    rdfs:label "자신과의 관계"@ko .
+ex:SelfRelation_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "자신과의 관계 핵심 아이디어 1"@ko ;
+    ex:description "인간은 자신의 삶을 주체적으로 이끌어가는 도덕적 존재이다."@ko .
+ex:SelfRelation ex:hasCoreIdea ex:SelfRelation_CoreIdea_1 .
+ex:SelfRelation_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "정직과 성실"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SelfRelation ex:hasContentElement ex:SelfRelation_Elem_1_1 .
+ex:SelfRelation_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "자율과 자존감"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SelfRelation ex:hasContentElement ex:SelfRelation_Elem_1_2 .
+ex:SelfRelation_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "생명 존중"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SelfRelation ex:hasContentElement ex:SelfRelation_Elem_1_3 .
+ex:SelfRelation_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "자신과의 관계 핵심 아이디어 2"@ko ;
+    ex:description "자기 성찰을 통해 내면을 단련하고 바람직한 생활 습관을 형성한다."@ko .
+ex:SelfRelation ex:hasCoreIdea ex:SelfRelation_CoreIdea_2 .
+ex:SelfRelation_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "감정 조절"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SelfRelation ex:hasContentElement ex:SelfRelation_Elem_2_1 .
+ex:SelfRelation_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "도덕적 자아상"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SelfRelation ex:hasContentElement ex:SelfRelation_Elem_2_2 .
+ex:SelfRelation_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "시간과 습관 관리"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SelfRelation ex:hasContentElement ex:SelfRelation_Elem_2_3 .
+ex:SelfRelation_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "도덕적 자기성찰하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SelfRelation ex:hasContentElement ex:SelfRelation_Skill_1 .
+ex:SelfRelation_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "감정 조절하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SelfRelation ex:hasContentElement ex:SelfRelation_Skill_2 .
+ex:SelfRelation_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "올바른 습관 실천하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SelfRelation ex:hasContentElement ex:SelfRelation_Skill_3 .
+
+# [영역] 타인과의 관계
+ex:OthersRelation a ex:LearningArea ;
+    rdfs:label "타인과의 관계"@ko .
+ex:OthersRelation_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "타인과의 관계 핵심 아이디어 1"@ko ;
+    ex:description "타인은 상호존중과 배려 속에서 함께 살아가는 관계이다."@ko .
+ex:OthersRelation ex:hasCoreIdea ex:OthersRelation_CoreIdea_1 .
+ex:OthersRelation_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "배려와 공감"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:OthersRelation ex:hasContentElement ex:OthersRelation_Elem_1_1 .
+ex:OthersRelation_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "예절과 소통"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:OthersRelation ex:hasContentElement ex:OthersRelation_Elem_1_2 .
+ex:OthersRelation_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "친구 간의 우정"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:OthersRelation ex:hasContentElement ex:OthersRelation_Elem_1_3 .
+ex:OthersRelation_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "타인과의 관계 핵심 아이디어 2"@ko ;
+    ex:description "갈등 상황에서 평화적 대화와 협력을 통해 상생을 도모한다."@ko .
+ex:OthersRelation ex:hasCoreIdea ex:OthersRelation_CoreIdea_2 .
+ex:OthersRelation_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "갈등 해결"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:OthersRelation ex:hasContentElement ex:OthersRelation_Elem_2_1 .
+ex:OthersRelation_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "사이버 예절"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:OthersRelation ex:hasContentElement ex:OthersRelation_Elem_2_2 .
+ex:OthersRelation_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "역지사지 실천"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:OthersRelation ex:hasContentElement ex:OthersRelation_Elem_2_3 .
+ex:OthersRelation_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "공감하고 경청하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:OthersRelation ex:hasContentElement ex:OthersRelation_Skill_1 .
+ex:OthersRelation_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "입장 바꿔 생각하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:OthersRelation ex:hasContentElement ex:OthersRelation_Skill_2 .
+ex:OthersRelation_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "비폭력적 갈등 해결하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:OthersRelation ex:hasContentElement ex:OthersRelation_Skill_3 .
+
+# [영역] 사회·공동체와의 관계
+ex:SocietyRelation a ex:LearningArea ;
+    rdfs:label "사회·공동체와의 관계"@ko .
+ex:SocietyRelation_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "사회·공동체와의 관계 핵심 아이디어 1"@ko ;
+    ex:description "공동체는 공정과 정의, 연대를 바탕으로 유지된다."@ko .
+ex:SocietyRelation ex:hasCoreIdea ex:SocietyRelation_CoreIdea_1 .
+ex:SocietyRelation_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "준법과 규칙"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocietyRelation ex:hasContentElement ex:SocietyRelation_Elem_1_1 .
+ex:SocietyRelation_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "공정성과 인권"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocietyRelation ex:hasContentElement ex:SocietyRelation_Elem_1_2 .
+ex:SocietyRelation_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "민주적 의사결정"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocietyRelation ex:hasContentElement ex:SocietyRelation_Elem_1_3 .
+ex:SocietyRelation_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "사회·공동체와의 관계 핵심 아이디어 2"@ko ;
+    ex:description "다양성을 존중하고 약자를 배려하며 따뜻한 사회를 만드는 데 기여한다."@ko .
+ex:SocietyRelation ex:hasCoreIdea ex:SocietyRelation_CoreIdea_2 .
+ex:SocietyRelation_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "문화 다양성"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocietyRelation ex:hasContentElement ex:SocietyRelation_Elem_2_1 .
+ex:SocietyRelation_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "소외 계층 배려"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocietyRelation ex:hasContentElement ex:SocietyRelation_Elem_2_2 .
+ex:SocietyRelation_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "연대와 협력"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocietyRelation ex:hasContentElement ex:SocietyRelation_Elem_2_3 .
+ex:SocietyRelation_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "규칙 준수하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocietyRelation ex:hasContentElement ex:SocietyRelation_Skill_1 .
+ex:SocietyRelation_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "인권 존중하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocietyRelation ex:hasContentElement ex:SocietyRelation_Skill_2 .
+ex:SocietyRelation_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "공동체 문제 참여하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocietyRelation ex:hasContentElement ex:SocietyRelation_Skill_3 .
+
+# [영역] 자연·초월과의 관계
+ex:NatureUniverseRelation a ex:LearningArea ;
+    rdfs:label "자연·초월과의 관계"@ko .
+ex:NatureUniverseRelation_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "자연·초월과의 관계 핵심 아이디어 1"@ko ;
+    ex:description "인간과 자연은 생명공동체로서 유기적 조화를 이룬다."@ko .
+ex:NatureUniverseRelation ex:hasCoreIdea ex:NatureUniverseRelation_CoreIdea_1 .
+ex:NatureUniverseRelation_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "환경 보호"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NatureUniverseRelation ex:hasContentElement ex:NatureUniverseRelation_Elem_1_1 .
+ex:NatureUniverseRelation_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "생태 감수성"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NatureUniverseRelation ex:hasContentElement ex:NatureUniverseRelation_Elem_1_2 .
+ex:NatureUniverseRelation_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "지속가능한 삶"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NatureUniverseRelation ex:hasContentElement ex:NatureUniverseRelation_Elem_1_3 .
+ex:NatureUniverseRelation_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "자연·초월과의 관계 핵심 아이디어 2"@ko ;
+    ex:description "삶의 의미와 생명의 소중함을 깊이 인식하고 숭고함을 느낀다."@ko .
+ex:NatureUniverseRelation ex:hasCoreIdea ex:NatureUniverseRelation_CoreIdea_2 .
+ex:NatureUniverseRelation_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "평화 애호"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NatureUniverseRelation ex:hasContentElement ex:NatureUniverseRelation_Elem_2_1 .
+ex:NatureUniverseRelation_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "삶의 유한성과 감사"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NatureUniverseRelation ex:hasContentElement ex:NatureUniverseRelation_Elem_2_2 .
+ex:NatureUniverseRelation_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "통일과 인류애"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NatureUniverseRelation ex:hasContentElement ex:NatureUniverseRelation_Elem_2_3 .
+ex:NatureUniverseRelation_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "생태 감수성 기르기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NatureUniverseRelation ex:hasContentElement ex:NatureUniverseRelation_Skill_1 .
+ex:NatureUniverseRelation_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "환경 친화적 실천하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NatureUniverseRelation ex:hasContentElement ex:NatureUniverseRelation_Skill_2 .
+ex:NatureUniverseRelation_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "삶의 의미 탐구하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NatureUniverseRelation ex:hasContentElement ex:NatureUniverseRelation_Skill_3 .

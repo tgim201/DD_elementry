@@ -1,0 +1,212 @@
+@prefix ex:   <https://example.org/curriculum/art#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix dc:   <http://purl.org/dc/elements/1.1/> .
+
+ex:ArtCurriculum a owl:Ontology ;
+    dc:title "2022 개정 초등학교 미술과 교육과정 구조화"@ko ;
+    dc:description "2022 개정 초등학교 미술과 영역, 핵심 아이디어, 내용 범주 및 교과 역량을 표현한 온톨로지"@ko .
+
+# --- RDFS: 클래스 정의 ---
+ex:Curriculum a owl:Class ; rdfs:label "교육과정"@ko .
+ex:Subject a owl:Class ; rdfs:subClassOf ex:Curriculum ; rdfs:label "교과"@ko .
+ex:LearningArea a owl:Class ; rdfs:label "내용 영역"@ko .
+ex:CoreIdea a owl:Class ; rdfs:label "핵심 아이디어"@ko .
+ex:ContentElement a owl:Class ; rdfs:label "내용 요소"@ko .
+ex:Competency a owl:Class ; rdfs:label "역량"@ko .
+ex:ProcessSkill a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "과정·기능"@ko .
+ex:ValueAttitude a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "가치·태도"@ko .
+ex:KnowledgeUnderstanding a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "지식·이해"@ko .
+
+# --- 속성 정의 (Object & Datatype Properties) ---
+ex:hasArea a owl:ObjectProperty ;
+    rdfs:domain ex:Subject ; rdfs:range ex:LearningArea ; rdfs:label "포함 영역"@ko .
+ex:hasCoreIdea a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:CoreIdea ; rdfs:label "핵심 아이디어"@ko .
+ex:hasContentElement a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:ContentElement ; rdfs:label "내용 요소"@ko .
+ex:developsCompetency a owl:ObjectProperty ;
+    rdfs:domain ex:Subject ; rdfs:range ex:Competency ; rdfs:label "함양 역량"@ko .
+ex:relatedToArea a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:LearningArea ; rdfs:label "관련 영역"@ko .
+ex:gradeBand a owl:DatatypeProperty ;
+    rdfs:domain ex:ContentElement ; rdfs:range xsd:string ; rdfs:label "학년군"@ko .
+ex:description a owl:DatatypeProperty ;
+    rdfs:range xsd:string ; rdfs:label "설명"@ko .
+
+# --- OWL: 제약 및 공리 ---
+ex:LearningArea owl:disjointWith ex:CoreIdea, ex:ContentElement, ex:Competency .
+ex:CoreIdea owl:disjointWith ex:ContentElement, ex:Competency .
+ex:KnowledgeUnderstanding owl:disjointWith ex:ProcessSkill, ex:ValueAttitude .
+ex:ProcessSkill owl:disjointWith ex:ValueAttitude .
+
+# --- RDF: 교과 개체 ---
+ex:Art a ex:Subject ;
+    rdfs:label "미술"@ko ;
+    ex:description "시각적 소양과 조형 능력을 바탕으로 창의적으로 표현하고 시각문화를 비판적으로 향유하는 교과"@ko ;
+    ex:hasArea ex:AestheticExperience, ex:ArtisticExpression, ex:ArtAppreciation .
+
+# --- 교과 역량 인스턴스 ---
+ex:Comp_1 a ex:Competency ;
+    rdfs:label "심미적 감수성 역량"@ko ;
+    ex:description "자연과 시각문화에서 아름다움과 가치를 발견하고 정서적으로 반응하는 역량"@ko .
+ex:Art ex:developsCompetency ex:Comp_1 .
+ex:Comp_2 a ex:Competency ;
+    rdfs:label "시각적 소통 역량"@ko ;
+    ex:description "이미지와 조형 언어를 활용하여 생각과 느낌을 시각화하고 소통하는 역량"@ko .
+ex:Art ex:developsCompetency ex:Comp_2 .
+ex:Comp_3 a ex:Competency ;
+    rdfs:label "창의·융합 능력"@ko ;
+    ex:description "자신의 경험과 다양한 재료·매체를 융합하여 독창적인 작품을 창출하는 역량"@ko .
+ex:Art ex:developsCompetency ex:Comp_3 .
+ex:Comp_4 a ex:Competency ;
+    rdfs:label "미술 문화 이해 역량"@ko ;
+    ex:description "미술 작품의 역사적·문화적 맥락을 이해하고 미술 문화를 존중하는 역량"@ko .
+ex:Art ex:developsCompetency ex:Comp_4 .
+
+# --- 내용 영역 및 핵심 아이디어, 내용 요소 ---
+# [영역] 체험(미적 감수성 및 시각문화)
+ex:AestheticExperience a ex:LearningArea ;
+    rdfs:label "체험(미적 감수성 및 시각문화)"@ko .
+ex:AestheticExperience_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "체험(미적 감수성 및 시각문화) 핵심 아이디어 1"@ko ;
+    ex:description "자연과 일상 속 다양한 시각 대상에서 조형적 요소와 아름다움을 발견한다."@ko .
+ex:AestheticExperience ex:hasCoreIdea ex:AestheticExperience_CoreIdea_1 .
+ex:AestheticExperience_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "자연물과 인공물의 특징"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:AestheticExperience ex:hasContentElement ex:AestheticExperience_Elem_1_1 .
+ex:AestheticExperience_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "감각적 탐색(색, 형태, 질감)"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:AestheticExperience ex:hasContentElement ex:AestheticExperience_Elem_1_2 .
+ex:AestheticExperience_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "일상 속 디자인"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:AestheticExperience ex:hasContentElement ex:AestheticExperience_Elem_1_3 .
+ex:AestheticExperience_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "체험(미적 감수성 및 시각문화) 핵심 아이디어 2"@ko ;
+    ex:description "시각 이미지가 전달하는 다양한 의미와 메시지를 비판적으로 해석한다."@ko .
+ex:AestheticExperience ex:hasCoreIdea ex:AestheticExperience_CoreIdea_2 .
+ex:AestheticExperience_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "시각 기호와 상징"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:AestheticExperience ex:hasContentElement ex:AestheticExperience_Elem_2_1 .
+ex:AestheticExperience_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "광고 및 미디어 이미지"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:AestheticExperience ex:hasContentElement ex:AestheticExperience_Elem_2_2 .
+ex:AestheticExperience_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "공공 미술의 역할"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:AestheticExperience ex:hasContentElement ex:AestheticExperience_Elem_2_3 .
+ex:AestheticExperience_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "오감으로 대상 관찰하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:AestheticExperience ex:hasContentElement ex:AestheticExperience_Skill_1 .
+ex:AestheticExperience_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "시각 이미지의 메시지 해석하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:AestheticExperience ex:hasContentElement ex:AestheticExperience_Skill_2 .
+ex:AestheticExperience_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "아름다움 사진으로 기록하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:AestheticExperience ex:hasContentElement ex:AestheticExperience_Skill_3 .
+
+# [영역] 표현(조형 및 발상)
+ex:ArtisticExpression a ex:LearningArea ;
+    rdfs:label "표현(조형 및 발상)"@ko .
+ex:ArtisticExpression_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "표현(조형 및 발상) 핵심 아이디어 1"@ko ;
+    ex:description "주제에 어울리는 조형 요소와 원리를 탐색하여 창의적인 발상을 구체화한다."@ko .
+ex:ArtisticExpression ex:hasCoreIdea ex:ArtisticExpression_CoreIdea_1 .
+ex:ArtisticExpression_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "점·선·면·형·색의 조화"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ArtisticExpression ex:hasContentElement ex:ArtisticExpression_Elem_1_1 .
+ex:ArtisticExpression_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "균형·대비·동세"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ArtisticExpression ex:hasContentElement ex:ArtisticExpression_Elem_1_2 .
+ex:ArtisticExpression_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "아이디어 발상 기법"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ArtisticExpression ex:hasContentElement ex:ArtisticExpression_Elem_1_3 .
+ex:ArtisticExpression_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "표현(조형 및 발상) 핵심 아이디어 2"@ko ;
+    ex:description "다양한 재료, 용구, 디지털 매체의 특성을 이해하고 효과적으로 다루어 표현한다."@ko .
+ex:ArtisticExpression ex:hasCoreIdea ex:ArtisticExpression_CoreIdea_2 .
+ex:ArtisticExpression_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "회화·판화·조소·공예"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ArtisticExpression ex:hasContentElement ex:ArtisticExpression_Elem_2_1 .
+ex:ArtisticExpression_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "새활용(업사이클링) 미술"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ArtisticExpression ex:hasContentElement ex:ArtisticExpression_Elem_2_2 .
+ex:ArtisticExpression_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "디지털 드로잉과 애니메이션"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ArtisticExpression ex:hasContentElement ex:ArtisticExpression_Elem_2_3 .
+ex:ArtisticExpression_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "발상 스케치하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ArtisticExpression ex:hasContentElement ex:ArtisticExpression_Skill_1 .
+ex:ArtisticExpression_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "재료와 도구 안전하게 다루기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ArtisticExpression ex:hasContentElement ex:ArtisticExpression_Skill_2 .
+ex:ArtisticExpression_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "다양한 조형 기법으로 제작하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ArtisticExpression ex:hasContentElement ex:ArtisticExpression_Skill_3 .
+
+# [영역] 감상(비평 및 문화)
+ex:ArtAppreciation a ex:LearningArea ;
+    rdfs:label "감상(비평 및 문화)"@ko .
+ex:ArtAppreciation_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "감상(비평 및 문화) 핵심 아이디어 1"@ko ;
+    ex:description "미술 작품의 특징, 표현 방법, 작가의 의도를 다각도로 탐색하고 감상한다."@ko .
+ex:ArtAppreciation ex:hasCoreIdea ex:ArtAppreciation_CoreIdea_1 .
+ex:ArtAppreciation_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "전통 미술과 현대 미술"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ArtAppreciation ex:hasContentElement ex:ArtAppreciation_Elem_1_1 .
+ex:ArtAppreciation_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "작품의 조형적 특징"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ArtAppreciation ex:hasContentElement ex:ArtAppreciation_Elem_1_2 .
+ex:ArtAppreciation_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "작가의 생애와 시대 배경"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ArtAppreciation ex:hasContentElement ex:ArtAppreciation_Elem_1_3 .
+ex:ArtAppreciation_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "감상(비평 및 문화) 핵심 아이디어 2"@ko ;
+    ex:description "미술 전시 관람 예절을 지키고 자신의 비평적 관점을 타인과 공유한다."@ko .
+ex:ArtAppreciation ex:hasCoreIdea ex:ArtAppreciation_CoreIdea_2 .
+ex:ArtAppreciation_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "미술관·갤러리 관람 예절"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ArtAppreciation ex:hasContentElement ex:ArtAppreciation_Elem_2_1 .
+ex:ArtAppreciation_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "작품 감상문 쓰기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ArtAppreciation ex:hasContentElement ex:ArtAppreciation_Elem_2_2 .
+ex:ArtAppreciation_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "학급 전시회 큐레이션"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ArtAppreciation ex:hasContentElement ex:ArtAppreciation_Elem_2_3 .
+ex:ArtAppreciation_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "작품 설명하고 질문하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ArtAppreciation ex:hasContentElement ex:ArtAppreciation_Skill_1 .
+ex:ArtAppreciation_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "공통점과 차이점 비교 감상하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ArtAppreciation ex:hasContentElement ex:ArtAppreciation_Skill_2 .
+ex:ArtAppreciation_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "전시 작품 기획 및 비평하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ArtAppreciation ex:hasContentElement ex:ArtAppreciation_Skill_3 .

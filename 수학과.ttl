@@ -1,0 +1,264 @@
+@prefix ex:   <https://example.org/curriculum/mathematics#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix dc:   <http://purl.org/dc/elements/1.1/> .
+
+ex:MathematicsCurriculum a owl:Ontology ;
+    dc:title "2022 개정 초등학교 수학과 교육과정 구조화"@ko ;
+    dc:description "2022 개정 초등학교 수학과 영역, 핵심 아이디어, 내용 범주 및 교과 역량을 표현한 온톨로지"@ko .
+
+# --- RDFS: 클래스 정의 ---
+ex:Curriculum a owl:Class ; rdfs:label "교육과정"@ko .
+ex:Subject a owl:Class ; rdfs:subClassOf ex:Curriculum ; rdfs:label "교과"@ko .
+ex:LearningArea a owl:Class ; rdfs:label "내용 영역"@ko .
+ex:CoreIdea a owl:Class ; rdfs:label "핵심 아이디어"@ko .
+ex:ContentElement a owl:Class ; rdfs:label "내용 요소"@ko .
+ex:Competency a owl:Class ; rdfs:label "역량"@ko .
+ex:ProcessSkill a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "과정·기능"@ko .
+ex:ValueAttitude a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "가치·태도"@ko .
+ex:KnowledgeUnderstanding a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "지식·이해"@ko .
+
+# --- 속성 정의 (Object & Datatype Properties) ---
+ex:hasArea a owl:ObjectProperty ;
+    rdfs:domain ex:Subject ; rdfs:range ex:LearningArea ; rdfs:label "포함 영역"@ko .
+ex:hasCoreIdea a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:CoreIdea ; rdfs:label "핵심 아이디어"@ko .
+ex:hasContentElement a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:ContentElement ; rdfs:label "내용 요소"@ko .
+ex:developsCompetency a owl:ObjectProperty ;
+    rdfs:domain ex:Subject ; rdfs:range ex:Competency ; rdfs:label "함양 역량"@ko .
+ex:relatedToArea a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:LearningArea ; rdfs:label "관련 영역"@ko .
+ex:gradeBand a owl:DatatypeProperty ;
+    rdfs:domain ex:ContentElement ; rdfs:range xsd:string ; rdfs:label "학년군"@ko .
+ex:description a owl:DatatypeProperty ;
+    rdfs:range xsd:string ; rdfs:label "설명"@ko .
+
+# --- OWL: 제약 및 공리 ---
+ex:LearningArea owl:disjointWith ex:CoreIdea, ex:ContentElement, ex:Competency .
+ex:CoreIdea owl:disjointWith ex:ContentElement, ex:Competency .
+ex:KnowledgeUnderstanding owl:disjointWith ex:ProcessSkill, ex:ValueAttitude .
+ex:ProcessSkill owl:disjointWith ex:ValueAttitude .
+
+# --- RDF: 교과 개체 ---
+ex:Mathematics a ex:Subject ;
+    rdfs:label "수학"@ko ;
+    ex:description "수학적 개념, 원리, 법칙을 이해하고 수학적 사고력과 문제해결력을 길러 합리적으로 판단하는 교과"@ko ;
+    ex:hasArea ex:NumberOperations, ex:GeometryMeasurement, ex:PatternsRelationships, ex:DataPossibility .
+
+# --- 교과 역량 인스턴스 ---
+ex:Comp_1 a ex:Competency ;
+    rdfs:label "문제해결 역량"@ko ;
+    ex:description "해결 방법을 스스로 탐색하고 다양한 전략을 활용하여 문제를 해결하는 역량"@ko .
+ex:Mathematics ex:developsCompetency ex:Comp_1 .
+ex:Comp_2 a ex:Competency ;
+    rdfs:label "추론 역량"@ko ;
+    ex:description "수학적 사실을 관찰·귀납·연역적으로 분석하여 정당화하고 수학적으로 사고하는 역량"@ko .
+ex:Mathematics ex:developsCompetency ex:Comp_2 .
+ex:Comp_3 a ex:Competency ;
+    rdfs:label "의사소통 역량"@ko ;
+    ex:description "수학적 아이디어를 기호, 문자, 시각 자료 등으로 정확히 표현하고 소통하는 역량"@ko .
+ex:Mathematics ex:developsCompetency ex:Comp_3 .
+ex:Comp_4 a ex:Competency ;
+    rdfs:label "연결 역량"@ko ;
+    ex:description "수학의 개념·원리 간의 상호연관성을 파악하고 타 교과 및 실생활과 융합하는 역량"@ko .
+ex:Mathematics ex:developsCompetency ex:Comp_4 .
+ex:Comp_5 a ex:Competency ;
+    rdfs:label "정보처리 역량"@ko ;
+    ex:description "다양한 공학적 도구 및 교구를 활용하여 수학적 자료를 탐구하고 분석하는 역량"@ko .
+ex:Mathematics ex:developsCompetency ex:Comp_5 .
+
+# --- 내용 영역 및 핵심 아이디어, 내용 요소 ---
+# [영역] 수와 연산
+ex:NumberOperations a ex:LearningArea ;
+    rdfs:label "수와 연산"@ko .
+ex:NumberOperations_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "수와 연산 핵심 아이디어 1"@ko ;
+    ex:description "수는 양의 크기를 수량화하고 체계화하여 나타낸 수학의 기본 언어이다."@ko .
+ex:NumberOperations ex:hasCoreIdea ex:NumberOperations_CoreIdea_1 .
+ex:NumberOperations_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "자연수·분수·소수의 개념"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NumberOperations ex:hasContentElement ex:NumberOperations_Elem_1_1 .
+ex:NumberOperations_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "자릿값 원리"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NumberOperations ex:hasContentElement ex:NumberOperations_Elem_1_2 .
+ex:NumberOperations_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "수의 대소 비교"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NumberOperations ex:hasContentElement ex:NumberOperations_Elem_1_3 .
+ex:NumberOperations_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "수와 연산 핵심 아이디어 2"@ko ;
+    ex:description "연산은 수 사이의 관계를 나타내고 문제를 해결하는 연산 감각의 기초이다."@ko .
+ex:NumberOperations ex:hasCoreIdea ex:NumberOperations_CoreIdea_2 .
+ex:NumberOperations_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "사칙연산의 계산 원리"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NumberOperations ex:hasContentElement ex:NumberOperations_Elem_2_1 .
+ex:NumberOperations_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "어림하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NumberOperations ex:hasContentElement ex:NumberOperations_Elem_2_2 .
+ex:NumberOperations_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "혼합 계산"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NumberOperations ex:hasContentElement ex:NumberOperations_Elem_2_3 .
+ex:NumberOperations_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "수 세기 및 자릿값 이해하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NumberOperations ex:hasContentElement ex:NumberOperations_Skill_1 .
+ex:NumberOperations_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "사칙계산 원리 조작하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NumberOperations ex:hasContentElement ex:NumberOperations_Skill_2 .
+ex:NumberOperations_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "어림셈 및 계산 결과 검산하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:NumberOperations ex:hasContentElement ex:NumberOperations_Skill_3 .
+
+# [영역] 도형과 측정
+ex:GeometryMeasurement a ex:LearningArea ;
+    rdfs:label "도형과 측정"@ko .
+ex:GeometryMeasurement_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "도형과 측정 핵심 아이디어 1"@ko ;
+    ex:description "평면 및 입체도형은 공간 감각을 기르고 세상의 공간적 형태를 이해하는 틀이다."@ko .
+ex:GeometryMeasurement ex:hasCoreIdea ex:GeometryMeasurement_CoreIdea_1 .
+ex:GeometryMeasurement_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "평면도형의 성질"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:GeometryMeasurement ex:hasContentElement ex:GeometryMeasurement_Elem_1_1 .
+ex:GeometryMeasurement_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "입체도형의 특징"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:GeometryMeasurement ex:hasContentElement ex:GeometryMeasurement_Elem_1_2 .
+ex:GeometryMeasurement_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "공간 지각력"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:GeometryMeasurement ex:hasContentElement ex:GeometryMeasurement_Elem_1_3 .
+ex:GeometryMeasurement_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "도형과 측정 핵심 아이디어 2"@ko ;
+    ex:description "측정은 길이, 들이, 무게, 각도, 넓이, 부피 등을 단위와 수치로 수량화하는 과정이다."@ko .
+ex:GeometryMeasurement ex:hasCoreIdea ex:GeometryMeasurement_CoreIdea_2 .
+ex:GeometryMeasurement_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "측정 단위의 이해"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:GeometryMeasurement ex:hasContentElement ex:GeometryMeasurement_Elem_2_1 .
+ex:GeometryMeasurement_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "어림과 실측"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:GeometryMeasurement ex:hasContentElement ex:GeometryMeasurement_Elem_2_2 .
+ex:GeometryMeasurement_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "도형의 둘레와 넓이 산출"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:GeometryMeasurement ex:hasContentElement ex:GeometryMeasurement_Elem_2_3 .
+ex:GeometryMeasurement_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "도형 작도 및 분류하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:GeometryMeasurement ex:hasContentElement ex:GeometryMeasurement_Skill_1 .
+ex:GeometryMeasurement_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "도형의 합동과 대칭 파악하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:GeometryMeasurement ex:hasContentElement ex:GeometryMeasurement_Skill_2 .
+ex:GeometryMeasurement_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "측정 도구 사용 및 공식 유도하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:GeometryMeasurement ex:hasContentElement ex:GeometryMeasurement_Skill_3 .
+
+# [영역] 변화와 관계
+ex:PatternsRelationships a ex:LearningArea ;
+    rdfs:label "변화와 관계"@ko .
+ex:PatternsRelationships_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "변화와 관계 핵심 아이디어 1"@ko ;
+    ex:description "패턴과 규칙성은 사물과 수의 반복적인 질서를 발견하고 일반화하는 도구이다."@ko .
+ex:PatternsRelationships ex:hasCoreIdea ex:PatternsRelationships_CoreIdea_1 .
+ex:PatternsRelationships_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "규칙 찾기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:PatternsRelationships ex:hasContentElement ex:PatternsRelationships_Elem_1_1 .
+ex:PatternsRelationships_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "규칙의 수치화 및 표현"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:PatternsRelationships ex:hasContentElement ex:PatternsRelationships_Elem_1_2 .
+ex:PatternsRelationships_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "무늬 꾸미기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:PatternsRelationships ex:hasContentElement ex:PatternsRelationships_Elem_1_3 .
+ex:PatternsRelationships_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "변화와 관계 핵심 아이디어 2"@ko ;
+    ex:description "비와 비율, 비례식은 두 양 사이의 관계를 상대적 크기로 비교 분석하는 개념이다."@ko .
+ex:PatternsRelationships ex:hasCoreIdea ex:PatternsRelationships_CoreIdea_2 .
+ex:PatternsRelationships_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "비와 비율"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:PatternsRelationships ex:hasContentElement ex:PatternsRelationships_Elem_2_1 .
+ex:PatternsRelationships_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "백분율"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:PatternsRelationships ex:hasContentElement ex:PatternsRelationships_Elem_2_2 .
+ex:PatternsRelationships_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "비례배분과 반비례"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:PatternsRelationships ex:hasContentElement ex:PatternsRelationships_Elem_2_3 .
+ex:PatternsRelationships_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "규칙성 탐색 및 확장하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:PatternsRelationships ex:hasContentElement ex:PatternsRelationships_Skill_1 .
+ex:PatternsRelationships_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "비율 계산하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:PatternsRelationships ex:hasContentElement ex:PatternsRelationships_Skill_2 .
+ex:PatternsRelationships_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "대응 관계식 세우기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:PatternsRelationships ex:hasContentElement ex:PatternsRelationships_Skill_3 .
+
+# [영역] 자료와 가능성
+ex:DataPossibility a ex:LearningArea ;
+    rdfs:label "자료와 가능성"@ko .
+ex:DataPossibility_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "자료와 가능성 핵심 아이디어 1"@ko ;
+    ex:description "자료의 수집, 분류, 정리는 통계적 문제 해결을 위한 필수적 탐구 과정이다."@ko .
+ex:DataPossibility ex:hasCoreIdea ex:DataPossibility_CoreIdea_1 .
+ex:DataPossibility_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "표와 막대·꺾은선·원그래프"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:DataPossibility ex:hasContentElement ex:DataPossibility_Elem_1_1 .
+ex:DataPossibility_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "자료 분류"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:DataPossibility ex:hasContentElement ex:DataPossibility_Elem_1_2 .
+ex:DataPossibility_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "평균 구하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:DataPossibility ex:hasContentElement ex:DataPossibility_Elem_1_3 .
+ex:DataPossibility_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "자료와 가능성 핵심 아이디어 2"@ko ;
+    ex:description "가능성은 미래의 불확실한 사건에 대한 논리적 예측과 확률적 사고를 가능하게 한다."@ko .
+ex:DataPossibility ex:hasCoreIdea ex:DataPossibility_CoreIdea_2 .
+ex:DataPossibility_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "일어날 가능성 표현"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:DataPossibility ex:hasContentElement ex:DataPossibility_Elem_2_1 .
+ex:DataPossibility_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "사건의 가짓수"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:DataPossibility ex:hasContentElement ex:DataPossibility_Elem_2_2 .
+ex:DataPossibility_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "자료의 해석과 비판"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:DataPossibility ex:hasContentElement ex:DataPossibility_Elem_2_3 .
+ex:DataPossibility_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "자료 수집 및 그래프 변환하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:DataPossibility ex:hasContentElement ex:DataPossibility_Skill_1 .
+ex:DataPossibility_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "통계 표와 그래프 해석하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:DataPossibility ex:hasContentElement ex:DataPossibility_Skill_2 .
+ex:DataPossibility_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "사건 가능성 판단하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:DataPossibility ex:hasContentElement ex:DataPossibility_Skill_3 .

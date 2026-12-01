@@ -1,0 +1,363 @@
+@prefix lil:   <http://example.org/curriculum/library-info-life#> .
+@prefix curr:  <http://example.org/curriculum/core#> .
+@prefix inq:   <http://example.org/concept-inquiry#> .
+@prefix strat: <http://example.org/strategy#> .
+@prefix info:  <http://example.org/infolit#> .
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:   <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix dc:    <http://purl.org/dc/elements/1.1/> .
+
+# =================================================================
+# 온톨로지 메타데이터 정의
+# =================================================================
+lil:LibraryAndInformationLifeCurriculum a owl:Ontology ;
+    dc:title "2022 개정 도서관과 정보생활 교육과정(초등학교) 내용 체계 및 성취기준 온톨로지"@ko ;
+    rdfs:label "도서관과 정보생활 온톨로지"@ko ;
+    dc:description "2022 개정 도서관과 정보생활 교육과정 초등학교(1-2, 3-4, 5-6학년군)의 4대 핵심 영역, 핵심 아이디어, 3대 내용 범주(지식·이해, 과정·기능, 가치·태도) 및 전 성취기준을 정형화한 RDF/OWL 온톨로지"@ko .
+
+# =================================================================
+# 1. RDFS / OWL 클래스 모델링
+# =================================================================
+lil:Subject a owl:Class ; rdfs:label "교과"@ko .
+lil:GradeBand a owl:Class ; rdfs:label "학년군"@ko .
+lil:Area a owl:Class ; rdfs:label "내용 영역"@ko .
+lil:CoreIdea a owl:Class ; rdfs:label "핵심 아이디어"@ko .
+lil:ContentCategory a owl:Class ; rdfs:label "내용 범주"@ko .
+
+lil:KnowledgeUnderstanding a owl:Class ;
+    rdfs:subClassOf lil:ContentCategory ;
+    rdfs:label "지식·이해"@ko .
+
+lil:ProcessSkill a owl:Class ;
+    rdfs:subClassOf lil:ContentCategory ;
+    rdfs:label "과정·기능"@ko .
+
+lil:ValueAttitude a owl:Class ;
+    rdfs:subClassOf lil:ContentCategory ;
+    rdfs:label "가치·태도"@ko .
+
+lil:AchievementStandard a owl:Class ; rdfs:label "성취기준"@ko .
+lil:Competency a owl:Class ; rdfs:label "교과 역량"@ko .
+
+# =================================================================
+# 2. 오브젝트 및 데이터 속성 정의
+# =================================================================
+lil:hasArea a owl:ObjectProperty ;
+    rdfs:domain lil:Subject ;
+    rdfs:range lil:Area ;
+    rdfs:label "내용 영역 포함"@ko .
+
+lil:hasCoreIdea a owl:ObjectProperty ;
+    rdfs:domain lil:Area ;
+    rdfs:range lil:CoreIdea ;
+    rdfs:label "핵심 아이디어 보유"@ko .
+
+lil:hasKnowledgeElement a owl:ObjectProperty ;
+    rdfs:domain lil:Area ;
+    rdfs:range lil:KnowledgeUnderstanding ;
+    rdfs:label "지식·이해 내용요소"@ko .
+
+lil:hasSkillElement a owl:ObjectProperty ;
+    rdfs:domain lil:Area ;
+    rdfs:range lil:ProcessSkill ;
+    rdfs:label "과정·기능 내용요소"@ko .
+
+lil:hasAttitudeElement a owl:ObjectProperty ;
+    rdfs:domain lil:Area ;
+    rdfs:range lil:ValueAttitude ;
+    rdfs:label "가치·태도 내용요소"@ko .
+
+lil:hasAchievementStandard a owl:ObjectProperty ;
+    rdfs:domain lil:Area ;
+    rdfs:range lil:AchievementStandard ;
+    rdfs:label "관련 성취기준"@ko .
+
+lil:targetsGradeBand a owl:ObjectProperty ;
+    rdfs:range lil:GradeBand ;
+    rdfs:label "해당 학년군"@ko .
+
+lil:developsCompetency a owl:ObjectProperty ;
+    rdfs:domain lil:Subject ;
+    rdfs:range lil:Competency ;
+    rdfs:label "함양 교과역량"@ko .
+
+lil:mappedInquiryPhase a owl:ObjectProperty ;
+    rdfs:domain lil:AchievementStandard ;
+    rdfs:label "개념기반 탐구단계 연계"@ko .
+
+lil:mappedInfoLiteracyStage a owl:ObjectProperty ;
+    rdfs:domain lil:AchievementStandard ;
+    rdfs:label "정보활용단계(Big6) 연계"@ko .
+
+lil:standardCode a owl:DatatypeProperty ;
+    rdfs:domain lil:AchievementStandard ;
+    rdfs:range xsd:string ;
+    rdfs:label "성취기준 코드"@ko .
+
+lil:standardDescription a owl:DatatypeProperty ;
+    rdfs:domain lil:AchievementStandard ;
+    rdfs:range xsd:string ;
+    rdfs:label "성취기준 해설"@ko .
+
+# =================================================================
+# 3. 교과, 학년군 및 교과 역량
+# =================================================================
+lil:Subject_LibraryInfoLife a lil:Subject ;
+    rdfs:label "도서관과 정보생활"@ko ;
+    lil:hasArea lil:Area_InfoAwareness, lil:Area_InfoSeeking, lil:Area_InfoAnalysis, lil:Area_ReadingCulture ;
+    lil:developsCompetency lil:Comp_InfoLiteracy, lil:Comp_ReadingCulture, lil:Comp_CriticalThinking, lil:Comp_DigitalCitizenship .
+
+lil:GradeBand_1_2 a lil:GradeBand ; rdfs:label "초등학교 1-2학년군"@ko .
+lil:GradeBand_3_4 a lil:GradeBand ; rdfs:label "초등학교 3-4학년군"@ko .
+lil:GradeBand_5_6 a lil:GradeBand ; rdfs:label "초등학교 5-6학년군"@ko .
+
+lil:Comp_InfoLiteracy a lil:Competency ; rdfs:label "정보활용역량"@ko .
+lil:Comp_ReadingCulture a lil:Competency ; rdfs:label "독서문화향유역량"@ko .
+lil:Comp_CriticalThinking a lil:Competency ; rdfs:label "비판적·창의적사고역량"@ko .
+lil:Comp_DigitalCitizenship a lil:Competency ; rdfs:label "디지털시민성역량"@ko .
+
+# =================================================================
+# 4. 4대 내용 체계(핵심 아이디어, 내용 요소) 모델링
+# =================================================================
+
+# -----------------------------------------------------------------
+# [영역 1] 정보인식과 도서관
+# -----------------------------------------------------------------
+lil:Area_InfoAwareness a lil:Area ;
+    rdfs:label "정보인식과 도서관"@ko ;
+    lil:hasCoreIdea lil:CoreIdea_InfoAwareness ;
+    lil:hasKnowledgeElement lil:Know_LibraryRole_12, lil:Know_InfoNeed_34, lil:Know_TaskDefinition_56 ;
+    lil:hasSkillElement lil:Skill_RecognizeNeed, lil:Skill_Questioning ;
+    lil:hasAttitudeElement lil:Value_Curiosity, lil:Value_OpenMind ;
+    lil:hasAchievementStandard lil:Std_2도정01_01, lil:Std_4도정01_01, lil:Std_6도정01_01 .
+
+lil:CoreIdea_InfoAwareness a lil:CoreIdea ;
+    rdfs:label "정보는 삶의 문제를 해결하고 성장을 돕는 핵심 자원이며, 도서관은 지식 탐구와 평생 배움의 중심 공간이다."@ko .
+
+# 지식·이해
+lil:Know_LibraryRole_12 a lil:KnowledgeUnderstanding ;
+    rdfs:label "학교도서관의 기능과 이용 규칙"@ko ;
+    lil:targetsGradeBand lil:GradeBand_1_2 .
+
+lil:Know_InfoNeed_34 a lil:KnowledgeUnderstanding ;
+    rdfs:label "문제 해결을 위한 정보 요구와 탐구 질문의 의미"@ko ;
+    lil:targetsGradeBand lil:GradeBand_3_4 .
+
+lil:Know_TaskDefinition_56 a lil:KnowledgeUnderstanding ;
+    rdfs:label "학습 과제 해결을 위한 정보 탐색 계획과 탐구 설계"@ko ;
+    lil:targetsGradeBand lil:GradeBand_5_6 .
+
+# -----------------------------------------------------------------
+# [영역 2] 정보탐색과 도서관
+# -----------------------------------------------------------------
+lil:Area_InfoSeeking a lil:Area ;
+    rdfs:label "정보탐색과 도서관"@ko ;
+    lil:hasCoreIdea lil:CoreIdea_InfoSeeking ;
+    lil:hasKnowledgeElement lil:Know_MediaForm_12, lil:Know_ClassificationOPAC_34, lil:Know_DiverseSourceEval_56 ;
+    lil:hasSkillElement lil:Skill_LibrarySearching, lil:Skill_KeywordBoolean, lil:Skill_EvaluateSource ;
+    lil:hasAttitudeElement lil:Value_CriticalAttitude ;
+    lil:hasAchievementStandard lil:Std_2도정02_01, lil:Std_4도정02_01, lil:Std_4도정02_02, lil:Std_6도정02_01, lil:Std_6도정02_02 .
+
+lil:CoreIdea_InfoSeeking a lil:CoreIdea ;
+    rdfs:label "문제 해결에 적합한 정보를 찾기 위해 다양한 탐색 도구와 분류 체계를 활용하고, 정보원의 신뢰성을 비판적으로 판단한다."@ko .
+
+# 지식·이해
+lil:Know_MediaForm_12 a lil:KnowledgeUnderstanding ;
+    rdfs:label "그림책과 인쇄 자료의 구성 및 특징"@ko ;
+    lil:targetsGradeBand lil:GradeBand_1_2 .
+
+lil:Know_ClassificationOPAC_34 a lil:KnowledgeUnderstanding ;
+    rdfs:label "한국십진분류법(KDC)과 책등 분류번호(청구기호)"@ko ;
+    lil:targetsGradeBand lil:GradeBand_3_4 .
+
+lil:Know_DiverseSourceEval_56 a lil:KnowledgeUnderstanding ;
+    rdfs:label "책과 인터넷 자료의 특징, 믿을 만한 정보인지 확인하는 기준"@ko ;
+    lil:targetsGradeBand lil:GradeBand_5_6 .
+
+# -----------------------------------------------------------------
+# [영역 3] 정보분석과 표현
+# -----------------------------------------------------------------
+lil:Area_InfoAnalysis a lil:Area ;
+    rdfs:label "정보분석과 표현"@ko ;
+    lil:hasCoreIdea lil:CoreIdea_InfoAnalysis ;
+    lil:hasKnowledgeElement lil:Know_ExpressionForm_12, lil:Know_FactOpinionCopyright_34, lil:Know_SynthesisEthics_56 ;
+    lil:hasSkillElement lil:Skill_ExtractSummarize, lil:Skill_SynthesizeExpress, lil:Skill_CiteCopyright ;
+    lil:hasAttitudeElement lil:Value_Ethics, lil:Value_Responsibility ;
+    lil:hasAchievementStandard lil:Std_4도정03_01, lil:Std_4도정03_02, lil:Std_6도정03_01, lil:Std_6도정03_02, lil:Std_6도정03_03 .
+
+lil:CoreIdea_InfoAnalysis a lil:CoreIdea ;
+    rdfs:label "수집한 정보를 체계적으로 분석·조직하여 새로운 지식을 구성하고, 윤리적 기준을 준수하며 창의적으로 공유한다."@ko .
+
+# 지식·이해
+lil:Know_ExpressionForm_12 a lil:KnowledgeUnderstanding ;
+    rdfs:label "생각과 느낌을 글과 그림으로 나타내기"@ko ;
+    lil:targetsGradeBand lil:GradeBand_1_2 .
+
+lil:Know_FactOpinionCopyright_34 a lil:KnowledgeUnderstanding ;
+    rdfs:label "사실과 의견의 구분, 기본 저작권 및 출처 표기 규칙"@ko ;
+    lil:targetsGradeBand lil:GradeBand_3_4 .
+
+lil:Know_SynthesisEthics_56 a lil:KnowledgeUnderstanding ;
+    rdfs:label "정보 정리와 재구성, 저작권 보호 및 바른 출처 표기"@ko ;
+    lil:targetsGradeBand lil:GradeBand_5_6 .
+
+# -----------------------------------------------------------------
+# [영역 4] 독서문화와 평생배움
+# -----------------------------------------------------------------
+lil:Area_ReadingCulture a lil:Area ;
+    rdfs:label "독서문화와 평생배움"@ko ;
+    lil:hasCoreIdea lil:CoreIdea_ReadingCulture ;
+    lil:hasKnowledgeElement lil:Know_ReadingHabit_12, lil:Know_ReadingBalance_34, lil:Know_SelfDirectedReading_56 ;
+    lil:hasSkillElement lil:Skill_SelectBook, lil:Skill_RecordReading, lil:Skill_ReflectLearning ;
+    lil:hasAttitudeElement lil:Value_ReadingAppreciation, lil:Value_Collaboration ;
+    lil:hasAchievementStandard lil:Std_2도정04_01, lil:Std_4도정04_01, lil:Std_6도정04_01 .
+
+lil:CoreIdea_ReadingCulture a lil:CoreIdea ;
+    rdfs:label "다양한 주제와 매체의 책을 즐겨 읽으며 공감과 성찰을 실천하고, 도서관 문화를 향유하며 협력적 배움을 확장한다."@ko .
+
+# 지식·이해
+lil:Know_ReadingHabit_12 a lil:KnowledgeUnderstanding ;
+    rdfs:label "다양한 이야기책 읽기와 책 읽는 즐거움"@ko ;
+    lil:targetsGradeBand lil:GradeBand_1_2 .
+
+lil:Know_ReadingBalance_34 a lil:KnowledgeUnderstanding ;
+    rdfs:label "문학 및 지식 도서의 균형 있는 독서와 독서 기록"@ko ;
+    lil:targetsGradeBand lil:GradeBand_3_4 .
+
+lil:Know_SelfDirectedReading_56 a lil:KnowledgeUnderstanding ;
+    rdfs:label "자신의 독서 성향 탐색, 비판적 책 읽기, 평생학습자로서의 성찰"@ko ;
+    lil:targetsGradeBand lil:GradeBand_5_6 .
+
+# =================================================================
+# 5. 과정·기능 및 가치·태도 인스턴스 전수
+# =================================================================
+lil:Skill_RecognizeNeed a lil:ProcessSkill ; rdfs:label "정보 필요 인식하기"@ko .
+lil:Skill_Questioning a lil:ProcessSkill ; rdfs:label "탐구 질문 만들기"@ko .
+lil:Skill_LibrarySearching a lil:ProcessSkill ; rdfs:label "도서관 자료 탐색하기"@ko .
+lil:Skill_KeywordBoolean a lil:ProcessSkill ; rdfs:label "궁금한 내용에서 핵심 낱말 찾기"@ko .
+lil:Skill_EvaluateSource a lil:ProcessSkill ; rdfs:label "믿을 만한 자료인지 살펴보기"@ko .
+lil:Skill_ExtractSummarize a lil:ProcessSkill ; rdfs:label "핵심 내용 추출 및 요약하기"@ko .
+lil:Skill_SynthesizeExpress a lil:ProcessSkill ; rdfs:label "정보 종합 및 표현물 제작하기"@ko .
+lil:Skill_CiteCopyright a lil:ProcessSkill ; rdfs:label "저작권 준수 및 출처 표기하기"@ko .
+lil:Skill_SelectBook a lil:ProcessSkill ; rdfs:label "적합한 도서 선별하기"@ko .
+lil:Skill_RecordReading a lil:ProcessSkill ; rdfs:label "독서 과정 기록하기"@ko .
+lil:Skill_ReflectLearning a lil:ProcessSkill ; rdfs:label "탐구 과정 및 배움 성찰하기"@ko .
+
+lil:Value_Curiosity a lil:ValueAttitude ; rdfs:label "지적 호기심과 질문하는 태도"@ko .
+lil:Value_OpenMind a lil:ValueAttitude ; rdfs:label "다양한 정보와 관점을 대하는 열린 태도"@ko .
+lil:Value_CriticalAttitude a lil:ValueAttitude ; rdfs:label "정보를 비판적으로 수용하는 태도"@ko .
+lil:Value_Ethics a lil:ValueAttitude ; rdfs:label "지적 재산 및 타인의 저작권을 존중하는 태도"@ko .
+lil:Value_Responsibility a lil:ValueAttitude ; rdfs:label "책임감 있는 정보 생산과 공유 태도"@ko .
+lil:Value_ReadingAppreciation a lil:ValueAttitude ; rdfs:label "독서를 자발적으로 즐기고 향유하는 태도"@ko .
+lil:Value_Collaboration a lil:ValueAttitude ; rdfs:label "지식 공유와 협력적 배움의 가치를 인정하는 태도"@ko .
+
+# =================================================================
+# 6. 초등학교 성취기준(전수) 인스턴스
+# =================================================================
+
+# -----------------------------------------------------------------
+# 초등학교 1~2학년군 성취기준
+# -----------------------------------------------------------------
+lil:Std_2도정01_01 a lil:AchievementStandard ;
+    lil:standardCode "[2도정01-01]" ;
+    rdfs:label "학교도서관의 위치와 기본 이용 규칙을 알고 바르게 이용한다."@ko ;
+    lil:standardDescription "학교도서관의 시설, 공간 구성, 자료 대출·반납 방법 및 도서관 예절을 익혀 바르게 실천한다."@ko ;
+    lil:targetsGradeBand lil:GradeBand_1_2 .
+
+lil:Std_2도정02_01 a lil:AchievementStandard ;
+    lil:standardCode "[2도정02-01]" ;
+    rdfs:label "그림책과 인쇄 매체의 표지, 그림, 글을 살펴보며 궁금한 점을 찾는다."@ko ;
+    lil:standardDescription "도서 자료의 시각적 요소와 텍스트를 관찰하여 탐색적 호기심을 갖고 질문을 생성한다."@ko ;
+    lil:targetsGradeBand lil:GradeBand_1_2 .
+
+lil:Std_2도정04_01 a lil:AchievementStandard ;
+    lil:standardCode "[2도정04-01]" ;
+    rdfs:label "다양한 이야기책을 즐겨 읽고 느낌과 생각을 그림이나 말로 표현한다."@ko ;
+    lil:standardDescription "도서관에 비치된 그림책과 동화책을 읽고 감상을 창의적으로 표현하며 책 읽는 즐거움을 느낀다."@ko ;
+    lil:targetsGradeBand lil:GradeBand_1_2 .
+
+# -----------------------------------------------------------------
+# 초등학교 3~4학년군 성취기준
+# -----------------------------------------------------------------
+lil:Std_4도정01_01 a lil:AchievementStandard ;
+    lil:standardCode "[4도정01-01]" ;
+    rdfs:label "궁금한 문제를 해결하기 위해 어떤 정보가 필요한지 파악하고 탐구 질문을 만든다."@ko ;
+    lil:standardDescription "해결하고자 하는 문제 상황에서 필요한 정보의 종류를 규명하고 구체적인 질문으로 구체화한다."@ko ;
+    lil:targetsGradeBand lil:GradeBand_3_4 .
+
+lil:Std_4도정02_01 a lil:AchievementStandard ;
+    lil:standardCode "[4도정02-01]" ;
+    rdfs:label "한국십진분류표(KDC)의 10가지 주제 분류와 책등 번호를 알고 서가에서 원하는 책을 찾는다."@ko ;
+    lil:standardDescription "도서관의 주제별 분류(000~900)와 책등 분류번호를 이해하고 서가에서 알맞은 책을 찾아본다."@ko ;
+    lil:targetsGradeBand lil:GradeBand_3_4 .
+
+lil:Std_4도정02_02 a lil:AchievementStandard ;
+    lil:standardCode "[4도정02-02]" ;
+    rdfs:label "핵심 낱말과 책의 차례·찾아보기를 활용하여 필요한 내용을 스스로 찾는다."@ko ;
+    lil:standardDescription "탐구 질문에서 핵심 낱말을 뽑고 책의 차례·찾아보기·어린이 백과에서 필요한 정보를 찾아낸다."@ko ;
+    lil:targetsGradeBand lil:GradeBand_3_4 .
+
+lil:Std_4도정03_01 a lil:AchievementStandard ;
+    lil:standardCode "[4도정03-01]" ;
+    rdfs:label "수집한 자료에서 사실과 의견을 구분하고, 질문에 알맞은 핵심 내용을 활동지에 정리한다."@ko ;
+    lil:standardDescription "자료 속의 객관적 사실과 주관적 의견을 구별하며, 탐구 과제에 부합하는 주요 정보를 선별해 요약한다."@ko ;
+    lil:targetsGradeBand lil:GradeBand_3_4 .
+
+lil:Std_4도정03_02 a lil:AchievementStandard ;
+    lil:standardCode "[4도정03-02]" ;
+    rdfs:label "자료를 인용할 때 지켜야 할 저작권 규칙을 알고, 자료의 출처(저자, 책 제목)를 바르게 적는다."@ko ;
+    lil:standardDescription "타인의 저작물을 무단으로 복제하거나 표절하지 않으며, 인용한 자료의 기본 출처 정보를 명시한다."@ko ;
+    lil:targetsGradeBand lil:GradeBand_3_4 .
+
+lil:Std_4도정04_01 a lil:AchievementStandard ;
+    lil:standardCode "[4도정04-01]" ;
+    rdfs:label "주제별 논픽션 도서와 문학 도서를 균형 있게 읽고 독서 통장이나 독서 기록판에 기록한다."@ko ;
+    lil:standardDescription "교과 연계 지식 정보 도서와 문학 작품을 균형 있게 선택해 읽고 지속적으로 독서 활동을 누가 기록한다."@ko ;
+    lil:targetsGradeBand lil:GradeBand_3_4 .
+
+# -----------------------------------------------------------------
+# 초등학교 5~6학년군 성취기준
+# -----------------------------------------------------------------
+lil:Std_6도정01_01 a lil:AchievementStandard ;
+    lil:standardCode "[6도정01-01]" ;
+    rdfs:label "교과 학습 과제나 실생활 문제 해결을 위한 구체적인 정보탐색 계획을 수립한다."@ko ;
+    lil:standardDescription "과제의 목적과 성격을 분석하여 탐구 범위, 요구되는 정보의 형태, 탐색 일정 및 전략을 체계적으로 세운다."@ko ;
+    lil:targetsGradeBand lil:GradeBand_5_6 .
+
+lil:Std_6도정02_01 a lil:AchievementStandard ;
+    lil:standardCode "[6도정02-01]" ;
+    rdfs:label "도서관 책, 어린이 백과사전, 공공 기관 누리집 등 다양한 자료를 목적에 맞게 비교·선택한다."@ko ;
+    lil:standardDescription "주제 도서, 백과사전, 어린이 신문, 공공 기관 누리집의 특징을 알고 탐구에 알맞은 자료를 고른다."@ko ;
+    lil:targetsGradeBand lil:GradeBand_5_6 .
+
+lil:Std_6도정02_02 a lil:AchievementStandard ;
+    lil:standardCode "[6도정02-02]" ;
+    rdfs:label "자료의 출처, 작성 시기, 사실 근거, 목적을 살펴보며 믿을 만한 정보인지 판단한다."@ko ;
+    lil:standardDescription "과장되거나 잘못된 정보를 가려내기 위해 누가 언제 어떤 근거로 썼는지 꼼꼼히 확인한다."@ko ;
+    lil:targetsGradeBand lil:GradeBand_5_6 .
+
+lil:Std_6도정03_01 a lil:AchievementStandard ;
+    lil:standardCode "[6도정03-01]" ;
+    rdfs:label "여러 자료에서 찾은 정보를 비교표와 생각 그물망으로 정리하고 관계를 파악한다."@ko ;
+    lil:standardDescription "여러 자료의 공통점과 차이점을 비교하고 벤다이어그램, 생각 그물망, 사슬 그리기로 정리한다."@ko ;
+    lil:targetsGradeBand lil:GradeBand_5_6 .
+
+lil:Std_6도정03_02 a lil:AchievementStandard ;
+    lil:standardCode "[6도정03-02]" ;
+    rdfs:label "정리한 정보를 바탕으로 자신의 생각을 담아 미니북, 포스터, 발표 자료 등으로 표현한다."@ko ;
+    lil:standardDescription "탐구 결과를 바탕으로 듣는 친구들이 이해하기 쉬운 나만의 결과물을 만들어 공유한다."@ko ;
+    lil:targetsGradeBand lil:GradeBand_5_6 .
+
+lil:Std_6도정03_03 a lil:AchievementStandard ;
+    lil:standardCode "[6도정03-03]" ;
+    rdfs:label "저작권, 초상권, 개인정보 보호 규칙을 지키고 출처를 밝히며 책임감 있게 자료를 나눈다."@ko ;
+    lil:standardDescription "다른 사람의 글이나 그림을 함부로 베끼지 않고 출처를 바르게 적으며 안전하게 소통한다."@ko ;
+    lil:targetsGradeBand lil:GradeBand_5_6 .
+
+lil:Std_6도정04_01 a lil:AchievementStandard ;
+    lil:standardCode "[6도정04-01]" ;
+    rdfs:label "자신의 관심에 맞는 책을 스스로 골라 깊이 읽고, 탐구 과정을 돌아보며 배움을 넓힌다."@ko ;
+    lil:standardDescription "관심 분야의 책을 주도적으로 찾아 읽고, 정보를 찾고 정리한 과정을 스스로 돌아본다."@ko ;
+    lil:targetsGradeBand lil:GradeBand_5_6 .

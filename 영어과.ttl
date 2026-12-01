@@ -1,0 +1,220 @@
+@prefix ex:   <https://example.org/curriculum/english#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix dc:   <http://purl.org/dc/elements/1.1/> .
+
+ex:EnglishCurriculum a owl:Ontology ;
+    dc:title "2022 개정 초등학교 영어과 교육과정 구조화"@ko ;
+    dc:description "2022 개정 초등학교 영어과 영역, 핵심 아이디어, 내용 범주 및 교과 역량을 표현한 온톨로지"@ko .
+
+# --- RDFS: 클래스 정의 ---
+ex:Curriculum a owl:Class ; rdfs:label "교육과정"@ko .
+ex:Subject a owl:Class ; rdfs:subClassOf ex:Curriculum ; rdfs:label "교과"@ko .
+ex:LearningArea a owl:Class ; rdfs:label "내용 영역"@ko .
+ex:CoreIdea a owl:Class ; rdfs:label "핵심 아이디어"@ko .
+ex:ContentElement a owl:Class ; rdfs:label "내용 요소"@ko .
+ex:Competency a owl:Class ; rdfs:label "역량"@ko .
+ex:ProcessSkill a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "과정·기능"@ko .
+ex:ValueAttitude a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "가치·태도"@ko .
+ex:KnowledgeUnderstanding a owl:Class ; rdfs:subClassOf ex:ContentElement ; rdfs:label "지식·이해"@ko .
+
+# --- 속성 정의 (Object & Datatype Properties) ---
+ex:hasArea a owl:ObjectProperty ;
+    rdfs:domain ex:Subject ; rdfs:range ex:LearningArea ; rdfs:label "포함 영역"@ko .
+ex:hasCoreIdea a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:CoreIdea ; rdfs:label "핵심 아이디어"@ko .
+ex:hasContentElement a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:ContentElement ; rdfs:label "내용 요소"@ko .
+ex:developsCompetency a owl:ObjectProperty ;
+    rdfs:domain ex:Subject ; rdfs:range ex:Competency ; rdfs:label "함양 역량"@ko .
+ex:relatedToArea a owl:ObjectProperty ;
+    rdfs:domain ex:LearningArea ; rdfs:range ex:LearningArea ; rdfs:label "관련 영역"@ko .
+ex:gradeBand a owl:DatatypeProperty ;
+    rdfs:domain ex:ContentElement ; rdfs:range xsd:string ; rdfs:label "학년군"@ko .
+ex:description a owl:DatatypeProperty ;
+    rdfs:range xsd:string ; rdfs:label "설명"@ko .
+
+# --- OWL: 제약 및 공리 ---
+ex:LearningArea owl:disjointWith ex:CoreIdea, ex:ContentElement, ex:Competency .
+ex:CoreIdea owl:disjointWith ex:ContentElement, ex:Competency .
+ex:KnowledgeUnderstanding owl:disjointWith ex:ProcessSkill, ex:ValueAttitude .
+ex:ProcessSkill owl:disjointWith ex:ValueAttitude .
+
+# --- RDF: 교과 개체 ---
+ex:English a ex:Subject ;
+    rdfs:label "영어"@ko ;
+    ex:description "기초적인 영어 의사소통 능력을 기르고 다양한 세계 문화를 이해하여 글로벌 역량을 함양하는 교과"@ko ;
+    ex:hasArea ex:ReceptiveSkills, ex:ProductiveSkills, ex:SocioCulturalAspects .
+
+# --- 교과 역량 인스턴스 ---
+ex:Comp_1 a ex:Competency ;
+    rdfs:label "영어 의사소통 역량"@ko ;
+    ex:description "일상생활 속 기초 영어를 듣고 말하고 읽고 쓰며 의미를 주고받는 역량"@ko .
+ex:English ex:developsCompetency ex:Comp_1 .
+ex:Comp_2 a ex:Competency ;
+    rdfs:label "자기관리 역량"@ko ;
+    ex:description "영어 학습에 대한 흥미와 자신감을 가지고 자기주도적으로 학습을 실천하는 역량"@ko .
+ex:English ex:developsCompetency ex:Comp_2 .
+ex:Comp_3 a ex:Competency ;
+    rdfs:label "공동체 역량"@ko ;
+    ex:description "글로벌 사회의 구성원으로서 세계 다양한 문화를 편견 없이 수용하고 존중하는 역량"@ko .
+ex:English ex:developsCompetency ex:Comp_3 .
+ex:Comp_4 a ex:Competency ;
+    rdfs:label "지식정보처리 역량"@ko ;
+    ex:description "다양한 영어 텍스트와 디지털 도구를 활용하여 필요한 정보를 탐색·활용하는 역량"@ko .
+ex:English ex:developsCompetency ex:Comp_4 .
+
+# --- 내용 영역 및 핵심 아이디어, 내용 요소 ---
+# [영역] 이해(Listening & Reading)
+ex:ReceptiveSkills a ex:LearningArea ;
+    rdfs:label "이해(Listening & Reading)"@ko .
+ex:ReceptiveSkills_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "이해(Listening & Reading) 핵심 아이디어 1"@ko ;
+    ex:description "음성 언어와 문자 언어로 제시되는 기초적인 영어 표현을 듣고 읽으며 맥락을 파악한다."@ko .
+ex:ReceptiveSkills ex:hasCoreIdea ex:ReceptiveSkills_CoreIdea_1 .
+ex:ReceptiveSkills_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "알파벳과 파닉스 소리 규칙"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ReceptiveSkills ex:hasContentElement ex:ReceptiveSkills_Elem_1_1 .
+ex:ReceptiveSkills_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "기초 낱말과 짧은 문장 이해"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ReceptiveSkills ex:hasContentElement ex:ReceptiveSkills_Elem_1_2 .
+ex:ReceptiveSkills_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "그림 단서를 활용한 읽기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ReceptiveSkills ex:hasContentElement ex:ReceptiveSkills_Elem_1_3 .
+ex:ReceptiveSkills_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "이해(Listening & Reading) 핵심 아이디어 2"@ko ;
+    ex:description "일상생활 속 대화, 쉬운 이야기, 안내문에서 주요 정보와 세부 내용을 추출한다."@ko .
+ex:ReceptiveSkills ex:hasCoreIdea ex:ReceptiveSkills_CoreIdea_2 .
+ex:ReceptiveSkills_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "주제 및 중심 내용 파악"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ReceptiveSkills ex:hasContentElement ex:ReceptiveSkills_Elem_2_1 .
+ex:ReceptiveSkills_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "지시문 수행하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ReceptiveSkills ex:hasContentElement ex:ReceptiveSkills_Elem_2_2 .
+ex:ReceptiveSkills_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "육하원칙(Wh-questions) 정보 파악"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ReceptiveSkills ex:hasContentElement ex:ReceptiveSkills_Elem_2_3 .
+ex:ReceptiveSkills_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "소리와 철자 식별하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ReceptiveSkills ex:hasContentElement ex:ReceptiveSkills_Skill_1 .
+ex:ReceptiveSkills_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "그림과 텍스트 연결하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ReceptiveSkills ex:hasContentElement ex:ReceptiveSkills_Skill_2 .
+ex:ReceptiveSkills_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "음성 자료의 핵심어 파악하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ReceptiveSkills ex:hasContentElement ex:ReceptiveSkills_Skill_3 .
+ex:ReceptiveSkills_Skill_4 a ex:ProcessSkill ;
+    rdfs:label "짧은 글 읽고 질문에 답하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ReceptiveSkills ex:hasContentElement ex:ReceptiveSkills_Skill_4 .
+
+# [영역] 표현(Speaking & Writing)
+ex:ProductiveSkills a ex:LearningArea ;
+    rdfs:label "표현(Speaking & Writing)"@ko .
+ex:ProductiveSkills_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "표현(Speaking & Writing) 핵심 아이디어 1"@ko ;
+    ex:description "기초적인 낱말과 어구를 활용하여 일상적인 주제에 관해 묻고 답하며 말한다."@ko .
+ex:ProductiveSkills ex:hasCoreIdea ex:ProductiveSkills_CoreIdea_1 .
+ex:ProductiveSkills_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "인사하기 및 자기소개"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ProductiveSkills ex:hasContentElement ex:ProductiveSkills_Elem_1_1 .
+ex:ProductiveSkills_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "주변 사물과 사람 묘사"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ProductiveSkills ex:hasContentElement ex:ProductiveSkills_Elem_1_2 .
+ex:ProductiveSkills_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "감정과 상태 표현"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ProductiveSkills ex:hasContentElement ex:ProductiveSkills_Elem_1_3 .
+ex:ProductiveSkills_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "표현(Speaking & Writing) 핵심 아이디어 2"@ko ;
+    ex:description "철자 규칙에 맞추어 낱말을 바르게 쓰고, 간단한 문장으로 자신의 생각이나 일과를 쓴다."@ko .
+ex:ProductiveSkills ex:hasCoreIdea ex:ProductiveSkills_CoreIdea_2 .
+ex:ProductiveSkills_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "알파벳 대소문자 바르게 쓰기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ProductiveSkills ex:hasContentElement ex:ProductiveSkills_Elem_2_1 .
+ex:ProductiveSkills_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "낱말 철자 쓰기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ProductiveSkills ex:hasContentElement ex:ProductiveSkills_Elem_2_2 .
+ex:ProductiveSkills_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "짧은 카드나 메모 작성"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ProductiveSkills ex:hasContentElement ex:ProductiveSkills_Elem_2_3 .
+ex:ProductiveSkills_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "정확한 발음과 억양으로 따라 말하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ProductiveSkills ex:hasContentElement ex:ProductiveSkills_Skill_1 .
+ex:ProductiveSkills_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "짝 활동으로 묻고 답하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ProductiveSkills ex:hasContentElement ex:ProductiveSkills_Skill_2 .
+ex:ProductiveSkills_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "철자 쓰기 및 단어 완성하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ProductiveSkills ex:hasContentElement ex:ProductiveSkills_Skill_3 .
+ex:ProductiveSkills_Skill_4 a ex:ProcessSkill ;
+    rdfs:label "예시문을 활용하여 짧은 문장 쓰기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ProductiveSkills ex:hasContentElement ex:ProductiveSkills_Skill_4 .
+
+# [영역] 상호작용 및 문화(Interaction & Culture)
+ex:SocioCulturalAspects a ex:LearningArea ;
+    rdfs:label "상호작용 및 문화(Interaction & Culture)"@ko .
+ex:SocioCulturalAspects_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "상호작용 및 문화(Interaction & Culture) 핵심 아이디어 1"@ko ;
+    ex:description "영어권 및 다양한 세계 문화의 생활양식, 축제, 예절을 탐색하며 문화적 다양성을 이해한다."@ko .
+ex:SocioCulturalAspects ex:hasCoreIdea ex:SocioCulturalAspects_CoreIdea_1 .
+ex:SocioCulturalAspects_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "영어권 문화의 일상생활"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocioCulturalAspects ex:hasContentElement ex:SocioCulturalAspects_Elem_1_1 .
+ex:SocioCulturalAspects_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "세계 명절과 풍습"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocioCulturalAspects ex:hasContentElement ex:SocioCulturalAspects_Elem_1_2 .
+ex:SocioCulturalAspects_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "언어 예절과 제스처"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocioCulturalAspects ex:hasContentElement ex:SocioCulturalAspects_Elem_1_3 .
+ex:SocioCulturalAspects_CoreIdea_2 a ex:CoreIdea ;
+    rdfs:label "상호작용 및 문화(Interaction & Culture) 핵심 아이디어 2"@ko ;
+    ex:description "문화적 차이를 편견 없이 존중하며 열린 마음으로 세계인과 소통하는 태도를 가진다."@ko .
+ex:SocioCulturalAspects ex:hasCoreIdea ex:SocioCulturalAspects_CoreIdea_2 .
+ex:SocioCulturalAspects_Elem_2_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "문화 다양성 존중"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocioCulturalAspects ex:hasContentElement ex:SocioCulturalAspects_Elem_2_1 .
+ex:SocioCulturalAspects_Elem_2_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "글로벌 에티켓"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocioCulturalAspects ex:hasContentElement ex:SocioCulturalAspects_Elem_2_2 .
+ex:SocioCulturalAspects_Elem_2_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "상호문화적 공감"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocioCulturalAspects ex:hasContentElement ex:SocioCulturalAspects_Elem_2_3 .
+ex:SocioCulturalAspects_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "세계 문화 차이 비교하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocioCulturalAspects ex:hasContentElement ex:SocioCulturalAspects_Skill_1 .
+ex:SocioCulturalAspects_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "상황에 맞는 인사 예절 실천하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocioCulturalAspects ex:hasContentElement ex:SocioCulturalAspects_Skill_2 .
+ex:SocioCulturalAspects_Skill_3 a ex:ProcessSkill ;
+    rdfs:label "문화 소개 자료 만들기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SocioCulturalAspects ex:hasContentElement ex:SocioCulturalAspects_Skill_3 .
