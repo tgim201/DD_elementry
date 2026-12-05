@@ -15,7 +15,7 @@
   const Auth = global.AuthStore;
   const Gemini = global.GeminiAI;
 
-  /* ---------------- 원클릭 추천 수업 샘플 6종 (1~3종 알짜 전략 구성) ---------------- */
+  /* ---------------- 원클릭 추천 수업 샘플 6종 (1~2종 알짜 전략 · 4학년 문화유산 2차시 분리 포함) ---------------- */
   const QUICK_SAMPLES = [
     {
       id: 'sample_coop_sci',
@@ -30,13 +30,16 @@
         topic: '생태계 구성 요소의 상호작용과 생물다양성 보전',
         concept1: '상호작용', concept2: '균형',
         genre: 'expository',
+        genres: ['expository'],
+        scheduleModel: 'fixed_40',
+        selectedInquiryStrategies: [],
         selectedStrategies: ['kdc', 'web'],
       },
     },
     {
       id: 'sample_coop_soc',
-      badge: '함께하는 협력수업',
-      title: '4학년 사회 × 도서관: 우리 고장의 문화유산과 KDC 탐색 (3종)',
+      badge: '함께하는 협력수업 · 2차시 분리',
+      title: '4학년 사회 × 도서관: 우리 고장의 문화유산 (교과 1차시 + 사서 1차시)',
       state: {
         track: 'A', grade: 4, subjectKey: 'social', areaId: 'LocalPlaceLife',
         knowledge: ['역사 문화유산', '고장의 옛이야기'],
@@ -46,7 +49,10 @@
         topic: '우리 고장 문화유산의 가치와 보존 방법',
         concept1: '우리 고장', concept2: '문화유산 보존',
         genre: 'news',
-        selectedStrategies: ['kdc', 'factopinion', 'venn'],
+        genres: ['news'],
+        scheduleModel: 'split_2session',
+        selectedInquiryStrategies: [],
+        selectedStrategies: ['venn', 'kdc'],
       },
     },
     {
@@ -61,7 +67,9 @@
         topic: '글에 담긴 사실과 의견을 구분하며 내 생각 세우기',
         concept1: '사실과 의견', concept2: '타당한 근거',
         genre: 'argument',
+        genres: ['argument'],
         inquiryMode: 'compact40',
+        selectedInquiryStrategies: [],
         selectedStrategies: ['factopinion', 'kwl'],
       },
     },
@@ -77,8 +85,10 @@
         topic: '계절이 바뀌며 달라지는 동식물과 우리의 생활 모습',
         concept1: '계절 변화', concept2: '동식물과 생활',
         genre: 'fiction',
+        genres: ['fiction'],
         inquiryMode: 'compact40',
-        selectedStrategies: ['stw', 'ychart'],
+        selectedInquiryStrategies: ['stw'],
+        selectedStrategies: ['ychart'],
       },
     },
     {
@@ -91,25 +101,29 @@
         topic: '한국십진분류표(KDC)와 책등 번호로 원하는 책 찾기',
         concept1: '분류 체계', concept2: '자료 찾기',
         genre: 'expository',
+        genres: ['expository'],
+        selectedInquiryStrategies: [],
         selectedStrategies: ['kdc', 'textfeatures'],
       },
     },
     {
       id: 'sample_lib_56',
-      badge: '도서관과 정보생활 · 5~6학년 (심화 1종)',
-      title: '6학년 도서관 단독: 가짜 뉴스 가려내기 · 믿을 만한 자료 확인 (1종)',
+      badge: '도서관과 정보생활 · 5~6학년 (비교 읽기)',
+      title: '6학년 도서관 단독: 다양한 자료 비교·선택과 믿을 만한 자료 확인 (1종)',
       state: {
         track: 'C', grade: 6, subjectKey: 'practical', areaId: 'DigitalInformationTechnology',
         libStdCode: '[6도정02-02]',
         topic: '믿을 만한 자료 확인하기와 올바른 정보 가려내기',
         concept1: '정보 신뢰성', concept2: '비판적 읽기',
         genre: 'argument',
+        genres: ['argument', 'news'],
+        selectedInquiryStrategies: [],
         selectedStrategies: ['trustcheck'],
       },
     },
   ];
 
-  /* ---------------- 앱 전역 상태 ---------------- */
+  /* ---------------- 앱 전역 상태 (5단계 위저드) ---------------- */
   let KB = null;
   let CURRENT_STEP = 1;
   let STATE = {
@@ -132,12 +146,16 @@
     generalization: '',
     inquiryMode: 'compact40',
     genre: 'expository',
+    genres: ['expository'],
     customTextTitle: '',
     customText: '',
     sourceTitle: '',
     sourceAuthor: '',
     sourcePublisher: '',
-    selectedStrategies: ['kdc', 'factopinion', 'web'],
+    activeInquiryPhase: 1,
+    selectedInquiryStrategies: [],
+    selectedStrategies: [],
+    activeCourseId: '',
     infoActivities: ['info_search', 'info_analysis'],
     coTeachingApproach: 'team_coteaching',
     librarianRoleMode: 'co_instruction_inquiry',
@@ -146,7 +164,7 @@
     supportSlowLearners: false,
     supportDeliveryMode: 'station_rotation',
     activeRecTab: 'step2_custom',
-    strategyFilterPhase: 'step2_rec',
+    strategyFilterPhase: 'all',
     strategyFilterCat: 'all',
     strategySearch: '',
     hideUnsuitableGrade: false,
@@ -237,7 +255,7 @@
   }
 
   function goToStep(stepNo, bypassGuard) {
-    const targetStep = +stepNo || 1;
+    const targetStep = Math.min(5, Math.max(1, +stepNo || 1));
     if (!bypassGuard && global.CooperationEngine && typeof global.CooperationEngine.validateTranslationStep === 'function') {
       const validation = global.CooperationEngine.validateTranslationStep(targetStep, STATE, KB);
       if (validation.requiresTeacherConfirmation) {
@@ -255,27 +273,62 @@
     document.querySelectorAll('.wizard-panel').forEach(panel => {
       panel.classList.toggle('active', +panel.getAttribute('data-step-panel') === CURRENT_STEP);
     });
+
+    if (CURRENT_STEP === 3) {
+      renderInquiryStep();
+    } else if (CURRENT_STEP === 4) {
+      renderStrategyBank();
+    } else if (CURRENT_STEP === 5) {
+      // 5단계 도착 시 현재 선택된 주제·장르·3단계·4단계 전략으로 항상 최신 결과물 재생성!
+      regenerateAll();
+    }
+
     updateStepperSummary();
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
-    // 4단계 최종 지도안 확인 페이지 도착 시 베타테스터 의견 팝업 자동 안내 (세션당 1회)
-    if (CURRENT_STEP === 4 && !betaFeedbackAutoShown && Auth && Auth.isAuthorized()) {
+    // 5단계 최종 지도안 확인 페이지 도착 시 베타테스터 의견 팝업 자동 안내 (세션당 1회)
+    if (CURRENT_STEP === 5 && !betaFeedbackAutoShown && Auth && Auth.isAuthorized()) {
       betaFeedbackAutoShown = true;
       setTimeout(() => {
-        if (CURRENT_STEP === 4) openBetaFeedbackModal();
+        if (CURRENT_STEP === 5) openBetaFeedbackModal();
       }, 550);
     }
   }
 
   function updateStepperSummary() {
     const trackNames = { A: '교과×사서교사 협력수업', B: '초등교사 단독수업', C: '사서교사 단독수업' };
-    const subj = KB.subjectByKey[STATE.subjectKey];
+    const subj = KB && KB.subjectByKey ? KB.subjectByKey[STATE.subjectKey] : null;
     const s1 = document.getElementById('summary-step-1');
     const s2 = document.getElementById('summary-step-2');
     const s3 = document.getElementById('summary-step-3');
+    const s4 = document.getElementById('summary-step-4');
     if (s1) s1.textContent = trackNames[STATE.track] || '협력수업';
     if (s2) s2.textContent = `${STATE.grade}학년 · ${STATE.track === 'C' ? '도서관과 정보생활' : (subj ? subj.short : '')}`;
-    if (s3) s3.textContent = `전략 ${STATE.selectedStrategies.length}종 선택됨`;
+    const inqCnt = (STATE.selectedInquiryStrategies || []).length;
+    const infoCnt = (STATE.selectedStrategies || []).length;
+    if (s3) s3.textContent = inqCnt ? `개념탐구 ${inqCnt}종 선택됨` : '탐구 단계 선택 (선택사항)';
+    if (s4) s4.textContent = infoCnt ? `정보·독서 ${infoCnt}종 선택됨` : '직접 선택 (미선택 시 자동 추천)';
+  }
+
+  function getSuggestedTopicSample() {
+    const subj = KB && KB.subjectByKey ? KB.subjectByKey[STATE.subjectKey] : null;
+    const area = subj ? (subj.areas.find(a => a.id === STATE.areaId) || subj.areas[0]) : null;
+    if (STATE.track === 'C') {
+      const std = (KB.library.standards || []).find(s => s.code === STATE.libStdCode);
+      return std ? std.text.replace(/\.$/, '') : '도서관에서 목적에 맞는 자료 찾기';
+    }
+    if (STATE.knowledge && STATE.knowledge.length) {
+      return `${STATE.knowledge.slice(0, 2).join('·')} 탐구`;
+    }
+    return area ? `${area.name} 탐구` : '핵심 개념 탐구';
+  }
+
+  function getMaxCombinedStrategies() {
+    return (STATE.track === 'A' && STATE.scheduleModel === 'split_2session') ? 4 : 3;
+  }
+
+  function getCombinedSelectedStrategyIds() {
+    return uniq([...(STATE.selectedInquiryStrategies || []), ...(STATE.selectedStrategies || [])]);
   }
 
   /* ---------------- 상태 정규화 ---------------- */
@@ -295,10 +348,19 @@
       STATE.skills = area ? area.skills.slice(0, 2) : [];
     }
 
+    // 다중 글 종류 배열 동기화
+    if (!Array.isArray(STATE.genres) || !STATE.genres.length) {
+      STATE.genres = [STATE.genre || 'expository'];
+    }
+    STATE.genres = uniq(STATE.genres).filter(id => TEXT_GENRES.some(t => t.id === id));
+    if (!STATE.genres.length) STATE.genres = ['expository'];
+    STATE.genre = STATE.genres[0];
+
     // 1) 교과 성취기준 정규화 (협력수업 A 및 교과교사 단독수업 B)
     const recSubj = recommendSubjectStandards(KB, g, subj, area, STATE.topic, STATE.knowledge, STATE.skills);
     if (!STATE.subjStdCode || !recSubj.some(s => s.code === STATE.subjStdCode)) {
-      STATE.subjStdCode = recSubj[0] ? recSubj[0].code : '';
+      const recPick = recSubj.find(s => s.isRecommended) || recSubj[0];
+      STATE.subjStdCode = recPick ? recPick.code : '';
     }
 
     // 2) 2022 도서관과 정보생활 성취기준 정규화 (협력수업 A 및 사서교사 단독수업 C)
@@ -306,44 +368,36 @@
     const band = gradeBandOf(g);
     const curStd = (KB.library.standards || []).find(s => s.code === STATE.libStdCode);
     if (!curStd || curStd.band !== band) {
-      STATE.libStdCode = recLib[0] ? recLib[0].code : (KB.library.standards[0] ? KB.library.standards[0].code : '');
+      const recLibPick = recLib.find(s => s.isRecommended) || recLib[0] || (KB.library.standards || [])[0];
+      STATE.libStdCode = recLibPick ? recLibPick.code : '';
     }
 
-    const frame = suggestConceptualFrame(KB, { ...STATE, concept1: '', concept2: '' });
-    if (!STATE.topic) {
-      if (STATE.track === 'C') {
-        const std = (KB.library.standards || []).find(s => s.code === STATE.libStdCode);
-        STATE.topic = std ? std.text.replace(/\.$/, '') : frame.topic;
-      } else {
-        STATE.topic = `${STATE.knowledge.join('·') || frame.topic} 탐구`;
-      }
-    }
+    // 수업 주제는 교사가 직접 작성할 수 있도록 공백을 유지 (강제 자동 채움 금지!)
     const frameWithTopic = suggestConceptualFrame(KB, { ...STATE, concept1: '', concept2: '' });
     if (autoPickStrategies || !STATE.concept1) STATE.concept1 = frameWithTopic.concept1;
     if (autoPickStrategies || !STATE.concept2) STATE.concept2 = frameWithTopic.concept2;
     if (autoPickStrategies) {
+      STATE.unitTitle = '';
       STATE.factualQ = '';
       STATE.conceptualQ = '';
       STATE.debatableQ = '';
       STATE.generalization = '';
-    }
-
-    if (autoPickStrategies) {
       STATE.aiReadingText = null;
       STATE.aiLessonPlan = null;
+      STATE.activeCourseId = '';
     }
 
-    if (autoPickStrategies || !STATE.selectedStrategies || !STATE.selectedStrategies.length) {
-      STATE.selectedStrategies = recommendStrategySet(KB, STATE);
+    // 현재 학년에 부적합한 전략은 3단계·4단계 모두에서 자동 제외
+    const filterSuitable = arr => (Array.isArray(arr) ? arr : []).filter(id => {
+      const s = global.StrategyCatalog.byId[id];
+      return s && global.StrategyCatalog.isGradeSuitable(s, g);
+    });
+    STATE.selectedInquiryStrategies = filterSuitable(STATE.selectedInquiryStrategies).slice(0, 3);
+    if (autoPickStrategies) {
+      // 맞춤형 추천 코스가 미리 눌려 있지 않도록 4단계 선택을 비워 두고, 교사가 직접 선택하도록 함 (미선택 시 5단계에서 자동 추천 적용)
+      STATE.selectedStrategies = [];
     } else {
-      // 현재 학년에 적합하지 않거나 삭제된 전략이 남아 있으면 자동 제거 후 보충
-      const validSuitable = STATE.selectedStrategies.filter(id => {
-        const s = global.StrategyCatalog.byId[id];
-        return s && global.StrategyCatalog.isGradeSuitable(s, g);
-      });
-      STATE.selectedStrategies = validSuitable.length
-        ? validSuitable.slice(0, 3)
-        : recommendStrategySet(KB, STATE);
+      STATE.selectedStrategies = filterSuitable(STATE.selectedStrategies).slice(0, getMaxCombinedStrategies());
     }
 
     if (global.CooperationEngine && typeof global.CooperationEngine.bindEntitiesForCurriculum === 'function') {
@@ -617,13 +671,13 @@
     if (coopConsultCard) {
       coopConsultCard.style.display = STATE.track === 'A' ? 'block' : 'none';
     }
-    const stack3 = document.getElementById('step3-cards-stack');
-    if (stack3) {
-      let num3 = 1;
-      stack3.querySelectorAll('.step-section-card').forEach(card => {
+    const stack4 = document.getElementById('step4-cards-stack') || document.getElementById('step3-cards-stack');
+    if (stack4) {
+      let num4 = 1;
+      stack4.querySelectorAll('.step-section-card').forEach(card => {
         if (card.style.display !== 'none') {
           const badge = card.querySelector('.sec-num-badge');
-          if (badge) badge.textContent = String(num3++);
+          if (badge) badge.textContent = String(num4++);
         }
       });
     }
@@ -683,7 +737,7 @@
       }).join('');
     }
 
-    // 1) 교과 성취기준 목록 렌더링 (해설 작은 글씨는 ? 팝업으로 분리)
+    // 1) 교과 성취기준 목록 렌더링 (코드 순서 고정 · 추천 1개만 ★ 추천, 선택 항목은 ✓ 선택됨 표시)
     const subjStdTitleEl = document.getElementById('subject-std-title');
     if (subjStdTitleEl && subj) {
       subjStdTitleEl.textContent = `적용할 2022 개정 『${subj.short}』 교과 성취기준 선택`;
@@ -692,18 +746,20 @@
     if (subjListEl && subj && area) {
       const recSubjStds = recommendSubjectStandards(KB, STATE.grade, subj, area, STATE.topic, STATE.knowledge, STATE.skills);
       if (!STATE.subjStdCode || !recSubjStds.some(s => s.code === STATE.subjStdCode)) {
-        STATE.subjStdCode = recSubjStds[0] ? recSubjStds[0].code : '';
+        const recPick = recSubjStds.find(s => s.isRecommended) || recSubjStds[0];
+        STATE.subjStdCode = recPick ? recPick.code : '';
       }
-      subjListEl.innerHTML = recSubjStds.map((std, idx) => {
+      subjListEl.innerHTML = recSubjStds.map(std => {
         const on = std.code === STATE.subjStdCode;
         return `
           <label class="lib-std-item compact-std-item ${on ? 'active' : ''}">
             <input type="radio" name="subjStd" value="${esc(std.code)}" ${on ? 'checked' : ''}>
             <div class="lib-std-body">
               <div class="lib-std-head">
-                <span class="lib-code" style="background:#0f766e">${esc(std.code)}</span>
+                <span class="lib-code" style="background:#0f766e;color:#fff;padding:2px 7px;border-radius:6px">${esc(std.code)}</span>
                 <span class="lib-area-tag">${esc(subj.short)} · ${esc(std.areaName)}</span>
-                ${idx === 0 ? '<span class="lib-rec-badge">★ 추천</span>' : ''}
+                ${std.isRecommended ? '<span class="lib-rec-badge">★ 추천</span>' : ''}
+                ${on ? '<span class="lib-selected-badge">✓ 선택됨</span>' : ''}
                 <button type="button" class="btn-help-mini" data-std-help="subj:${esc(std.code)}" title="성취기준 해설 보기">? 해설</button>
               </div>
               <div class="lib-std-text">${esc(std.text)}</div>
@@ -712,11 +768,11 @@
       }).join('');
     }
 
-    // 2) 2022 도서관과 정보생활 성취기준 목록 렌더링 (해설 작은 글씨는 ? 팝업으로 분리)
+    // 2) 2022 도서관과 정보생활 성취기준 목록 렌더링 (코드 순서 고정 · 추천 1개만 ★ 추천)
     const libListEl = document.getElementById('library-std-list');
     if (libListEl) {
       const recStds = recommendLibraryStandards(KB, STATE.grade, subj, area, STATE.topic, STATE.skills);
-      libListEl.innerHTML = recStds.map((std, idx) => {
+      libListEl.innerHTML = recStds.map(std => {
         const on = std.code === STATE.libStdCode;
         return `
           <label class="lib-std-item compact-std-item ${on ? 'active' : ''}">
@@ -725,7 +781,8 @@
               <div class="lib-std-head">
                 <span class="lib-code">${esc(std.code)}</span>
                 <span class="lib-area-tag">${esc(std.areaName)}</span>
-                ${idx === 0 ? '<span class="lib-rec-badge">★ 추천</span>' : ''}
+                ${std.isRecommended ? '<span class="lib-rec-badge">★ 추천</span>' : ''}
+                ${on ? '<span class="lib-selected-badge">✓ 선택됨</span>' : ''}
                 <button type="button" class="btn-help-mini" data-std-help="lib:${esc(std.code)}" title="성취기준 해설 보기">? 해설</button>
               </div>
               <div class="lib-std-text">${esc(std.text)}</div>
@@ -747,7 +804,10 @@
     renderCoopEntityBindingBox();
 
     const topicInput = document.getElementById('input-topic');
-    if (topicInput && document.activeElement !== topicInput) topicInput.value = STATE.topic;
+    if (topicInput) {
+      topicInput.placeholder = `예: ${getSuggestedTopicSample()} (직접 입력하거나 비워 두면 선택한 성취기준에 맞춰 자동 구성)`;
+      if (document.activeElement !== topicInput) topicInput.value = STATE.topic;
+    }
     const c1Input = document.getElementById('input-concept1');
     if (c1Input && document.activeElement !== c1Input) c1Input.value = STATE.concept1;
     const c2Input = document.getElementById('input-concept2');
@@ -765,11 +825,18 @@
       }).join('');
     }
 
-    const genreSel = document.getElementById('genre-select');
-    if (genreSel) {
-      genreSel.innerHTML = TEXT_GENRES.map(g =>
-        `<option value="${esc(g.id)}" ${g.id === STATE.genre ? 'selected' : ''}>${esc(g.name)} — ${esc(g.desc)}</option>`
-      ).join('');
+    // 글의 종류 복수 선택 칩 렌더링 (1~3개 선택 가능)
+    const genreChipBar = document.getElementById('genre-chip-bar');
+    if (genreChipBar) {
+      const activeGenres = (Array.isArray(STATE.genres) && STATE.genres.length) ? STATE.genres : [STATE.genre || 'expository'];
+      genreChipBar.innerHTML = TEXT_GENRES.map(g => {
+        const on = activeGenres.includes(g.id);
+        return `
+          <button type="button" class="genre-chip ${on ? 'active' : ''}" data-genre-id="${esc(g.id)}" aria-pressed="${on ? 'true' : 'false'}">
+            <span class="genre-chip-title">${on ? '✓' : '+'} ${esc(g.name)}</span>
+            <span class="genre-chip-desc">${esc(g.desc)}</span>
+          </button>`;
+      }).join('');
     }
   }
 
@@ -915,10 +982,170 @@
     `;
   }
 
+  /* =====================================================================
+   *  Step 3: 개념기반 탐구 전략 선택 (concept_inquiry.ttl 6단계 전용 화면)
+   * ===================================================================== */
+  function resolveInquiryPhaseStrategies(phase) {
+    if (!phase) return [];
+    const found = [];
+    const seen = new Set();
+    (phase.strategies || []).forEach(ps => {
+      const catObj = global.StrategyCatalog.findByName(ps.name);
+      if (catObj && !seen.has(catObj.id)) {
+        seen.add(catObj.id);
+        found.push(catObj);
+      }
+    });
+    if (!found.length) {
+      global.StrategyCatalog.list
+        .filter(s => Array.isArray(s.phases) && s.phases.includes(phase.seq))
+        .forEach(s => {
+          if (!seen.has(s.id)) {
+            seen.add(s.id);
+            found.push(s);
+          }
+        });
+    }
+    return found;
+  }
+
+  function renderInquiryStep() {
+    const phases = (KB && KB.inquiry && Array.isArray(KB.inquiry.phases)) ? KB.inquiry.phases : [];
+    const curGrade = +STATE.grade || 4;
+    if (!phases.length) return;
+
+    let activeSeq = +STATE.activeInquiryPhase || 1;
+    let activePhase = phases.find(p => p.seq === activeSeq) || phases[0];
+    STATE.activeInquiryPhase = activePhase.seq;
+
+    const selectedInq = Array.isArray(STATE.selectedInquiryStrategies) ? STATE.selectedInquiryStrategies : [];
+
+    // 1) 6단계 선택 버튼 그리드
+    const phaseGridEl = document.getElementById('inquiry-phase-grid');
+    if (phaseGridEl) {
+      phaseGridEl.innerHTML = phases.map(p => {
+        const isActive = p.seq === activePhase.seq;
+        const pStrats = resolveInquiryPhaseStrategies(p);
+        const pickedInPhase = pStrats.filter(s => selectedInq.includes(s.id)).length;
+        const shortName = String(p.name || '').replace(/^\d+단계:\s*/, '');
+        return `
+          <button type="button" class="inquiry-phase-card ${isActive ? 'active' : ''}" data-inq-phase="${p.seq}">
+            <span class="inquiry-phase-num">${p.seq}단계</span>
+            <span class="inquiry-phase-name">${esc(shortName)}</span>
+            <span class="inquiry-phase-count">전략 ${pStrats.length}종${pickedInPhase ? ` · ✓ ${pickedInPhase}` : ''}</span>
+          </button>`;
+      }).join('');
+    }
+
+    // 2) 선택한 탐구 단계의 간단한 설명 카드 (concept_inquiry.ttl 속성 반영)
+    const detailEl = document.getElementById('inquiry-phase-detail-box');
+    if (detailEl && activePhase) {
+      detailEl.innerHTML = `
+        <h4 class="inquiry-detail-title">🧭 ${esc(activePhase.name)}</h4>
+        <div class="inquiry-detail-grid">
+          <div class="inquiry-detail-item">
+            <strong>🎯 단계 목표</strong>
+            <span>${esc(activePhase.goal || activePhase.desc || '')}</span>
+          </div>
+          <div class="inquiry-detail-item">
+            <strong>👩‍🏫 교사의 역할</strong>
+            <span>${esc(activePhase.teacherRole || '')}</span>
+          </div>
+          <div class="inquiry-detail-item">
+            <strong>💬 핵심 발문 예시</strong>
+            <span>"${esc(activePhase.keyQuestionExample || '')}"</span>
+          </div>
+          <div class="inquiry-detail-item">
+            <strong>📋 평가 초점</strong>
+            <span>${esc(activePhase.assessmentFocus || '')}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // 3) 선택한 탐구 단계의 전략 카드 목록 (학년 적합성 자동 검증)
+    const phaseStrats = resolveInquiryPhaseStrategies(activePhase);
+    const suitableCnt = phaseStrats.filter(s => global.StrategyCatalog.isGradeSuitable(s, curGrade)).length;
+    const titleEl = document.getElementById('inquiry-phase-strats-title');
+    if (titleEl) {
+      titleEl.textContent = `${activePhase.name} · 추천 탐구 전략 (${phaseStrats.length}종)`;
+    }
+    const pillEl = document.getElementById('inquiry-phase-grade-pill');
+    if (pillEl) {
+      pillEl.textContent = `🎓 ${curGrade}학년 적합 ${suitableCnt}종 / 전체 ${phaseStrats.length}종`;
+    }
+
+    const stratGridEl = document.getElementById('inquiry-phase-strategies-grid');
+    if (stratGridEl) {
+      stratGridEl.innerHTML = phaseStrats.map(s => {
+        const isSuitable = global.StrategyCatalog.isGradeSuitable(s, curGrade);
+        const selIdx = selectedInq.indexOf(s.id);
+        const isSelected = selIdx >= 0;
+        const gradeBadge = !isSuitable
+          ? `<span class="strat-grade-badge mismatch">⛔ ${curGrade}학년 부적합 (${esc(s.shortLevel)} 전용)</span>`
+          : `<span class="strat-grade-badge ok">🎓 ${esc(s.shortLevel || '전학년')}</span>`;
+        const depthTag = s.depth === 'deep'
+          ? '<span class="strat-depth-tag deep">🔥 심화</span>'
+          : '';
+        return `
+          <div class="strat-card compact-strat-card ${!isSuitable ? 'strat-grade-mismatch' : ''} ${isSelected ? 'selected' : ''}" data-inq-strat-id="${esc(s.id)}" aria-disabled="${!isSuitable ? 'true' : 'false'}">
+            <div class="strat-card-top">
+              <span class="strat-cat-tag">${esc(s.cat)}</span>
+              ${gradeBadge}
+              ${isSuitable ? depthTag : ''}
+              <button type="button" class="btn-help-pop sm" style="margin-left:auto" data-strat-help="${esc(s.id)}" title="전략 상세 안내 · 발문 보기">?</button>
+            </div>
+            <div class="strat-card-title" style="margin:4px 0 6px">
+              ${isSelected ? `<span class="strat-order-badge">${selIdx + 1}</span>` : ''}
+              <strong>${esc(s.name)}</strong>
+            </div>
+            <p class="strat-card-desc">${esc(s.desc)}</p>
+            <div class="strat-card-foot">
+              ${!isSuitable
+                ? `<span class="strat-mismatch-lock">🔒 ${esc(s.levelLabel)} 적합 (현재 ${curGrade}학년 선택 불가)</span>`
+                : `<span class="strat-toggle-label">${isSelected ? '✓ 개념탐구 전략에 담김' : '+ 이 전략 선택하기'}</span>`
+              }
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // 4) 담은 개념기반 탐구 전략 트레이
+    const inqTrayEl = document.getElementById('selected-inquiry-tray');
+    if (inqTrayEl) {
+      if (!selectedInq.length) {
+        inqTrayEl.innerHTML = `
+          <div class="tray-empty-box">
+            아직 선택한 개념기반 탐구 전략이 없습니다. 위에서 원하는 단계의 전략을 고르시거나, 선택 없이 바로 <strong>4단계(정보활용·독서 전략)</strong>로 넘어가셔도 됩니다.
+          </div>`;
+      } else {
+        inqTrayEl.innerHTML = selectedInq.map((id, i) => {
+          const s = global.StrategyCatalog.byId[id];
+          if (!s) return '';
+          const phaseObj = phases.find(p => Array.isArray(s.phases) && s.phases.includes(p.seq));
+          return `
+            <div class="tray-item compact-tray-item">
+              <div class="tray-item-top">
+                <span class="tray-slot">탐구 ${i + 1}</span>
+                ${phaseObj ? `<span class="tray-origin-tag inquiry">${esc(phaseObj.name)}</span>` : ''}
+                <span class="strat-grade-badge ok">🎓 ${esc(s.shortLevel || '전학년')}</span>
+                <div class="tray-actions" style="margin-left:auto">
+                  <button type="button" class="btn-help-pop sm" data-strat-help="${esc(s.id)}" title="전략 상세 보기">?</button>
+                  <button type="button" class="tray-remove" data-remove-inq-id="${esc(s.id)}" title="제외">✕</button>
+                </div>
+              </div>
+              <strong class="tray-name">${esc(s.name)}</strong>
+            </div>`;
+        }).join('');
+      }
+    }
+    updateStepperSummary();
+  }
+
   function renderStrategyBank() {
     renderCoopConsultationCard();
 
-    // 1) 추천 전략 탭 전환 상태 동기화 (탭 1: 2단계 학년·교과 맞춤형 추천 / 탭 2: 범용 프리셋)
+    // 1) 추천 전략 탭 전환 상태 동기화
     const activeTab = STATE.activeRecTab || 'step2_custom';
     document.querySelectorAll('#rec-strategy-tabs-bar [data-rec-tab]').forEach(btn => {
       btn.classList.toggle('active', btn.getAttribute('data-rec-tab') === activeTab);
@@ -928,7 +1155,7 @@
     if (step2PanelEl) step2PanelEl.style.display = activeTab === 'step2_custom' ? 'block' : 'none';
     if (genPanelEl) genPanelEl.style.display = activeTab === 'general_presets' ? 'block' : 'none';
 
-    // 2) 2단계 학년·교과·단원 맞춤형 추천 데이터 생성 및 렌더링 (작은 글씨는 ? 팝업으로 분리)
+    const curGrade = +STATE.grade || 4;
     const step2Rec = buildStep2TailoredRecommendations(KB, STATE);
     const cs = step2Rec.contextSummary;
     const tabSubEl = document.getElementById('rec-tab-step2-label');
@@ -936,13 +1163,17 @@
       tabSubEl.textContent = `${cs.grade}학년 · ${cs.subjectShort} (${cs.areaLabel})`;
     }
 
+    const combinedSelected = getCombinedSelectedStrategyIds();
+    const inquirySet = new Set(STATE.selectedInquiryStrategies || []);
+    const infoReadSet = new Set(STATE.selectedStrategies || []);
+
+    // 2) 맞춤형 추천 구성(미리 눌리지 않음 · 군더더기 배지 삭제) + 읽기 전용 추천 전략 TOP 6
     if (step2PanelEl) {
       const topIndiv = step2Rec.topStrategies.slice(0, 6);
       step2PanelEl.innerHTML = `
-        <!-- 2단계 선택 내용 1줄 요약 바 -->
         <div class="step2-context-summary-bar compact">
           <div class="step2-ctx-main">
-            <span class="step2-ctx-badge">📌 2단계 선택 연계</span>
+            <span class="step2-ctx-badge">2단계 연계</span>
             <strong>${cs.grade}학년</strong> ·
             <strong>${esc(cs.subjectShort)} (${esc(cs.areaLabel)})</strong>
             ${cs.subjStdCode ? `<span class="step2-ctx-code">${esc(cs.subjStdCode)}</span>` : ''}
@@ -951,166 +1182,122 @@
           <button type="button" class="btn-help-mini" data-help-key="step3_step2_context" title="2단계 선택 연계 정보 상세 보기">? 연계 정보</button>
         </div>
 
-        <!-- ① 2단계 학년·교과·단원 맞춤형 추천 조합 코스 (4종 · 간결 카드 + ? 팝업) -->
         <div class="step2-rec-subhead">
-          <strong>① ${cs.grade}학년 『${esc(cs.subjectShort)}』 맞춤형 추천 코스 (클릭 시 바로 적용)</strong>
+          <strong>① 맞춤형 추천 구성 (원하는 구성이 있으면 클릭 · 선택하지 않고 아래 도감에서 직접 고를 수 있습니다)</strong>
         </div>
-        <div class="preset-grid-lg" style="margin-bottom:14px">
+        <div class="preset-grid-lg" style="margin-bottom:16px">
           ${step2Rec.packages.map(p => {
-            const isCurrent = p.ids.length === STATE.selectedStrategies.length && p.ids.every((id, idx) => STATE.selectedStrategies[idx] === id);
+            const isExplicitlyActive = STATE.activeCourseId === p.id
+              && p.ids.length === STATE.selectedStrategies.length
+              && p.ids.every((id, idx) => STATE.selectedStrategies[idx] === id);
             const stratNames = p.ids.map(id => (global.StrategyCatalog.byId[id] || {}).name).filter(Boolean);
             return `
-              <div class="preset-card compact-preset ${isCurrent ? 'active' : ''} ${p.isSingleDeep ? 'preset-deep-single' : ''} ${p.isStep2Primary ? 'preset-step2-primary' : ''}" data-step2-pkg-id="${esc(p.id)}" role="button" tabindex="0">
+              <div class="preset-card compact-preset ${isExplicitlyActive ? 'active' : ''}" data-step2-pkg-id="${esc(p.id)}" role="button" tabindex="0">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
-                  <div class="preset-name">${p.isSingleDeep ? '🔥' : (p.isStep2Primary ? '🎯' : '✨')} ${esc(p.name)}</div>
-                  <div style="display:flex;align-items:center;gap:5px">
-                    ${p.badge ? `<span class="preset-count-badge ${p.isSingleDeep ? 'single' : ''}">${esc(p.badge)}</span>` : ''}
-                    <button type="button" class="btn-help-pop sm" data-pkg-help="${esc(p.id)}" title="코스 설명 및 포함 전략 상세 보기">?</button>
-                  </div>
+                  <div class="preset-name">${isExplicitlyActive ? '✓ ' : ''}${esc(p.name)}</div>
+                  <button type="button" class="btn-help-pop sm" data-pkg-help="${esc(p.id)}" title="코스 설명 상세 보기">?</button>
                 </div>
-                <div class="preset-strat-pills" style="margin-top:8px">
-                  ${stratNames.map((n, idx) => `<span class="preset-mini-pill">${p.ids.length === 1 ? '단독 집중: ' : `${idx + 1}. `}${esc(n)}</span>`).join('')}
+                <div class="preset-strat-pills">
+                  ${stratNames.map((n, idx) => `<span class="preset-mini-pill">${p.ids.length === 1 ? '단독: ' : `${idx + 1}. `}${esc(n)}</span>`).join('')}
                 </div>
               </div>`;
           }).join('')}
         </div>
 
-        <!-- ② 2단계 학년·교과·성취기준 맞춤 개별 추천 전략 TOP 6 (간결 카드 + ? 팝업) -->
         <div class="step2-rec-subhead">
-          <strong>② ${cs.grade}학년 『${esc(cs.subjectShort)}』 맞춤 개별 추천 전략 TOP 6</strong>
+          <strong>② ${cs.grade}학년 『${esc(cs.subjectShort)}』 추천 전략 TOP 6 (참고용)</strong>
+          <span>※ 선택·변경은 아래 도감에서 직접 클릭해 주세요</span>
         </div>
-        <div class="step2-top-indiv-grid">
+        <div class="top6-readonly-grid">
           ${topIndiv.map((s, idx) => {
-            const selectedIdx = STATE.selectedStrategies.indexOf(s.id);
-            const isSelected = selectedIdx >= 0;
-            const depthBadge = s.depth === 'deep'
-              ? '<span class="strat-depth-tag deep">🔥 심화 (1개 단독)</span>'
-              : s.depth === 'core'
-                ? '<span class="strat-depth-tag core">⭐ 핵심 전략</span>'
-                : '';
-            const highlightClass = s.depth === 'deep'
-              ? 'strat-is-deep'
-              : s.depth === 'core'
-                ? 'strat-is-core'
-                : '';
+            const isPicked = combinedSelected.includes(s.id);
             return `
-              <div class="step2-indiv-card compact ${highlightClass} ${isSelected ? 'selected' : ''}">
-                <div class="strat-card-top">
-                  <span class="strat-cat-tag">${idx + 1}순위 · ${esc(s.cat)}</span>
-                  <span class="strat-grade-badge ok">🎓 ${esc(s.shortLevel || '전학년')}</span>
-                  ${depthBadge}
-                  <button type="button" class="btn-help-pop sm" style="margin-left:auto" data-strat-help="${esc(s.id)}" title="전략 설명·발문·추천 근거 보기">?</button>
+              <div class="top6-ref-chip ${isPicked ? 'is-picked' : ''}">
+                <div style="display:flex;align-items:center;gap:8px;min-width:0">
+                  <span class="top6-ref-rank">${idx + 1}위</span>
+                  <div style="min-width:0">
+                    <div class="top6-ref-name">${esc(s.name)}${isPicked ? ' ✓' : ''}</div>
+                    <div class="top6-ref-meta">${esc(s.cat)} · ${esc(s.shortLevel || '전학년')}</div>
+                  </div>
                 </div>
-                <div class="strat-card-title" style="margin:6px 0 10px">
-                  ${isSelected ? `<span class="strat-order-badge">${selectedIdx + 1}</span>` : ''}
-                  <strong>${esc(s.name)}</strong>
-                </div>
-                <div class="step2-indiv-actions">
-                  <button type="button" class="btn-indiv-toggle ${isSelected ? 'on' : ''}" data-strat-id="${esc(s.id)}">
-                    ${isSelected ? '✓ 담김' : '+ 담기'}
-                  </button>
-                  ${s.depth === 'deep' ? `
-                    <button type="button" class="btn-indiv-only-deep" data-keep-only-id="${esc(s.id)}" title="이 심화 전략 1개만으로 수업 구성">
-                      🔥 1개 단독
-                    </button>
-                  ` : ''}
-                </div>
-              </div>
-            `;
+                <button type="button" class="btn-help-pop sm" data-strat-help="${esc(s.id)}" title="전략 설명·발문 보기">?</button>
+              </div>`;
           }).join('')}
         </div>
       `;
     }
 
-    // 3) 범용 프리셋 탭 렌더링 (현재 학년 적합 여부 자동 검증 및 부적합 프리셋 잠금 표시)
-    const curGrade = +STATE.grade || 4;
+    // 3) 범용 프리셋 탭 렌더링
     const presetEl = document.getElementById('strategy-presets');
     if (presetEl) {
       presetEl.innerHTML = STRATEGY_PRESETS.map(p => {
-        const isCurrent = p.ids.length === STATE.selectedStrategies.length && p.ids.every(id => STATE.selectedStrategies.includes(id));
+        const isCurrent = STATE.activeCourseId === p.id
+          && p.ids.length === STATE.selectedStrategies.length
+          && p.ids.every(id => STATE.selectedStrategies.includes(id));
         const stratObjs = p.ids.map(id => global.StrategyCatalog.byId[id]).filter(Boolean);
         const unsuitableStrats = stratObjs.filter(s => !global.StrategyCatalog.isGradeSuitable(s, curGrade));
         const hasMismatch = unsuitableStrats.length > 0;
         return `
-          <div class="preset-card compact-preset ${isCurrent ? 'active' : ''} ${p.isSingleDeep ? 'preset-deep-single' : ''} ${hasMismatch ? 'preset-grade-mismatch' : ''}" data-preset-id="${esc(p.id)}" role="button" tabindex="0" aria-disabled="${hasMismatch ? 'true' : 'false'}">
+          <div class="preset-card compact-preset ${isCurrent ? 'active' : ''} ${hasMismatch ? 'preset-grade-mismatch' : ''}" data-preset-id="${esc(p.id)}" role="button" tabindex="0" aria-disabled="${hasMismatch ? 'true' : 'false'}">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
-              <div class="preset-name">${hasMismatch ? '⛔' : (p.isSingleDeep ? '🔥' : '✨')} ${esc(p.name)}</div>
-              <div style="display:flex;align-items:center;gap:5px">
-                ${p.badge ? `<span class="preset-count-badge ${p.isSingleDeep ? 'single' : ''}">${esc(p.badge)}</span>` : ''}
-                <button type="button" class="btn-help-pop sm" data-preset-help="${esc(p.id)}" title="코스 상세 설명 보기">?</button>
-              </div>
+              <div class="preset-name">${hasMismatch ? '⛔ ' : (isCurrent ? '✓ ' : '')}${esc(p.name)}</div>
+              <button type="button" class="btn-help-pop sm" data-preset-help="${esc(p.id)}" title="코스 상세 설명 보기">?</button>
             </div>
             ${hasMismatch ? `<div class="preset-mismatch-warn">⛔ 현재 ${curGrade}학년 선택 불가 — 부적합 전략 포함: ${esc(unsuitableStrats.map(s => `${s.name}(${s.shortLevel})`).join(', '))}</div>` : ''}
-            <div class="preset-strat-pills" style="margin-top:8px">
-              ${stratObjs.map((s, idx) => `<span class="preset-mini-pill ${!global.StrategyCatalog.isGradeSuitable(s, curGrade) ? 'mismatch' : ''}">${p.ids.length === 1 ? '단독 집중: ' : `${idx + 1}. `}${esc(s.name)} (${esc(s.shortLevel)})</span>`).join('')}
+            <div class="preset-strat-pills">
+              ${stratObjs.map((s, idx) => `<span class="preset-mini-pill ${!global.StrategyCatalog.isGradeSuitable(s, curGrade) ? 'mismatch' : ''}">${p.ids.length === 1 ? '단독: ' : `${idx + 1}. `}${esc(s.name)} (${esc(s.shortLevel)})</span>`).join('')}
             </div>
           </div>`;
       }).join('');
     }
 
-    const selectedObjs = STATE.selectedStrategies.map(id => global.StrategyCatalog.byId[id]).filter(Boolean);
+    // 4) 현재 내 수업에 담긴 전체 전략 트레이 (3단계 개념탐구 + 4단계 정보·독서 통합 표시)
+    const maxCap = getMaxCombinedStrategies();
+    const selectedObjs = combinedSelected.map(id => global.StrategyCatalog.byId[id]).filter(Boolean);
     const count = selectedObjs.length;
-    const deepInSelected = selectedObjs.filter(s => s.depth === 'deep');
 
     const pacingBannerEl = document.getElementById('strategy-pacing-banner');
     if (pacingBannerEl) {
-      const badgeLabel = count === 1
-        ? `🎯 1종 집중 구성 (활동지 1장)`
-        : count === 2
-          ? `✨ 2종 균형 구성 (활동지 2장)`
-          : `📚 3종 단계별 구성 (활동지 3장)`;
-      pacingBannerEl.innerHTML = `
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-          <span class="role-balance-pill ${deepInSelected.length && count >= 3 ? 'warn' : 'balanced'}">${esc(badgeLabel)}</span>
-          ${deepInSelected.length && count >= 2 ? `
-            <button type="button" class="btn-help-chip warn" data-keep-only-id="${esc(deepInSelected[0].id)}">
-              🔥 【${esc(deepInSelected[0].name)}】 1개만 남기기
-            </button>
-          ` : ''}
-        </div>
-      `;
+      const badgeLabel = count === 0
+        ? `미선택 (5단계 이동 시 맞춤 추천 자동 적용)`
+        : `총 ${count}종 선택됨 (최대 ${maxCap}종 · 활동지 ${count}장 생성)`;
+      pacingBannerEl.innerHTML = `<span class="neutral-status-pill">${esc(badgeLabel)}</span>`;
     }
 
     const trayEl = document.getElementById('selected-strategy-tray');
     if (trayEl) {
-      const stageLabels = count === 1
-        ? ['🎯 단독 집중 (활동지 ①)']
-        : count === 2
-          ? ['① 전반부 (활동지 ①)', '② 후반부 (활동지 ②)']
-          : ['① 1단계 (활동지 ①)', '② 2단계 (활동지 ②)', '③ 3단계 (활동지 ③)'];
-
-      trayEl.innerHTML = STATE.selectedStrategies.map((id, i) => {
-        const s = global.StrategyCatalog.byId[id];
-        if (!s) return '';
-        const depthBadge = s.depth === 'deep'
-          ? '<span class="strat-depth-tag deep">🔥 심화 (1개 단독)</span>'
-          : s.depth === 'core'
-            ? '<span class="strat-depth-tag core">⭐ 핵심 전략</span>'
-            : '';
-        const highlightClass = s.depth === 'deep'
-          ? 'strat-is-deep'
-          : s.depth === 'core'
-            ? 'strat-is-core'
-            : '';
-        return `
-          <div class="tray-item compact-tray-item ${highlightClass}">
-            <div class="tray-item-top">
-              <span class="tray-slot">${stageLabels[i] || `활동지 ${i + 1}`}</span>
-              <span class="tray-cat">${esc(s.cat)}</span>
-              <span class="strat-grade-badge ok">🎓 ${esc(s.shortLevel || '전학년')}</span>
-              ${depthBadge}
-              <div class="tray-actions">
-                <button type="button" class="btn-help-pop sm" data-strat-help="${esc(s.id)}" title="전략 상세 설명 및 발문 보기">?</button>
-                ${i > 0 ? `<button type="button" class="tray-move" data-move-idx="${i}" data-dir="-1" title="앞으로 이동">◀</button>` : ''}
-                ${i < STATE.selectedStrategies.length - 1 ? `<button type="button" class="tray-move" data-move-idx="${i}" data-dir="1" title="뒤로 이동">▶</button>` : ''}
-                <button type="button" class="tray-remove" data-remove-id="${esc(s.id)}" title="제외">✕</button>
-              </div>
-            </div>
-            <strong class="tray-name">${esc(s.name)}</strong>
+      if (!combinedSelected.length) {
+        trayEl.innerHTML = `
+          <div class="tray-empty-box">
+            아직 선택한 전략이 없습니다. 아래 <strong>전략 도감</strong>에서 원하는 전략을 직접 클릭하거나, 그대로 5단계로 이동하면 현재 학년·교과에 맞는 추천 전략으로 자동 생성됩니다.
           </div>`;
-      }).join('');
+      } else {
+        trayEl.innerHTML = combinedSelected.map((id, i) => {
+          const s = global.StrategyCatalog.byId[id];
+          if (!s) return '';
+          const fromInquiry = inquirySet.has(id);
+          const fromInfo = infoReadSet.has(id);
+          const originTag = fromInquiry && !fromInfo
+            ? '<span class="tray-origin-tag inquiry">3단계 개념탐구</span>'
+            : '<span class="tray-origin-tag">4단계 정보·독서</span>';
+          return `
+            <div class="tray-item compact-tray-item">
+              <div class="tray-item-top">
+                <span class="tray-slot">활동지 ${i + 1}</span>
+                ${originTag}
+                <span class="strat-grade-badge ok">🎓 ${esc(s.shortLevel || '전학년')}</span>
+                <div class="tray-actions" style="margin-left:auto">
+                  <button type="button" class="btn-help-pop sm" data-strat-help="${esc(s.id)}" title="전략 상세 설명 및 발문 보기">?</button>
+                  <button type="button" class="tray-remove" data-remove-id="${esc(s.id)}" title="제외">✕</button>
+                </div>
+              </div>
+              <strong class="tray-name">${esc(s.name)}</strong>
+            </div>`;
+        }).join('');
+      }
     }
 
+    // 5) 정보활용 · 독서 전략 도감 (모든 직접 선택·변경의 단일 창구)
     const scored = scoreStrategies(KB, STATE);
     const suitableTotalCount = scored.filter(s => s.isGradeSuitable).length;
     const unsuitableTotalCount = scored.length - suitableTotalCount;
@@ -1120,8 +1307,9 @@
     if (gradeNoticeEl) {
       gradeNoticeEl.innerHTML = `
         🎓 <strong>현재 대상 학년: ${curGrade}학년 (${gradeBandOf(curGrade)}학년군)</strong> —
-        적합 전략 <strong>${suitableTotalCount}종</strong> 선택 가능 ·
-        부적합 전략 <strong style="color:#b91c1c">${unsuitableTotalCount}종</strong>은 <strong>「⛔ ${curGrade}학년 부적합」</strong>으로 표기되며 선택할 수 없습니다.
+        선택 가능 <strong>${suitableTotalCount}종</strong> ·
+        부적합 <strong style="color:#b91c1c">${unsuitableTotalCount}종</strong>(선택 불가) ·
+        선택된 전략은 <strong style="color:#2563eb">파란색</strong>, 미선택 전략은 흰색으로 표시됩니다.
       `;
     }
     const hideUnsuitLbl = document.getElementById('label-hide-unsuitable-grade');
@@ -1131,15 +1319,15 @@
       hideUnsuitChk.checked = !!STATE.hideUnsuitableGrade;
     }
 
-    // 단계별 필터 버튼 활성 상태 동기화
     document.querySelectorAll('.phase-filter-btn').forEach(btn => {
       btn.classList.toggle('active', btn.getAttribute('data-phase') === STATE.strategyFilterPhase);
     });
 
-    const cats = uniq(['all', ...global.StrategyCatalog.list.map(s => s.cat)]);
+    const catOrder = ['all', '정보활용', '독서전략', '수업전략', '그래픽조직자', '사고루틴', '개념학습', '조사활동'];
+    const allCats = uniq([...catOrder, ...global.StrategyCatalog.list.map(s => s.cat)]).filter(c => c === 'all' || global.StrategyCatalog.list.some(s => s.cat === c));
     const catBar = document.getElementById('strategy-cat-bar');
     if (catBar) {
-      catBar.innerHTML = cats.map(c => `
+      catBar.innerHTML = allCats.map(c => `
         <button type="button" class="filter-pill ${STATE.strategyFilterCat === c ? 'active' : ''}" data-cat="${esc(c)}">
           ${c === 'all' ? '전체 영역 (' + scored.length + ')' : esc(c)}
         </button>`
@@ -1156,9 +1344,6 @@
         if (s.depth !== 'core') return false;
       } else if (STATE.strategyFilterPhase === 'deep') {
         if (s.depth !== 'deep') return false;
-      } else if (STATE.strategyFilterPhase !== 'all') {
-        const pNo = +STATE.strategyFilterPhase;
-        if (!s.phases.includes(pNo)) return false;
       }
       if (q && !(s.name.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q) || s.cat.toLowerCase().includes(q) || (s.levelLabel || '').toLowerCase().includes(q))) return false;
       return true;
@@ -1166,33 +1351,24 @@
 
     const gridEl = document.getElementById('strategy-bank-grid');
     if (gridEl) {
-      gridEl.innerHTML = filtered.map((s) => {
-        const selectedIdx = STATE.selectedStrategies.indexOf(s.id);
+      gridEl.innerHTML = filtered.map(s => {
+        const selectedIdx = combinedSelected.indexOf(s.id);
         const isSelected = selectedIdx >= 0;
         const isTopRec = step2RecIds.has(s.id);
         const isUnsuitable = !s.isGradeSuitable;
         const depthTag = s.depth === 'deep'
-          ? '<span class="strat-depth-tag deep">🔥 심화 (1개 단독)</span>'
-          : s.depth === 'core'
-            ? '<span class="strat-depth-tag core">⭐ 핵심 전략</span>'
-            : '';
+          ? '<span class="strat-depth-tag deep">🔥 심화</span>'
+          : '';
         const gradeBadge = isUnsuitable
           ? `<span class="strat-grade-badge mismatch">⛔ ${curGrade}학년 부적합 (${esc(s.shortLevel)} 전용)</span>`
           : `<span class="strat-grade-badge ok">🎓 ${esc(s.shortLevel || '전학년')}</span>`;
-        const highlightClass = isUnsuitable
-          ? 'strat-grade-mismatch'
-          : (s.depth === 'deep'
-            ? 'strat-is-deep'
-            : s.depth === 'core'
-              ? 'strat-is-core'
-              : '');
         return `
-          <div class="strat-card compact-strat-card ${highlightClass} ${isSelected ? 'selected' : ''}" data-strat-id="${esc(s.id)}" aria-disabled="${isUnsuitable ? 'true' : 'false'}">
+          <div class="strat-card compact-strat-card ${isUnsuitable ? 'strat-grade-mismatch' : ''} ${isSelected ? 'selected' : ''}" data-strat-id="${esc(s.id)}" aria-disabled="${isUnsuitable ? 'true' : 'false'}">
             <div class="strat-card-top">
               <span class="strat-cat-tag">${esc(s.cat)}</span>
               ${gradeBadge}
               ${!isUnsuitable ? depthTag : ''}
-              ${!isUnsuitable && isTopRec ? `<span class="strat-rec-star">🎯 맞춤추천</span>` : ''}
+              ${!isUnsuitable && isTopRec ? `<span class="strat-rec-star">추천</span>` : ''}
               <button type="button" class="btn-help-pop sm" style="margin-left:auto" data-strat-help="${esc(s.id)}" title="전략 상세 안내 · 발문 보기">?</button>
             </div>
             <div class="strat-card-title" style="margin:6px 0 8px">
@@ -1202,12 +1378,13 @@
             <div class="strat-card-foot">
               ${isUnsuitable
                 ? `<span class="strat-mismatch-lock">🔒 ${esc(s.levelLabel)} 적합 (현재 ${curGrade}학년 선택 불가)</span>`
-                : `<span class="strat-toggle-label">${isSelected ? '✓ 내 수업에 담김' : '+ 내 수업에 담기'}</span>`
+                : `<span class="strat-toggle-label">${isSelected ? '✓ 선택됨 (클릭 시 해제)' : '+ 선택하기'}</span>`
               }
             </div>
           </div>`;
       }).join('');
     }
+    updateStepperSummary();
   }
 
   /* =====================================================================
@@ -1686,7 +1863,16 @@
         ${lengthInfoBar}
 
         <div class="reading-body-box ${gradeTypographyClass}">
-          ${text.paragraphs.map(p => `<p class="reading-para">${esc(p)}</p>`).join('')}
+          ${(Array.isArray(text.passages) && text.passages.length >= 2)
+            ? text.passages.map(p => `
+                <div class="multi-passage-card">
+                  <div class="multi-passage-head">
+                    <span class="multi-passage-badge">${esc(p.label)} · ${esc(p.genreName)}</span>
+                    <strong>${esc(p.title)}</strong>
+                  </div>
+                  ${p.paragraphs.map(para => `<p class="reading-para">${esc(para)}</p>`).join('')}
+                </div>`).join('')
+            : text.paragraphs.map(p => `<p class="reading-para">${esc(p)}</p>`).join('')}
         </div>
 
         <div class="reading-bottom-grid">
@@ -1771,7 +1957,7 @@
       { id: 'btn-export-hwp', unlockedText: '⬇ 한글/워드(.doc)', lockedText: '🔒 한글/워드(.doc)' },
       { id: 'btn-export-md', unlockedText: '⬇ MD', lockedText: '🔒 MD' },
       { id: 'btn-print-all', unlockedText: '🖨️ 전체 인쇄 / PDF', lockedText: '🔒 전체 인쇄 / PDF' },
-      { id: 'btn-modal-save-lesson', unlockedText: '💾 현재 수업 저장하기', lockedText: '🔒 현재 수업 저장하기 (4단계 검수 필요)' },
+      { id: 'btn-modal-save-lesson', unlockedText: '💾 현재 수업 저장하기', lockedText: '🔒 현재 수업 저장하기 (5단계 검수 필요)' },
     ];
     lockTargets.forEach(t => {
       const btn = document.getElementById(t.id);
@@ -1784,8 +1970,8 @@
 
   function requireTeacherVerification(actionLabel) {
     if (STATE.teacherVerified) return true;
-    if (CURRENT_STEP !== 4) {
-      goToStep(4);
+    if (CURRENT_STEP !== 5) {
+      goToStep(5);
     }
     const banner = document.getElementById('teacher-verify-banner') || document.querySelector('.teacher-verify-banner');
     if (banner) {
@@ -1896,7 +2082,7 @@
         normalizeState(false);
         refreshUI();
         document.getElementById('my-lessons-modal').classList.remove('open');
-        goToStep(4);
+        goToStep(5);
         showToast(`📂 「${item.title}」 수업을 불러왔습니다!`);
       };
     });
@@ -2046,11 +2232,11 @@
     const trackMap = { A: '교과×사서 협력수업', B: '초등교사 단독수업', C: '사서교사 단독수업' };
     const subj = KB && KB.subjectByKey ? KB.subjectByKey[STATE.subjectKey] : null;
     const subjName = STATE.track === 'C' ? '도서관과 정보생활' : (subj ? subj.short : '');
-    const stratNames = (STATE.selectedStrategies || [])
+    const stratNames = getCombinedSelectedStrategyIds()
       .map(id => (global.StrategyCatalog.byId[id] || {}).name)
       .filter(Boolean)
       .join(', ');
-    return `${STATE.grade}학년 · ${subjName} · ${trackMap[STATE.track] || '수업'} | 주제: ${STATE.topic || '-'} | 전략: ${stratNames || '-'}`;
+    return `${STATE.grade}학년 · ${subjName} · ${trackMap[STATE.track] || '수업'} | 주제: ${STATE.topic || getSuggestedTopicSample()} | 전략: ${stratNames || '자동 추천'}`;
   }
 
   function openBetaFeedbackModal() {
@@ -2841,6 +3027,17 @@
           </ul>
         `,
       },
+      step3_inquiry_overview: {
+        tag: 'STEP 3 · 개념기반 탐구 6단계 안내',
+        title: '개념기반 탐구 6단계(관계 맺기 ~ 전이하기) 활용법',
+        html: `
+          <p class="help-pop-lead">개념기반 탐구학습의 6단계(<strong>관계 맺기 → 집중하기 → 조사하기 → 조직하기 → 일반화하기 → 전이하기</strong>) 중 오늘 수업에서 강조하고 싶은 단계를 누르면 간단한 설명과 해당 단계의 전략이 나타납니다.</p>
+          <ul class="help-pop-list">
+            <li>원하는 탐구 전략을 1~3개 고른 뒤 <strong>4단계(정보활용·독서 전략)</strong>로 넘어가 도서관·독서 전략과 함께 조합할 수 있습니다.</li>
+            <li>개념기반 탐구 전략을 따로 쓰지 않을 경우 선택하지 않고 바로 4단계로 이동하셔도 됩니다.</li>
+          </ul>
+        `,
+      },
       step3_overview: {
         tag: 'STEP 3 · 수업 전략 선택 가이드',
         title: '한 차시(40분)에 몇 개의 전략이 적당할까요?',
@@ -3049,6 +3246,25 @@
       });
     }
 
+    // 홈 버튼 및 상단 브랜드 클릭 → 1단계 처음 화면으로 이동
+    const goHomeBtn = document.getElementById('btn-go-home');
+    if (goHomeBtn) {
+      goHomeBtn.addEventListener('click', () => {
+        goToStep(1, true);
+        showToast('🏠 처음 화면(1단계 수업 형태 선택)으로 이동했습니다.');
+      });
+    }
+    const brandHomeEl = document.getElementById('brand-home-trigger');
+    if (brandHomeEl) {
+      brandHomeEl.addEventListener('click', () => goToStep(1, true));
+      brandHomeEl.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          goToStep(1, true);
+        }
+      });
+    }
+
     // 스텝 이동 버튼들 (상단 탭 + 하단 이전/다음 버튼)
     document.body.addEventListener('click', e => {
       const stepBtn = e.target.closest('[data-goto-step]');
@@ -3064,7 +3280,7 @@
       });
     }
 
-    // 1) 원클릭 샘플 수업 클릭 → 즉시 Step 4 결과 화면으로 이동!
+    // 1) 원클릭 샘플 수업 클릭 → 즉시 Step 5 결과 화면으로 이동!
     document.getElementById('quick-sample-bar').addEventListener('click', e => {
       const btn = e.target.closest('[data-sample-id]');
       if (!btn) return;
@@ -3073,10 +3289,13 @@
       Object.assign(STATE, {
         unitTitle: '', factualQ: '', conceptualQ: '', debatableQ: '', generalization: '',
         customText: '', customTextTitle: '', teacherVerified: false,
+        aiReadingText: null, aiLessonPlan: null, activeCourseId: '',
+        scheduleModel: 'fixed_40', selectedInquiryStrategies: [], selectedStrategies: [],
+        genres: ['expository'],
       }, JSON.parse(JSON.stringify(sample.state)));
       normalizeState(false);
       refreshUI();
-      goToStep(4);
+      goToStep(5, true);
       showToast(`⚡ 「${sample.title}」 완성본이 생성되었습니다!`);
     });
 
@@ -3158,7 +3377,7 @@
       refreshUI();
     });
 
-    // 6) 지식·이해 / 과정·기능 칩
+    // 6) 지식·이해 / 과정·기능 칩 (교사가 직접 입력한 주제는 덮어쓰지 않음)
     document.getElementById('knowledge-chips').addEventListener('click', e => {
       const btn = e.target.closest('[data-k]');
       if (!btn) return;
@@ -3168,12 +3387,12 @@
       } else {
         STATE.knowledge.push(k);
       }
-      STATE.subjStdCode = '';
-      STATE.topic = `${STATE.knowledge.join('·')} 탐구`;
+      STATE.unitTitle = '';
+      STATE.aiReadingText = null;
+      STATE.aiLessonPlan = null;
       const fK = suggestConceptualFrame(KB, { ...STATE, concept1: '', concept2: '' });
       STATE.concept1 = fK.concept1;
       STATE.concept2 = fK.concept2;
-      STATE.selectedStrategies = recommendStrategySet(KB, STATE);
       renderCurriculumControls();
       renderStrategyBank();
       regenerateAll();
@@ -3188,19 +3407,20 @@
       } else {
         STATE.skills.push(s);
       }
-      STATE.subjStdCode = '';
-      STATE.selectedStrategies = recommendStrategySet(KB, STATE);
       renderCurriculumControls();
       renderStrategyBank();
       regenerateAll();
     });
 
-    // 7-1) 교과 성취기준 선택 (협력수업 A 및 교과교사 단독수업 B)
+    // 7-1) 교과 성취기준 선택 (코드 순서·추천 배지 고정, 교사 주제 입력 보존)
     const subjStdListEl = document.getElementById('subject-std-list');
     if (subjStdListEl) {
       subjStdListEl.addEventListener('change', e => {
         if (e.target.name === 'subjStd') {
           STATE.subjStdCode = e.target.value;
+          STATE.unitTitle = '';
+          STATE.aiReadingText = null;
+          STATE.aiLessonPlan = null;
           const subj = KB.subjectByKey[STATE.subjectKey] || KB.subjects[0];
           const area = subj ? (subj.areas.find(a => a.id === STATE.areaId) || subj.areas[0]) : null;
           const recSubjStds = recommendSubjectStandards(KB, STATE.grade, subj, area, STATE.topic, STATE.knowledge, STATE.skills);
@@ -3208,17 +3428,16 @@
           if (picked) {
             if (picked.linkedKnowledge && picked.linkedKnowledge.length) {
               STATE.knowledge = [...picked.linkedKnowledge];
-              STATE.topic = `${STATE.knowledge.join('·')} 탐구`;
             }
             if (STATE.track === 'A') {
               const recLib = recommendLibraryStandards(KB, STATE.grade, subj, area, STATE.topic, STATE.skills);
-              if (recLib[0]) STATE.libStdCode = recLib[0].code;
+              const bestLib = recLib.find(s => s.isRecommended) || recLib[0];
+              if (bestLib) STATE.libStdCode = bestLib.code;
             }
           }
           const fSubj = suggestConceptualFrame(KB, { ...STATE, concept1: '', concept2: '' });
           STATE.concept1 = fSubj.concept1;
           STATE.concept2 = fSubj.concept2;
-          STATE.selectedStrategies = recommendStrategySet(KB, STATE);
           renderCurriculumControls();
           renderStrategyBank();
           regenerateAll();
@@ -3226,30 +3445,35 @@
       });
     }
 
-    // 7-2) 2022 도서관과 정보생활 성취기준 선택 (협력수업 A 및 사서교사 단독수업 C)
+    // 7-2) 2022 도서관과 정보생활 성취기준 선택 (교사 주제 입력 보존)
     document.getElementById('library-std-list').addEventListener('change', e => {
       if (e.target.name === 'libStd') {
         STATE.libStdCode = e.target.value;
+        STATE.unitTitle = '';
+        STATE.aiReadingText = null;
+        STATE.aiLessonPlan = null;
         if (STATE.track === 'C') {
-          const std = (KB.library.standards || []).find(s => s.code === STATE.libStdCode);
-          if (std) STATE.topic = std.text.replace(/\.$/, '');
           const fLib = suggestConceptualFrame(KB, { ...STATE, concept1: '', concept2: '' });
           STATE.concept1 = fLib.concept1;
           STATE.concept2 = fLib.concept2;
         }
-        STATE.selectedStrategies = recommendStrategySet(KB, STATE);
         renderCurriculumControls();
         renderStrategyBank();
         regenerateAll();
       }
     });
 
-    // 8) 주제·핵심 개념·장르·직접 입력 텍스트
+    // 8) 주제·핵심 개념·다중 글 종류·직접 입력 텍스트
     const bindInput = (id, key) => {
       const el = document.getElementById(id);
       if (!el) return;
       el.addEventListener('input', e => {
         STATE[key] = e.target.value;
+        if (key === 'topic') {
+          STATE.unitTitle = '';
+          STATE.aiReadingText = null;
+          STATE.aiLessonPlan = null;
+        }
         regenerateAll();
       });
     };
@@ -3257,6 +3481,21 @@
     bindInput('input-concept1', 'concept1');
     bindInput('input-concept2', 'concept2');
     bindInput('input-custom-text', 'customText');
+
+    // 추천 주제 채우기 버튼 (교사가 원할 때만 입력칸 채움)
+    const fillTopicBtn = document.getElementById('btn-fill-sample-topic');
+    if (fillTopicBtn) {
+      fillTopicBtn.addEventListener('click', () => {
+        STATE.topic = getSuggestedTopicSample();
+        STATE.unitTitle = '';
+        STATE.aiReadingText = null;
+        STATE.aiLessonPlan = null;
+        const topicInput = document.getElementById('input-topic');
+        if (topicInput) topicInput.value = STATE.topic;
+        regenerateAll();
+        showToast(`💡 추천 주제 「${STATE.topic}」을(를) 입력했습니다. 자유롭게 고쳐 쓰실 수 있습니다.`);
+      });
+    }
 
     let nextConceptSlot = 1;
     document.getElementById('concept-recommend-chips').addEventListener('click', e => {
@@ -3293,13 +3532,98 @@
       });
     }
 
-    document.getElementById('genre-select').addEventListener('change', e => {
-      STATE.genre = e.target.value;
-      STATE.selectedStrategies = recommendStrategySet(KB, STATE);
-      renderCurriculumControls();
-      renderStrategyBank();
-      regenerateAll();
-    });
+    // 글의 종류 복수 선택 칩 (1~3개 선택 가능)
+    const genreChipBarEl = document.getElementById('genre-chip-bar');
+    if (genreChipBarEl) {
+      genreChipBarEl.addEventListener('click', e => {
+        const chip = e.target.closest('[data-genre-id]');
+        if (!chip) return;
+        const gId = chip.getAttribute('data-genre-id');
+        const cur = Array.isArray(STATE.genres) ? [...STATE.genres] : [STATE.genre || 'expository'];
+        if (cur.includes(gId)) {
+          if (cur.length <= 1) {
+            showToast('읽기 글의 종류는 최소 1개 이상 선택해야 합니다.');
+            return;
+          }
+          STATE.genres = cur.filter(x => x !== gId);
+        } else {
+          if (cur.length >= 3) {
+            showToast('읽기 글의 종류는 최대 3개까지 복수 선택할 수 있습니다.');
+            return;
+          }
+          cur.push(gId);
+          STATE.genres = cur;
+        }
+        STATE.genre = STATE.genres[0];
+        STATE.aiReadingText = null;
+        renderCurriculumControls();
+        renderStrategyBank();
+        regenerateAll();
+      });
+    }
+
+    // 8-1) Step 3: 개념기반 탐구 6단계 및 탐구 전략 선택 이벤트
+    const inqPhaseGridEl = document.getElementById('inquiry-phase-grid');
+    if (inqPhaseGridEl) {
+      inqPhaseGridEl.addEventListener('click', e => {
+        const btn = e.target.closest('[data-inq-phase]');
+        if (!btn) return;
+        STATE.activeInquiryPhase = +btn.getAttribute('data-inq-phase') || 1;
+        renderInquiryStep();
+      });
+    }
+
+    const inqStratGridEl = document.getElementById('inquiry-phase-strategies-grid');
+    if (inqStratGridEl) {
+      inqStratGridEl.addEventListener('click', e => {
+        const card = e.target.closest('[data-inq-strat-id]');
+        if (!card) return;
+        const id = card.getAttribute('data-inq-strat-id');
+        const stratObj = global.StrategyCatalog.byId[id];
+        if (stratObj && !global.StrategyCatalog.isGradeSuitable(stratObj, STATE.grade)) {
+          showToast(`⛔ 【${stratObj.name}】 전략은 ${stratObj.levelLabel} 적합 전략이므로 현재 ${STATE.grade}학년에 선택할 수 없습니다.`);
+          return;
+        }
+        const cur = Array.isArray(STATE.selectedInquiryStrategies) ? [...STATE.selectedInquiryStrategies] : [];
+        if (cur.includes(id)) {
+          STATE.selectedInquiryStrategies = cur.filter(x => x !== id);
+        } else {
+          if (cur.length >= 3) {
+            showToast('개념기반 탐구 전략은 최대 3개까지 선택할 수 있습니다.');
+            return;
+          }
+          cur.push(id);
+          STATE.selectedInquiryStrategies = cur;
+        }
+        renderInquiryStep();
+        renderStrategyBank();
+        regenerateAll();
+      });
+    }
+
+    const inqTrayEl = document.getElementById('selected-inquiry-tray');
+    if (inqTrayEl) {
+      inqTrayEl.addEventListener('click', e => {
+        const rm = e.target.closest('[data-remove-inq-id]');
+        if (!rm) return;
+        const id = rm.getAttribute('data-remove-inq-id');
+        STATE.selectedInquiryStrategies = (STATE.selectedInquiryStrategies || []).filter(x => x !== id);
+        renderInquiryStep();
+        renderStrategyBank();
+        regenerateAll();
+      });
+    }
+
+    const clearInqBtn = document.getElementById('btn-clear-inquiry-strats');
+    if (clearInqBtn) {
+      clearInqBtn.addEventListener('click', () => {
+        STATE.selectedInquiryStrategies = [];
+        renderInquiryStep();
+        renderStrategyBank();
+        regenerateAll();
+        showToast('🗑️ 선택한 개념기반 탐구 전략을 비웠습니다.');
+      });
+    }
 
     // 8-2) Step 2: 도서관 탐구활동(8대 유형) 및 디지털 도구(PICRAT) 이벤트 바인딩
     const coopBindEl = document.getElementById('coop-entity-binding-box');
@@ -3407,55 +3731,19 @@
           const step2Rec = buildStep2TailoredRecommendations(KB, STATE);
           const pkg = step2Rec.packages.find(x => x.id === pkgId);
           if (pkg) {
-            STATE.selectedStrategies = [...pkg.ids];
-            renderStrategyBank();
-            regenerateAll();
-            showToast(`🎯 「${pkg.name}」 (${pkg.ids.length}종) 맞춤 전략이 적용되었습니다.`);
-          }
-          return;
-        }
-
-        const keepBtn = e.target.closest('[data-keep-only-id]');
-        if (keepBtn) {
-          const keepId = keepBtn.getAttribute('data-keep-only-id');
-          const s = global.StrategyCatalog.byId[keepId];
-          if (s && !global.StrategyCatalog.isGradeSuitable(s, STATE.grade)) {
-            showToast(`⛔ 【${s.name}】 전략은 ${s.levelLabel} 적합 전략이므로 현재 ${STATE.grade}학년에 선택할 수 없습니다.`);
-            return;
-          }
-          if (keepId) {
-            STATE.selectedStrategies = [keepId];
-            renderStrategyBank();
-            regenerateAll();
-            showToast(`🔥 심화 전략 【${s ? s.name : ''}】 1개만 단독 적용되었습니다.`);
-          }
-          return;
-        }
-
-        const indivBtn = e.target.closest('[data-strat-id]');
-        if (indivBtn) {
-          const id = indivBtn.getAttribute('data-strat-id');
-          const stratObj = global.StrategyCatalog.byId[id];
-          if (stratObj && !global.StrategyCatalog.isGradeSuitable(stratObj, STATE.grade)) {
-            showToast(`⛔ 【${stratObj.name}】 전략은 ${stratObj.levelLabel} 적합 전략이므로 현재 ${STATE.grade}학년에 선택할 수 없습니다.`);
-            return;
-          }
-          if (STATE.selectedStrategies.includes(id)) {
-            if (STATE.selectedStrategies.length > 1) {
-              STATE.selectedStrategies = STATE.selectedStrategies.filter(x => x !== id);
+            if (STATE.activeCourseId === pkg.id) {
+              // 이미 선택된 코스를 다시 클릭하면 선택 해제
+              STATE.activeCourseId = '';
+              STATE.selectedStrategies = [];
+              showToast('코스 선택이 해제되었습니다. 아래 도감에서 원하는 전략을 직접 골라 보세요.');
             } else {
-              showToast('최소 1개 이상의 전략이 필요합니다.');
-              return;
+              STATE.activeCourseId = pkg.id;
+              STATE.selectedStrategies = [...pkg.ids];
+              showToast(`🎯 「${pkg.name}」 구성이 적용되었습니다.`);
             }
-          } else {
-            if (STATE.selectedStrategies.length >= 3) {
-              showToast('한 차시 수업에는 활동지가 과밀해지지 않도록 최대 3개까지만 전략을 담을 수 있습니다.');
-              return;
-            }
-            STATE.selectedStrategies.push(id);
+            renderStrategyBank();
+            regenerateAll();
           }
-          renderStrategyBank();
-          regenerateAll();
         }
       });
     }
@@ -3472,45 +3760,40 @@
         showToast(`⛔ 현재 ${STATE.grade}학년에는 적합하지 않은 전략(${unsuitable.map(s => `${s.name}:${s.shortLevel}`).join(', ')})이 포함되어 있어 선택할 수 없습니다.`);
         return;
       }
-      STATE.selectedStrategies = [...p.ids];
+      if (STATE.activeCourseId === p.id) {
+        STATE.activeCourseId = '';
+        STATE.selectedStrategies = [];
+      } else {
+        STATE.activeCourseId = p.id;
+        STATE.selectedStrategies = [...p.ids];
+        showToast(`✨ 「${p.name}」 (${p.ids.length}종) 구성이 적용되었습니다.`);
+      }
       renderStrategyBank();
       regenerateAll();
-      showToast(`✨ 「${p.name}」 (${p.ids.length}종) 구성이 적용되었습니다.`);
     });
 
-    document.getElementById('btn-auto-strategy').addEventListener('click', () => {
-      STATE.activeRecTab = 'step2_custom';
-      STATE.selectedStrategies = recommendStrategySet(KB, STATE, 'standard');
-      renderStrategyBank();
-      regenerateAll();
-      showToast(`🪄 2단계 선택 학년·교과에 알맞은 핵심 전략 ${STATE.selectedStrategies.length}종이 자동 선택되었습니다.`);
-    });
-
-    const btnSingleDeep = document.getElementById('btn-auto-single-deep');
-    if (btnSingleDeep) {
-      btnSingleDeep.addEventListener('click', () => {
+    const autoStratBtn = document.getElementById('btn-auto-strategy');
+    if (autoStratBtn) {
+      autoStratBtn.addEventListener('click', () => {
         STATE.activeRecTab = 'step2_custom';
-        STATE.selectedStrategies = recommendStrategySet(KB, STATE, 'single_deep');
+        const step2Rec = buildStep2TailoredRecommendations(KB, STATE);
+        const firstPkg = step2Rec.packages[0];
+        STATE.activeCourseId = firstPkg ? firstPkg.id : '';
+        STATE.selectedStrategies = firstPkg ? [...firstPkg.ids] : recommendStrategySet(KB, STATE, 'compact_2');
         renderStrategyBank();
         regenerateAll();
-        const s = global.StrategyCatalog.byId[STATE.selectedStrategies[0]];
-        showToast(`🔥 2단계 맞춤 심화 전략 【${s ? s.name : ''}】 1개 단독 집중 구성으로 설정되었습니다.`);
+        showToast(`🪄 현재 학년·교과에 알맞은 정보활용·독서 전략 ${STATE.selectedStrategies.length}종을 채웠습니다.`);
       });
     }
 
-    const pacingBanner = document.getElementById('strategy-pacing-banner');
-    if (pacingBanner) {
-      pacingBanner.addEventListener('click', e => {
-        const keepBtn = e.target.closest('[data-keep-only-id]');
-        if (!keepBtn) return;
-        const keepId = keepBtn.getAttribute('data-keep-only-id');
-        if (keepId) {
-          STATE.selectedStrategies = [keepId];
-          renderStrategyBank();
-          regenerateAll();
-          const s = global.StrategyCatalog.byId[keepId];
-          showToast(`🔥 【${s ? s.name : ''}】 전략 1개만 단독 적용하도록 조정되었습니다.`);
-        }
+    const clearAllStratBtn = document.getElementById('btn-clear-all-strategies');
+    if (clearAllStratBtn) {
+      clearAllStratBtn.addEventListener('click', () => {
+        STATE.activeCourseId = '';
+        STATE.selectedStrategies = [];
+        renderStrategyBank();
+        regenerateAll();
+        showToast('🗑️ 4단계 선택 전략을 비웠습니다. 아래 도감에서 직접 선택하실 수 있습니다.');
       });
     }
 
@@ -3518,27 +3801,12 @@
       const rm = e.target.closest('[data-remove-id]');
       if (rm) {
         const id = rm.getAttribute('data-remove-id');
-        if (STATE.selectedStrategies.length <= 1) {
-          showToast('최소 1개 이상의 전략이 선택되어야 합니다.');
-          return;
-        }
-        STATE.selectedStrategies = STATE.selectedStrategies.filter(x => x !== id);
+        STATE.activeCourseId = '';
+        STATE.selectedStrategies = (STATE.selectedStrategies || []).filter(x => x !== id);
+        STATE.selectedInquiryStrategies = (STATE.selectedInquiryStrategies || []).filter(x => x !== id);
+        renderInquiryStep();
         renderStrategyBank();
         regenerateAll();
-        return;
-      }
-      const mv = e.target.closest('[data-move-idx]');
-      if (mv) {
-        const idx = +mv.getAttribute('data-move-idx');
-        const dir = +mv.getAttribute('data-dir');
-        const target = idx + dir;
-        if (target >= 0 && target < STATE.selectedStrategies.length) {
-          const arr = [...STATE.selectedStrategies];
-          [arr[idx], arr[target]] = [arr[target], arr[idx]];
-          STATE.selectedStrategies = arr;
-          renderStrategyBank();
-          regenerateAll();
-        }
       }
     });
 
@@ -3580,19 +3848,20 @@
         showToast(`⛔ 【${stratObj.name}】 전략은 ${stratObj.levelLabel} 적합 전략이므로 현재 ${STATE.grade}학년 지도안에 선택할 수 없습니다.`);
         return;
       }
-      if (STATE.selectedStrategies.includes(id)) {
-        if (STATE.selectedStrategies.length > 1) {
-          STATE.selectedStrategies = STATE.selectedStrategies.filter(x => x !== id);
-        } else {
-          showToast('최소 1개 이상의 전략이 필요합니다.');
-        }
+      STATE.activeCourseId = '';
+      const combined = getCombinedSelectedStrategyIds();
+      if (combined.includes(id)) {
+        STATE.selectedStrategies = (STATE.selectedStrategies || []).filter(x => x !== id);
+        STATE.selectedInquiryStrategies = (STATE.selectedInquiryStrategies || []).filter(x => x !== id);
       } else {
-        if (STATE.selectedStrategies.length >= 3) {
-          showToast('한 차시 수업에는 활동지가 과밀해지지 않도록 최대 3개까지만 전략을 담을 수 있습니다.');
+        const maxCap = getMaxCombinedStrategies();
+        if (combined.length >= maxCap) {
+          showToast(`최대 ${maxCap}개까지만 전략을 담을 수 있습니다. 기존 전략을 해제한 뒤 추가해 주세요.`);
           return;
         }
         STATE.selectedStrategies.push(id);
       }
+      renderInquiryStep();
       renderStrategyBank();
       regenerateAll();
     });
@@ -3689,6 +3958,7 @@
     renderTrackSelector();
     renderQuickSampleBar();
     renderCurriculumControls();
+    renderInquiryStep();
     renderStrategyBank();
     regenerateAll();
     updateOutputTabVisibility();

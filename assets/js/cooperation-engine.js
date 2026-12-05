@@ -208,20 +208,30 @@
     },
   };
 
-  /* ---------------- 4. 시간표 운영 4대 모델 ---------------- */
+  /* ---------------- 4. 시간표 운영 5대 모델 (1차시 / 2차시 분리 협력형 포함) ---------------- */
   const SCHEDULE_MODELS = {
     fixed_40: {
       id: 'fixed_40',
       label: '고정형 시간표 (40분 · 1차시)',
       durationText: '40분 (1차시 표준 협력수업)',
       phaseMinutes: [8, 12, 12, 8],
+      isSplitTwoSession: false,
       description: '정규 40분 차시 안에서 도입(8분)-전개1(12분)-전개2(12분)-정리(8분)로 알차게 운영하는 표준 시간표',
+    },
+    split_2session: {
+      id: 'split_2session',
+      label: '2차시 분리 협력형 (교과교사 1차시 40분 + 사서교사 1차시 40분)',
+      durationText: '총 80분 (1차시 교과교사 40분 + 2차시 사서교사 40분)',
+      phaseMinutes: [8, 24, 8, 8, 24, 8],
+      isSplitTwoSession: true,
+      description: '1차시 분량 부담을 줄여 1차시는 교과교사가 개념 탐구(40분)를, 2차시는 사서교사가 도서관 자료 탐색·정리(40분)를 맡아 차시당 활동 1개씩 여유 있게 운영하는 2차시 협력 모형',
     },
     block_80: {
       id: 'block_80',
       label: '블록형 시간표 (80분 · 2차시 연속 묶음)',
       durationText: '80분 (1~2차시 연속 블록타임)',
       phaseMinutes: [15, 25, 25, 15],
+      isSplitTwoSession: false,
       description: '서가 직접 탐색과 심층 읽기, 모둠 산출물 제작·발표까지 충분한 시간을 확보하는 80분 연속 블록 수업',
     },
     flexible: {
@@ -229,6 +239,7 @@
       label: '탄력형 시간표 (교실 사전활동 + 도서관 본시 연동)',
       durationText: '40분 본시 + 사전·사후 탄력 연동',
       phaseMinutes: [7, 13, 13, 7],
+      isSplitTwoSession: false,
       description: '교실에서 사전 질문 만들기를 마친 뒤 도서관으로 이동하여 자료 탐색과 개념 구조화에 집중하는 탄력 운영',
     },
     autonomous_creative: {
@@ -236,6 +247,7 @@
       label: '학교자율시간 · 창의적 체험활동 연계',
       durationText: '학교자율시간·창체 연계 프로젝트 (40~80분)',
       phaseMinutes: [10, 15, 15, 10],
+      isSplitTwoSession: false,
       description: '2022 개정 교육과정 학교자율시간 또는 창의적 체험활동과 교과·도서관 수업을 통합한 주제 탐구 운영',
     },
   };
@@ -374,6 +386,7 @@
     const skillText = [...(state.skills || []), ...(area.skills || [])].join(' ');
     const topicText = `${state.topic || ''} ${(state.knowledge || []).join(' ')}`;
 
+    const activeGenres = (Array.isArray(state.genres) && state.genres.length) ? state.genres : [state.genre || 'expository'];
     const scoredActivities = Object.values(INFO_ACTIVITIES_8)
       .map(act => {
         let score = 10;
@@ -381,10 +394,11 @@
         act.linkedSkills.forEach(kw => {
           if (skillText.includes(kw) || topicText.includes(kw)) score += 12;
         });
-        if (state.genre === 'argument' && act.id === 'info_debate') score += 22;
-        if (state.genre === 'compare' && act.id === 'info_analysis') score += 20;
-        if (state.genre === 'cause' && (act.id === 'info_analysis' || act.id === 'info_experiment')) score += 18;
-        if (state.genre === 'fiction' && (act.id === 'info_presentation' || act.id === 'info_synthesis')) score += 16;
+        if (activeGenres.includes('argument') && act.id === 'info_debate') score += 22;
+        if (activeGenres.includes('compare') && act.id === 'info_analysis') score += 20;
+        if (activeGenres.includes('cause') && (act.id === 'info_analysis' || act.id === 'info_experiment')) score += 18;
+        if (activeGenres.includes('fiction') && (act.id === 'info_presentation' || act.id === 'info_synthesis')) score += 16;
+        if (activeGenres.length >= 2 && act.id === 'info_analysis') score += 14;
         return { act, score };
       })
       .sort((a, b) => b.score - a.score);
@@ -535,15 +549,15 @@
   }
 
   /* =====================================================================
-   *  핵심 로직 4: 위저드 4단계 상태 검증 파이프라인
+   *  핵심 로직 4: 위저드 5단계 상태 검증 파이프라인
    *  validateTranslationStep(targetStep, state, kb)
    * ===================================================================== */
   function validateTranslationStep(targetStep, state, kb) {
-    const step = Math.min(4, Math.max(1, +targetStep || 1));
+    const step = Math.min(5, Math.max(1, +targetStep || 1));
     const autoResolvedNotes = [];
     const bound = bindEntitiesForCurriculum(kb, state);
 
-    // Step 1 → 2: 도서관 협력 탐구 과제 및 성취기준 기본 바인딩 점검
+    // Step 2+: 도서관 협력 탐구 과제 및 성취기준 기본 바인딩 점검
     if (step >= 2 && state.track === 'A') {
       if (!state.infoActivities || !state.infoActivities.length) {
         state.infoActivities = bound.recommendedInfoActivities.map(a => a.id);
@@ -553,8 +567,8 @@
       }
     }
 
-    // Step 2 → 3: 협력수업 형태 및 시간표 기본값 보장
-    if (step >= 3 && state.track === 'A') {
+    // Step 4+: 협력수업 형태 및 시간표 기본값 보장
+    if (step >= 4 && state.track === 'A') {
       if (!state.coTeachingApproach) {
         state.coTeachingApproach = bound.recommendedApproach.id;
       }
@@ -569,9 +583,9 @@
     const roleParityGuard = validateRoleParity(state);
     const antiStigmaGuard = detectStigmaRisk(state);
 
-    // Step 4로 이동할 때 역할 편중이나 낙인 위험이 감지되면 인터셉터 모달 요청
+    // Step 5(최종 결과)로 이동할 때 역할 편중이나 낙인 위험이 감지되면 인터셉터 모달 요청
     const requiresTeacherConfirmation =
-      step === 4 && state.track === 'A' && (!roleParityGuard.isValid || antiStigmaGuard.hasRisk);
+      step === 5 && state.track === 'A' && (!roleParityGuard.isValid || antiStigmaGuard.hasRisk);
 
     return {
       step,
@@ -661,9 +675,142 @@
       scaffoldingNote: stigma.alternativeGuidance,
     };
 
-    // Track A(협력수업)일 때 선택된 시간표 모델(40분 vs 80분 등), 협력수업 형태, 정보활동, 도구, 맞춤형 배려를 타임라인에 반영
+    // Track A(협력수업)일 때 선택된 시간표 모델(1차시 40분 / 2차시 분리 협력형 / 80분 블록 등)을 타임라인에 반영
     let updatedTimeline = Array.isArray(basePlan.timeline) ? [...basePlan.timeline] : [];
-    if (basePlan.track === 'A' && updatedTimeline.length === 4 && !basePlan.isAiGenerated) {
+    if (basePlan.track === 'A' && scheduleModel.isSplitTwoSession && !basePlan.isAiGenerated) {
+      // 2차시 분리 협력형: 1차시 교과교사 주도(40분, 활동 1개 집중) + 2차시 사서교사 주도(40분, 활동 1개 집중)
+      const strats = basePlan.strategies || [];
+      const s1 = strats[0] || (updatedTimeline[1] && updatedTimeline[1].strategy) || { name: '핵심 탐구', prompts: [], act: '핵심 개념을 정리한다.' };
+      const s2 = strats[1] || s1;
+      const primaryAct = infoActivities[0] || INFO_ACTIVITIES_8.info_search;
+      const secondaryAct = infoActivities[1] || primaryAct;
+      const toolName = picratIntegration.toolExamples[0] || '공유 활동 보드';
+      const cf = basePlan.conceptualFrame || { macroConcepts: ['개념1', '개념2'], conceptualQ: '', generalization: '' };
+      const c1 = (cf.macroConcepts && cf.macroConcepts[0]) || '핵심 개념';
+      const c2 = (cf.macroConcepts && cf.macroConcepts[1]) || '관계';
+      const topic = basePlan.topic || '수업 주제';
+      const rTitle = (readingText && readingText.title) || '수업용 읽기 자료';
+
+      updatedTimeline = [
+        {
+          phase: '1차시 · 도입',
+          subPhase: '교과교사 주도 · 관계 맺기 및 탐구 질문 확인',
+          time: '8분',
+          strategy: s1,
+          subjectTeacher: [
+            `• [1차시 · 교실] '${topic}' 관련 생활 사례나 사진을 제시하며 학생들의 경험을 떠올리게 한다.`,
+            `• 오늘의 핵심 개념(${c1}, ${c2})과 탐구 질문("${cf.conceptualQ || ''}")을 칠판에 안내한다.`,
+          ],
+          librarianTeacher: [
+            `• [사전 자료 연계] 교과교사와 사전 협의한 단원 추천 도서 꾸러미(${kdcCodes}) 및 읽기 자료를 미리 준비해 둔다.`,
+          ],
+          studentActivity: [
+            `• 사진과 생활 경험을 떠올리며 오늘 배울 핵심 개념과 탐구 질문을 확인한다.`,
+          ],
+          materials: [`도입 사진·그림 자료`, `핵심 개념 카드`],
+          assessment: `경험 연결 및 탐구 질문 이해 관찰`,
+        },
+        {
+          phase: '1차시 · 전개',
+          subPhase: `교과교사 주도 · 읽기 자료 탐구 (${s1.name})`,
+          time: '24분',
+          strategy: s1,
+          subjectTeacher: [
+            `• [교과 핵심 활동 1개 집중] 수업용 읽기 자료(「${rTitle}」)를 함께 읽고 어려운 낱말을 짚어 준다.`,
+            `• 【${s1.name}】 활동으로 글 속 핵심 사실과 '${c1}'·'${c2}'의 관계를 차근차근 정리하도록 이끈다.`,
+            `• 발문: "${(s1.prompts && s1.prompts[0]) || `'${topic}'에서 가장 중요한 사실은 무엇인가요?`}"`,
+          ],
+          librarianTeacher: [
+            `• [2차시 연계 준비] 학생들이 1차시에서 찾은 궁금증을 바탕으로 2차시 도서관 탐색 활동지를 맞춘다.`,
+          ],
+          studentActivity: [
+            `• 읽기 자료(「${rTitle}」)를 천천히 읽으며 핵심 내용에 표시한다.`,
+            `• ${s1.act || '활동지 ①에 핵심 내용을 정리한다.'}`,
+          ],
+          materials: [`수업용 읽기 자료`, `활동지 ① (${s1.name})`],
+          assessment: `읽기 자료 핵심 사실 파악 및 개념 정리 관찰`,
+        },
+        {
+          phase: '1차시 · 정리',
+          subPhase: '교과교사 주도 · 1차시 정리 및 도서관 질문 정하기',
+          time: '8분',
+          strategy: s1,
+          subjectTeacher: [
+            `• 1차시에서 알게 된 교과 핵심 내용을 학생들의 말로 정리한다.`,
+            `• 다음 시간(2차시) 도서관에서 책으로 더 알아보고 싶은 질문 1~2가지를 모둠별로 적게 한다.`,
+          ],
+          librarianTeacher: [
+            `• 학생들이 만든 도서관 탐색 질문을 전달받아 2차시 서가 탐색 활동에 반영한다.`,
+          ],
+          studentActivity: [
+            `• 1차시 배움을 한 문장으로 정리하고, 2차시 도서관에서 찾을 질문을 적는다.`,
+          ],
+          materials: [`도서관 탐색 질문 카드`],
+          assessment: `탐구 질문 작성 확인`,
+        },
+        {
+          phase: '2차시 · 도입',
+          subPhase: `사서교사 주도 · 도서관 탐구 안내 (${primaryAct.label})`,
+          time: '8분',
+          strategy: s2,
+          subjectTeacher: [
+            `• [2차시 · 도서관] 1차시에서 정한 모둠별 탐구 질문을 다시 떠올리며 2차시 목표를 연결해 준다.`,
+          ],
+          librarianTeacher: [
+            `• [2차시 · 도서관 주도] ${basePlan.libraryStandard ? basePlan.libraryStandard.code : ''} 성취기준과 연계하여 오늘 진행할 【${primaryAct.label}】 및 【${s2.name}】 활동을 안내한다.`,
+            isLowGrade
+              ? `• 도서관 그림책·주제 책 코너 위치와 책 고르는 약속을 쉽고 친근하게 설명한다.`
+              : `• ${kdcCodes} 서가 위치와 책의 차례·찾아보기로 필요한 내용을 찾는 방법을 시범 보인다.`,
+          ],
+          studentActivity: [
+            `• 1차시 질문을 확인하고, 도서관에서 어떤 서가와 책을 살펴볼지 계획을 세운다.`,
+          ],
+          materials: [isLowGrade ? `도서관 코너 안내 그림` : `KDC 주제 분류표 안내판`, `1차시 질문 카드`],
+          assessment: `자료 탐색 계획 수립 관찰`,
+        },
+        {
+          phase: '2차시 · 전개',
+          subPhase: `사서교사 주도 · 도서관 자료 탐색 및 정리 (${s2.name})`,
+          time: '24분',
+          strategy: s2,
+          subjectTeacher: [
+            `• [모둠 순회 협력] 모둠을 순회하며 책에서 찾은 내용이 1차시 교과 핵심 개념(${c1}·${c2})과 잘 연결되는지 돕는다.`,
+          ],
+          librarianTeacher: [
+            `• [도서관 핵심 활동 1개 집중] 【${s2.name}】 활동과 ${toolName}을(를) 활용해 도서관 책에서 찾은 내용을 정리하고 ${isLowGrade ? '책 제목과 지은이를' : '사실·의견 구분 및 출처를'} 바르게 기록하도록 지도한다.`,
+            `• 발문: "${(s2.prompts && s2.prompts[0]) || '책에서 찾은 근거와 출처를 활동지에 바르게 정리했나요?'}"`,
+            ...(formData.supportSlowLearners && formData.supportDeliveryMode !== 'pull_out'
+              ? [`• [맞춤 배려] 모든 모둠에 그림책·시각 자료를 함께 비치하여 읽기 부담을 덜어 준다.`]
+              : []),
+          ],
+          studentActivity: [
+            isLowGrade
+              ? `• 서가에서 주제 그림책·어린이 책을 찾아 읽고 기억에 남는 내용을 정리한다.`
+              : `• 주제 서가에서 찾은 책의 핵심 정보를 비교·정리하고 참고한 책의 출처를 적는다.`,
+            `• ${s2.act || '활동지에 탐구 내용을 정리한다.'}`,
+          ],
+          materials: [isLowGrade ? `주제 그림책 꾸러미` : `${kdcCodes} 주제 도서 꾸러미`, `활동지 ② (${s2.name})`, toolName],
+          assessment: isLowGrade ? `주제 책 찾기 및 내용 정리 관찰` : `자료 탐색·정리 완성도 및 출처 표기 확인`,
+        },
+        {
+          phase: '2차시 · 정리',
+          subPhase: `공동 마무리 · 핵심 원리 완성 및 독서 확장 (${secondaryAct.label})`,
+          time: '8분',
+          strategy: s2,
+          subjectTeacher: [
+            `• [핵심 원리 정리] 1~2차시 발견을 모아 오늘의 핵심 이해 문장("${cf.generalization || ''}")을 학생들의 말로 완성한다.`,
+          ],
+          librarianTeacher: [
+            `• [독서 확장] 모둠 발표를 격려하고, 오늘 주제와 이어지는 후속 추천 서가(${kdcCodes})를 안내한다.`,
+          ],
+          studentActivity: [
+            `• 1~2차시에서 완성한 활동지와 핵심 문장을 친구들과 나누고 더 읽고 싶은 책을 기록한다.`,
+          ],
+          materials: [`완성 활동지`, `후속 추천 도서 안내판`],
+          assessment: `핵심 원리 이해 및 출처·자기점검 평가`,
+        },
+      ];
+    } else if (basePlan.track === 'A' && updatedTimeline.length === 4 && !basePlan.isAiGenerated) {
       const [m1, m2, m3, m4] = scheduleModel.phaseMinutes;
       const primaryAct = infoActivities[0] || INFO_ACTIVITIES_8.info_search;
       const secondaryAct = infoActivities[1] || primaryAct;

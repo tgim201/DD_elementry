@@ -1239,6 +1239,7 @@
     const areaId = state.areaId || '';
     const subj = (kb && state.subjectKey && kb.subjectByKey) ? kb.subjectByKey[state.subjectKey] : null;
     const area = subj && subj.areas ? (subj.areas.find(a => a.id === areaId) || subj.areas[0]) : null;
+    const customTopic = String(state.topic || '').trim();
 
     let subjStdText = '';
     if (kb && subj && area && global.Recommender && typeof global.Recommender.recommendSubjectStandards === 'function') {
@@ -1254,7 +1255,7 @@
     }
 
     const directQuery = [
-      state.topic || '',
+      customTopic,
       ...(state.knowledge || []),
       state.concept1 || '',
       state.concept2 || '',
@@ -1264,35 +1265,51 @@
 
     let bestUnit = null;
     let bestScore = -1;
+    let bestTopicHits = 0;
 
     TOPIC_CORPUS_UNITS.forEach(unit => {
       let score = 0;
+      let topicHits = 0;
       if (state.track === 'C') {
-        if (unit.id === 'lib_kdc_shelf_search' && /KDC|십진분류|청구기호|서가|OPAC|분류/.test(fullQuery)) {
+        if (unit.id === 'lib_kdc_shelf_search' && /KDC|십진분류|청구기호|서가|분류|책등/.test(fullQuery)) {
           score += 60;
-        } else if (unit.id === 'lib_media_craap_kdc' && /신뢰|CRAAP|가짜|출처|저작권|사실|의견|판별/.test(fullQuery)) {
+          if (customTopic && /KDC|십진분류|청구기호|서가|분류|책등/.test(customTopic)) topicHits += 2;
+        } else if (unit.id === 'lib_media_craap_kdc' && /신뢰|가짜|출처|저작권|사실|의견|판별|뉴스|미디어/.test(fullQuery)) {
           score += 60;
+          if (customTopic && /신뢰|가짜|출처|저작권|사실|의견|판별|뉴스|미디어/.test(customTopic)) topicHits += 2;
         } else if (unit.id === 'lib_kdc_shelf_search' || unit.id === 'lib_media_craap_kdc') {
-          score += 35;
+          score += 24;
         }
       }
       if (unit.areaIds && unit.areaIds.includes(areaId)) {
         score += 28;
       }
       (unit.matchKeywords || []).forEach(kw => {
-        if (directQuery.includes(kw)) {
-          score += 30;
+        if (customTopic && (customTopic.includes(kw) || (kw.length >= 2 && kw.includes(customTopic)))) {
+          score += 42;
+          topicHits += 1;
+        } else if (directQuery.includes(kw)) {
+          score += 22;
         } else if (fullQuery.includes(kw)) {
-          score += 14;
+          score += 10;
         }
       });
       if (score > bestScore) {
         bestScore = score;
         bestUnit = unit;
+        bestTopicHits = topicHits;
       }
     });
 
-    return bestUnit || TOPIC_CORPUS_UNITS[0];
+    // 교사가 직접 다른 주제를 입력했는데 어떤 내장 코퍼스 키워드와도 일치하지 않으면
+    // 엉뚱한 고정 지문(예: 태양계·문화유산)을 재사용하지 않고 동적 주제 맞춤 지문 생성기로 넘김!
+    if (customTopic && bestTopicHits === 0) {
+      return null;
+    }
+    if (!bestUnit || bestScore < 28) {
+      return null;
+    }
+    return bestUnit;
   }
 
   /**
@@ -1309,25 +1326,23 @@
   /**
    * 선택된 도메인 코퍼스 유닛을 학년(1~6학년) 적정 분량과 장르에 맞추어 반환
    */
-  function buildDomainReadingPassage(kb, state) {
+  function buildDomainReadingPassage(kb, state, genreOverride) {
     const grade = +state.grade || 4;
-    const genre = state.genre || 'expository';
+    const genre = genreOverride || state.genre || 'expository';
     const unit = findBestCorpusUnit(kb, state);
+    if (!unit) return null;
     const title = (unit.titles && unit.titles[genre]) || (unit.titles && unit.titles.expository) || state.topic;
 
     let paragraphs = [];
     if (grade === 1) {
-      // 1학년: 짧은 3단락 (공백 포함 약 190~240자)
       paragraphs = [unit.lowGrade.p1, unit.lowGrade.p2, unit.lowGrade.p3];
     } else if (grade === 2) {
-      // 2학년: 짧은 3단락 + 보충 문장 (공백 포함 약 270~350자)
       paragraphs = [
         unit.lowGrade.p1,
         unit.lowGrade.p2 + (unit.lowGrade.p2_ext || ''),
         unit.lowGrade.p3,
       ];
     } else if (grade === 3) {
-      // 3학년: 4단락 (공백 포함 약 460~570자 — 각 단락을 핵심 2문장으로 정돈)
       paragraphs = [
         compactParagraphForGrade3(unit.midGrade.p1),
         compactParagraphForGrade3(unit.midGrade.p2),
@@ -1335,10 +1350,8 @@
         unit.midGrade.p4,
       ];
     } else if (grade === 4) {
-      // 4학년: 4단락 (공백 포함 약 620~750자)
       paragraphs = [unit.midGrade.p1, unit.midGrade.p2, unit.midGrade.p3, unit.midGrade.p4];
     } else if (grade === 5) {
-      // 5학년: 5단락 심화 (공백 포함 약 880~1,040자)
       paragraphs = [
         unit.highGrade.p1,
         unit.highGrade.p2,
@@ -1347,7 +1360,6 @@
         unit.highGrade.p6.replace(/^❻/, '❺'),
       ];
     } else {
-      // 6학년: 6단락 심층 장문 (공백 포함 약 1,100~1,320자)
       paragraphs = [
         unit.highGrade.p1,
         unit.highGrade.p2,
@@ -1358,9 +1370,25 @@
       ];
     }
 
-    // 장르가 어린이 신문 기사(news)인 경우 첫 문단에 기사 헤드라인 바이라인 적용
-    if (genre === 'news' && paragraphs.length && !paragraphs[0].includes('【')) {
-      paragraphs[0] = paragraphs[0].replace(/^❶\s*/, '❶ 【학교도서관=어린이 탐구 기자단】 ');
+    // 선택한 글의 종류(장르)가 본문 문체와 구성에도 뚜렷하게 반영되도록 장르별 도입·마무리 프레임 적용
+    if (paragraphs.length) {
+      if (genre === 'news' && !paragraphs[0].includes('【')) {
+        paragraphs[0] = paragraphs[0].replace(/^❶\s*/, '❶ 【현장 취재=어린이 기자단】 ');
+        const lastIdx = paragraphs.length - 1;
+        if (!paragraphs[lastIdx].includes('인터뷰')) {
+          paragraphs[lastIdx] = paragraphs[lastIdx] + ' 관련 전문가는 인터뷰에서 "정확한 사실과 근거를 바탕으로 스스로 탐구하는 태도가 무엇보다 중요합니다"라고 전했다.';
+        }
+      } else if (genre === 'fiction') {
+        paragraphs[0] = paragraphs[0].replace(/^❶\s*/, `❶ [이야기 속으로] 쉬는 시간 교실과 도서관에서 지우와 민수가 호기심 가득한 눈으로 이야기를 나누었습니다. `);
+        const lastIdx = paragraphs.length - 1;
+        paragraphs[lastIdx] = paragraphs[lastIdx] + ' 두 친구는 눈을 반짝이며 오늘 알게 된 사실을 노트에 소중히 기록했습니다.';
+      } else if (genre === 'argument') {
+        paragraphs[0] = paragraphs[0].replace(/^❶\s*/, '❶ [주장] 우리는 이 주제를 단순한 지식으로 넘기지 말고, 정확한 근거를 바탕으로 바르게 이해하고 실천해야 합니다. ');
+      } else if (genre === 'compare') {
+        paragraphs[0] = paragraphs[0].replace(/^❶\s*/, '❶ [비교와 대조] 두 대상이나 사례의 같은 점과 다른 점을 나란히 견주어 보면 숨어 있는 원리가 더욱 또렷해집니다. ');
+      } else if (genre === 'cause') {
+        paragraphs[0] = paragraphs[0].replace(/^❶\s*/, '❶ [원인과 결과] 어떤 현상이 나타날 때는 반드시 바탕이 되는 원인과 그에 따라 이어지는 결과가 있습니다. ');
+      }
     }
 
     const maxVocab = grade <= 2 ? 3 : 4;

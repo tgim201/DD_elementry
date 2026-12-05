@@ -386,11 +386,7 @@
     const subjChar = SUBJECT_CODE_PREFIX[subject.key] || subject.short.slice(0, 1);
     const templates = AREA_STANDARDS_MAP[curArea.id] || [];
 
-    const contextStr = [
-      topic || '',
-      ...(knowledge || []),
-      ...(skills || []),
-    ].join(' ');
+    const topicTrim = String(topic || '').trim();
 
     const built = templates.map((tpl, idx) => {
       const codePrefix = tpl.prefix ? tpl.prefix : `${gradePrefix}${subjChar}`;
@@ -398,16 +394,13 @@
       const linkedK = (tpl.kIdx || [idx]).map(i => curArea.knowledge[i]).filter(Boolean);
       const linkedS = [curArea.skills[idx % (curArea.skills.length || 1)]].filter(Boolean);
 
-      let score = 20 - idx; // 기본 순서 가중치
-      linkedK.forEach(k => {
-        if ((knowledge || []).includes(k)) score += 18;
-        if (contextStr.includes(k)) score += 10;
-      });
-      linkedS.forEach(s => {
-        if ((skills || []).includes(s)) score += 12;
-      });
-      if (topic && (tpl.text.includes(topic) || tpl.desc.includes(topic))) {
-        score += 15;
+      // 클릭할 때마다 추천 배지가 따라 움직이지 않도록, 사용자가 직접 입력한 주제 키워드 기준으로만 추천 점수를 계산
+      let score = 20 - idx;
+      if (topicTrim) {
+        if (tpl.text.includes(topicTrim) || tpl.desc.includes(topicTrim)) score += 30;
+        linkedK.forEach(k => {
+          if (topicTrim.includes(k) || k.includes(topicTrim)) score += 20;
+        });
       }
 
       return {
@@ -423,6 +416,7 @@
         linkedKnowledge: linkedK,
         linkedSkills: linkedS,
         score,
+        isRecommended: false,
       };
     });
 
@@ -444,10 +438,22 @@
         linkedKnowledge: [k0, k1].filter(Boolean),
         linkedSkills: [s0],
         score: 20,
+        isRecommended: true,
       });
     }
 
-    return built.sort((a, b) => b.score - a.score);
+    // 성취기준 코드 순서(01, 02, 03, 04)는 고정 유지하고, 가장 적합한 1개만 추천(★ 추천)으로 표시
+    let bestIdx = 0;
+    let bestScore = -1;
+    built.forEach((item, i) => {
+      if (item.score > bestScore) {
+        bestScore = item.score;
+        bestIdx = i;
+      }
+    });
+    if (built[bestIdx]) built[bestIdx].isRecommended = true;
+
+    return built;
   }
 
   /* ---------------- 도서관과 정보생활 성취기준 추천 ---------------- */
@@ -486,10 +492,23 @@
       ['질문', '검색', '분류', '사실', '의견', '출처', '저작권', '비교', '그래픽', '산출물', '성찰', '그림책', '이야기책'].forEach(w => {
         if (contextStr.includes(w) && (std.text.includes(w) || std.desc.includes(w))) score += 5;
       });
-      return { ...std, score };
-    }).sort((a, b) => b.score - a.score);
+      return { ...std, score, isRecommended: false };
+    });
 
-    return scored.length ? scored : (kb.library.standards || []);
+    if (scored.length) {
+      let bestIdx = 0;
+      let bestScore = -1;
+      scored.forEach((item, i) => {
+        if (item.score > bestScore) {
+          bestScore = item.score;
+          bestIdx = i;
+        }
+      });
+      scored[bestIdx].isRecommended = true;
+      return scored;
+    }
+
+    return (kb.library.standards || []).map((s, i) => ({ ...s, isRecommended: i === 0 }));
   }
 
   /* ---------------- 핵심 개념·탐구 질문·일반화 문장 자동 추천 (초등 눈높이 · 단원 영역별 정밀 매핑) ---------------- */
@@ -875,19 +894,29 @@
         score += 14;
       }
 
-      // 7) 텍스트 장르 및 주제 키워드 매칭
-      if (state.genre === 'fiction' && ['storymap', 'storystar', 'plotorg', 'charmap', 'emotion', 'retell', 'charact', 'charquote'].includes(strat.id)) {
+      // 7) 텍스트 장르(복수 선택 포함) 및 주제 키워드 매칭
+      const activeGenres = (Array.isArray(state.genres) && state.genres.length)
+        ? state.genres
+        : [state.genre || 'expository'];
+      if (activeGenres.includes('fiction') && ['storymap', 'storystar', 'plotorg', 'charmap', 'emotion', 'retell', 'charact', 'charquote'].includes(strat.id)) {
         score += 20;
         reasons.push('문학·이야기 텍스트 맞춤');
-      } else if (state.genre === 'argument' && ['factopinion', 'trustcheck', 'pmi', 'scale', 'fourcorners', 'csq'].includes(strat.id)) {
+      }
+      if (activeGenres.includes('argument') && ['factopinion', 'trustcheck', 'pmi', 'scale', 'fourcorners', 'csq'].includes(strat.id)) {
         score += 20;
         reasons.push('주장·토론 텍스트 맞춤');
-      } else if (state.genre === 'compare' && ['venn', 'comparetable', 'common_pattern', 'frayer'].includes(strat.id)) {
+      }
+      if (activeGenres.includes('compare') && ['venn', 'comparetable', 'common_pattern', 'frayer'].includes(strat.id)) {
         score += 18;
         reasons.push('비교·대조 텍스트 맞춤');
-      } else if (state.genre === 'cause' && ['chain', 'web', 'fourbox'].includes(strat.id)) {
+      }
+      if (activeGenres.includes('cause') && ['chain', 'web', 'fourbox'].includes(strat.id)) {
         score += 18;
         reasons.push('원인·결과 탐구 맞춤');
+      }
+      if (activeGenres.includes('news') && ['factopinion', 'trustcheck', '5w1h', 'headline', 'sourcetrace'].includes(strat.id)) {
+        score += 16;
+        reasons.push('뉴스기사·인터뷰 맞춤');
       }
 
       if (/비교|공통점|차이/.test(stdTextContext) && ['venn', 'comparetable', 'common_pattern'].includes(strat.id)) score += 12;
@@ -993,9 +1022,12 @@
     return uniq([inv.id, org.id, wrap.id]);
   }
 
+  // Step 4(정보활용·독서 전략)에서 우선 추천할 카테고리 필터
+  const INFO_READING_CATS = new Set(['정보활용', '독서전략', '수업전략', '그래픽조직자']);
+
   /**
-   * 3단계의 [2단계 학년·교과·단원 맞춤형 추천전략 탭]에 표시할
-   * 맞춤형 전략 코스(4종) 및 상위 개별 추천 전략 목록 생성 (모두 현재 학년 적합 전략만)
+   * 4단계 [정보활용·독서 전략 선택]에 표시할
+   * 맞춤형 전략 코스(4종) 및 상위 개별 추천 전략 TOP 6 생성 (현재 학년 적합 전략만)
    */
   function buildStep2TailoredRecommendations(kb, state) {
     const g = +state.grade || 4;
@@ -1013,45 +1045,64 @@
     const areaLabel = state.track === 'C' ? (libStd ? libStd.areaName : '정보활용') : (area ? area.name : '');
     const skillsLabel = (state.skills && state.skills.length) ? state.skills.join(' · ') : (area && area.skills ? area.skills.slice(0, 2).join(' · ') : '탐색·구조화');
 
-    const standardIds = recommendStrategySet(kb, state, 'standard');
-    const compact2Ids = recommendStrategySet(kb, state, 'compact_2');
-    const singleDeepIds = recommendStrategySet(kb, state, 'single_deep');
-    const readingLibIds = recommendStrategySet(kb, state, 'reading_lib');
+    const scoredAll = scoreStrategies(kb, state).filter(s => s.isGradeSuitable);
+    const infoReadPool = scoredAll.filter(s => INFO_READING_CATS.has(s.cat));
+    const safePool = infoReadPool.length >= 4 ? infoReadPool : scoredAll;
+
+    const pickFrom = (fn, fbId) => {
+      const hit = safePool.find(fn);
+      if (hit) return hit;
+      const fb = global.StrategyCatalog.byId[fbId];
+      if (fb && bandMatches(fb.bands, g)) return fb;
+      return safePool[0];
+    };
+
+    const s1 = pickFrom(s => s.cat === '정보활용' || s.cat === '독서전략', g <= 2 ? 'preview' : 'kdc');
+    const s2 = pickFrom(s => s.id !== s1.id && (s.cat === '독서전략' || s.cat === '그래픽조직자' || s.cat === '수업전략'), g <= 2 ? 'ychart' : 'web');
+    const sDeep = pickFrom(s => s.depth === 'deep', g <= 2 ? 'minibook' : (g >= 5 ? 'trustcheck' : 'sq3r'));
+    const sLib1 = pickFrom(s => s.cat === '정보활용', g <= 2 ? 'readinglog' : 'kdc');
+    const sLib2 = pickFrom(s => s.id !== sLib1.id && (s.cat === '독서전략' || s.cat === '정보활용'), g <= 2 ? 'retell' : 'factopinion');
+
+    const standardIds = uniq([s1.id, s2.id]);
+    const compact2Ids = uniq([
+      pickFrom(s => s.cat === '독서전략', 'underline').id,
+      pickFrom(s => s.cat === '그래픽조직자' && s.id !== 'underline', 'venn').id,
+    ]);
+    const singleDeepIds = [sDeep.id];
+    const readingLibIds = uniq([sLib1.id, sLib2.id]);
 
     const packages = [
       {
         id: 'step2_auto_standard',
-        isStep2Primary: true,
-        badge: `★ 2단계 자동선택 (${standardIds.length}종)`,
-        name: `[${g}학년 ${subjectShort}] 단원 최적 자동추천 코스`,
-        desc: `2단계에서 선택한 『${areaLabel}』 영역과 과정·기능(${skillsLabel})에 알맞고 ${g}학년에 적합한 전략으로 자동 구성된 ${standardIds.length}단계 표준 수업 흐름입니다.`,
+        badge: '',
+        name: `${g}학년 ${subjectShort} · 표준 추천 구성`,
+        desc: `『${areaLabel}』 영역과 ${g}학년 수준에 맞춘 기본 정보활용·독서 전략 조합입니다.`,
         ids: standardIds,
       },
       {
         id: 'step2_compact_2',
-        badge: '✨ 2종 핵심 집중',
-        name: `[${g}학년 ${subjectShort}] 핵심 탐구 2종 압축 코스`,
-        desc: `수업 호흡을 여유 있게 가져가도록 ${g}학년 적합 핵심 탐색·읽기 전략 1개와 구조화 전략 1개(총 2장)로 압축한 구성입니다.`,
+        badge: '',
+        name: `${g}학년 ${subjectShort} · 읽기·정리 집중 구성`,
+        desc: `읽기 전략 1종과 그래픽 조직자 1종으로 수업 호흡을 여유 있게 구성합니다.`,
         ids: compact2Ids,
       },
       {
         id: 'step2_single_deep',
         isSingleDeep: true,
-        badge: '🔥 심화 1종 단독',
-        name: `[${g}학년 ${subjectShort}] 고난도 심화 1종 단독 코스`,
-        desc: `${g}학년에 적합한 심화 전략 1개만 적용하여 40분 내내 모둠 토의·깊이 있는 탐구·산출물 작성에 온전히 몰입하는 코스입니다.`,
+        badge: '',
+        name: `${g}학년 ${subjectShort} · 심화 1종 집중 구성`,
+        desc: `${g}학년에 적합한 심화 전략 1개만 적용하여 한 차시 전체를 깊이 있게 운영합니다.`,
         ids: singleDeepIds,
       },
       {
         id: 'step2_reading_lib',
-        badge: '📚 독서·정보 2종',
-        name: `[${g}학년 ${subjectShort}] 도서관 자료·독해 특화 코스`,
-        desc: `『${state.topic || areaLabel}』 주제의 도서관 자료 탐색 및 읽기 텍스트 독해에 초점을 맞춘 ${g}학년 적합 2종 연계 구성입니다.`,
+        badge: '',
+        name: `${g}학년 ${subjectShort} · 도서관 자료·독해 연계`,
+        desc: `도서관 정보탐색과 독서 전략을 연결해 자료를 찾고 읽는 데 집중합니다.`,
         ids: readingLibIds,
       },
     ];
 
-    const scored = scoreStrategies(kb, state).filter(s => s.isGradeSuitable);
     return {
       contextSummary: {
         grade: g,
@@ -1068,7 +1119,7 @@
         topic: state.topic || '',
       },
       packages,
-      topStrategies: scored.slice(0, 9),
+      topStrategies: safePool.slice(0, 9),
     };
   }
 

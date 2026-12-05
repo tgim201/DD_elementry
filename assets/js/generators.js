@@ -15,15 +15,32 @@
   const { gradeBandOf } = global.Ontology;
   const { recommendKDC, suggestConceptualFrame } = global.Recommender;
 
-  /* ---------------- 텍스트 장르 목록 ---------------- */
+  /* ---------------- 텍스트 장르 목록 (현장 친화적 문학·비문학·뉴스기사 용어 + 복수 선택 지원) ---------------- */
   const TEXT_GENRES = [
-    { id: 'expository', name: '논픽션 · 설명문', desc: '개념의 뜻과 특징, 구체적인 사례를 알기 쉽게 설명하는 글' },
-    { id: 'cause', name: '논픽션 · 원인과 결과', desc: '현상이 일어난 까닭과 그로 인해 나타나는 결과를 분석하는 글' },
-    { id: 'compare', name: '논픽션 · 비교와 대조', desc: '두 가지 대상이나 사례의 공통점과 차이점을 견주어 보는 글' },
-    { id: 'argument', name: '논픽션 · 주장과 근거', desc: '주제에 대한 글쓴이의 주장과 뒷받침 근거·통계를 담은 설득하는 글' },
-    { id: 'fiction', name: '픽션 · 생활 동화/이야기', desc: '교실이나 일상 속 인물이 겪는 사건을 통해 핵심 개념을 깨닫는 이야기' },
-    { id: 'news', name: '어린이 신문 기사 · 인터뷰', desc: '생생한 현장 소식과 전문가 인터뷰가 담긴 기사문' },
+    { id: 'expository', name: '비문학 · 설명문', shortName: '비문학(설명문)', desc: '개념의 뜻과 특징, 구체적인 사례를 알기 쉽게 설명하는 글' },
+    { id: 'cause', name: '비문학 · 원인과 결과', shortName: '비문학(원인·결과)', desc: '현상이 일어난 까닭과 그로 인해 나타나는 결과를 분석하는 글' },
+    { id: 'compare', name: '비문학 · 비교와 대조', shortName: '비문학(비교·대조)', desc: '두 가지 대상이나 사례의 공통점과 차이점을 견주어 보는 글' },
+    { id: 'argument', name: '비문학 · 주장과 근거', shortName: '비문학(주장·근거)', desc: '주제에 대한 글쓴이의 주장과 뒷받침 근거·통계를 담은 설득하는 글' },
+    { id: 'fiction', name: '문학 · 생활 동화/이야기', shortName: '문학(이야기)', desc: '교실이나 일상 속 인물이 겪는 사건을 통해 핵심 개념을 깨닫는 이야기' },
+    { id: 'news', name: '뉴스기사 · 인터뷰', shortName: '뉴스기사·인터뷰', desc: '생생한 현장 소식과 전문가 인터뷰가 담긴 기사문' },
   ];
+
+  /** 주제가 공백일 때 현재 선택한 성취기준·단원으로부터 정확한 기본 주제를 계산 */
+  function resolveEffectiveTopic(kb, state, frame) {
+    const typed = String(state.topic || '').trim();
+    if (typed) return typed;
+    if (state.track === 'C') {
+      const libStd = (kb.library.standards || []).find(s => s.code === state.libStdCode) || (kb.library.standards || [])[0];
+      return libStd ? libStd.text.replace(/\.$/, '') : (frame && frame.topic ? frame.topic : '도서관 정보 탐색');
+    }
+    const subj = state.subjectKey ? kb.subjectByKey[state.subjectKey] : null;
+    const area = subj && state.areaId ? (subj.areas.find(a => a.id === state.areaId) || subj.areas[0]) : (subj ? subj.areas[0] : null);
+    if (state.knowledge && state.knowledge.length) {
+      return `${state.knowledge.slice(0, 2).join('·')} 탐구`;
+    }
+    if (area) return `${area.name} 탐구`;
+    return (frame && frame.topic) || '핵심 개념 탐구';
+  }
 
   /* ---------------- 핵심 어휘 뜻풀이 자동 사전 + 생성 (초등 눈높이) ---------------- */
   const VOCAB_DICT = {
@@ -183,79 +200,28 @@
     };
   }
 
-  /* ---------------- 학년별(1~6학년)·장르별 맞춤형 수업용 텍스트 생성 ---------------- */
-  function generateReadingText(kb, state) {
-    const grade = +state.grade || 4;
-    const band = gradeBandOf(grade);
-    const spec = GRADE_TEXT_SPECS[grade] || GRADE_TEXT_SPECS[4];
-    const subj = state.subjectKey ? kb.subjectByKey[state.subjectKey] : null;
-    const area = subj && state.areaId ? subj.areas.find(a => a.id === state.areaId) : (subj ? subj.areas[0] : null);
-    const libStd = (kb.library.standards || []).find(s => s.code === state.libStdCode) || (kb.library.standards || [])[0];
-    const frame = suggestConceptualFrame(kb, state);
-
-    const topic = state.topic || frame.topic;
-    const concept1 = state.concept1 || frame.concept1;
-    const concept2 = state.concept2 || frame.concept2;
-    const genre = state.genre || 'expository';
-    const subjName = state.track === 'C' ? '도서관과 정보생활' : (subj ? subj.short : '초등 탐구');
-    const areaName = state.track === 'C' ? (libStd ? libStd.areaName : '정보탐색과 도서관') : (area ? area.name : '핵심 탐구');
-    const kList = (state.knowledge && state.knowledge.length ? state.knowledge : (area ? area.knowledge : [])).slice(0, 3);
-    const k1 = kList[0] || topic;
-    const k2 = kList[1] || concept1;
-    const k3 = kList[2] || concept2;
-    const kdcList = recommendKDC(state.subjectKey || 'korean', areaName, `${topic} ${k1} ${k2}`);
-    const mainKdc = kdcList[0] || { code: '000', name: '총류', sub: '' };
-
-    // 교사가 직접 입력한 사용자 지정 본문이 있는 경우: 본문 분석 후 메타데이터 구성
-    if (state.customText && state.customText.trim().length > 20) {
-      const rawParas = state.customText.trim().split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
-      const sents = sentences(state.customText);
-      const kw = keywords(state.customText, 6, [topic, concept1, concept2, k1, k2]);
-      const facts = sents.filter(s => /(이다|있다|된다|나타난다|이루어진다|포함한다|사용한다|나뉜다|밝혀졌다)/.test(s)).slice(0, 2);
-      const opinions = sents.filter(s => /(해야 한다|중요하다|생각한다|바람직하다|필요하다|좋다|아름답다|소중하다)/.test(s)).slice(0, 2);
-      const finalParas = rawParas.length ? rawParas : [state.customText.trim()];
-      return {
-        isCustom: true,
-        grade,
-        title: state.customTextTitle || `[탐구 읽기 자료] ${topic}`,
-        subtitle: `${grade}학년 · ${subjName} (${areaName}) 맞춤 읽기 자료`,
-        genre,
-        genreName: (TEXT_GENRES.find(g => g.id === genre) || TEXT_GENRES[0]).name,
-        gradeBand: band,
-        paragraphs: finalParas,
-        stats: computeReadingTextStats(finalParas, grade),
-        vocab: buildVocabList(kw, topic, concept1, concept2, grade),
-        factSentences: facts.length ? facts : [sents[0] || `${josa(topic, '은')} 여러 요소가 연결되어 나타나는 현상이다.`, sents[1] || `${josa(k1, '은')} 구체적인 사례를 통해 관찰할 수 있다.`],
-        opinionSentences: opinions.length ? opinions : [`우리는 ${josa(topic, '을')} 더욱 소중하게 여기고 바르게 실천해야 한다.`, `${josa(concept1, '을')} 지키는 일은 우리 모두에게 가장 중요한 과제라고 생각한다.`],
-        source: {
-          kdcCode: mainKdc.code,
-          kdcName: mainKdc.name,
-          kdcSub: mainKdc.sub || '',
-          searchQuery: topic,
-        },
-        questions: {
-          factual: `글에서 설명하는 '${topic}'의 핵심 특징이나 주요 내용은 무엇인가요?`,
-          inferential: `글의 내용을 바탕으로 볼 때, '${concept1}'과(와) '${concept2}'은(는) 어떤 관계가 있나요?`,
-          critical: `글쓴이의 생각에 동의하나요? 오늘 읽은 내용을 우리 생활에 어떻게 적용할 수 있을지 써 보세요.`,
-        },
-        keywords: kw.length ? kw : [topic, concept1, concept2, k1],
-      };
-    }
-
-    // 자동 생성 모드: 1학년 ~ 6학년 각 학년별 적정 글자 수와 문단 호흡에 맞춘 맞춤형 생성
+  /* ---------------- 단일 장르 읽기 텍스트 생성 헬퍼 ---------------- */
+  function buildSingleGenreReading(kb, state, genre, ctx) {
+    const { grade, subjName, areaName, topic, concept1, concept2, k1, k2, k3, mainKdc, frame, kw } = ctx;
     let title = '';
     let paragraphs = [];
     let factSentences = [];
     let opinionSentences = [];
 
     if (grade === 1) {
-      // [1학년] 공백 포함 약 190~230자 · 짧은 3단락 (단락당 2문장, 아주 쉽고 짧은 단문)
       if (genre === 'fiction') {
         title = `짝꿍과 함께 찾은 '${topic}'`;
         paragraphs = [
           `❶ 교실에서 민수와 지우가 '${topic}' 그림책을 봅니다. 책 속에는 '${k1}'과(와) '${k2}' 그림이 가득합니다.`,
           `❷ 선생님이 환하게 웃으며 말씀하십니다. "${josa(topic, '은')} 서로 사이좋게 '${concept1}'을(를) 이루는 거란다."`,
           `❸ 우리도 날마다 '${concept2}'을(를) 소중히 지켜야 합니다. 친구와 함께 즐겁게 실천해 봅시다.`,
+        ];
+      } else if (genre === 'news') {
+        title = `[뉴스기사] 우리 학교에서 만난 '${topic}'`;
+        paragraphs = [
+          `❶ 【어린이 기자단】 오늘 1학년 교실에서는 '${topic}'을(를) 찾아보는 즐거운 활동이 열렸습니다.`,
+          `❷ 학생들은 '${k1}'과(와) '${k2}'의 모습을 살펴보며 '${concept1}'의 뜻을 쉽게 익혔습니다.`,
+          `❸ 인터뷰에 참여한 친구는 "앞으로 '${concept2}'을(를) 잘 지키고 싶어요"라고 말했습니다.`,
         ];
       } else {
         title = `우리 주변의 '${topic}' 살펴보기`;
@@ -274,13 +240,19 @@
         `우리 모두 '${topic}'을(를) 아끼고 사랑해야 합니다.`,
       ];
     } else if (grade === 2) {
-      // [2학년] 공백 포함 약 280~340자 · 짧은 3단락 (단락당 2~3문장, 친근한 어휘)
       if (genre === 'fiction') {
         title = `도란도란 교실에서 찾은 '${topic}' 보물`;
         paragraphs = [
           `❶ 아침 햇살이 비치는 2학년 교실에서 민수와 지우는 '${topic}'에 대해 이야기를 나누었습니다. "선생님, ${josa(topic, '이')} 왜 우리에게 중요해요?" 선생님은 그림책 한 권을 펼쳐 보여 주셨습니다.`,
           `❷ 그림책 속에는 '${k1}'과(와) '${k2}'의 모습이 알기 쉽게 그려져 있었습니다. 작은 부분들이 서로 이어져 '${concept1}'을(를) 이루고 있다는 것도 알게 되었습니다.`,
           `❸ 지우는 손뼉을 치며 말했습니다. "${josa(concept1, '을')} 잘 지키면 우리 모두에게 좋은 '${concept2}'이(가) 생기는군요!" 우리도 오늘부터 생활 속에서 ${josa(topic, '을')} 즐겁게 실천해야 한다고 생각합니다.`,
+        ];
+      } else if (genre === 'news') {
+        title = `[뉴스기사] 2학년 친구들이 취재한 '${topic}' 소식`;
+        paragraphs = [
+          `❶ 【어린이 기자단】 이번 주 2학년 교실과 도서관에서는 '${topic}'을(를) 주제로 생생한 탐구 활동이 열렸습니다. 학생들은 주변에서 '${k1}'과(와) '${k2}'의 모습을 직접 찾아 기록했습니다.`,
+          `❷ 취재 결과, ${josa(topic, '은')} 여러 요소가 이어져 '${concept1}'을(를) 이루고 있다는 사실을 확인했습니다.`,
+          `❸ 인터뷰에서 한 학생은 "우리 모두 '${concept2}'을(를) 소중히 지키기 위해 작은 약속부터 실천해야 해요"라고 전했습니다.`,
         ];
       } else {
         title = `궁금해요! 우리 생활 속 '${topic}'`;
@@ -299,7 +271,6 @@
         `오늘부터 생활 속에서 ${josa(topic, '을')} 즐겁게 실천해야 한다고 생각합니다.`,
       ];
     } else if (grade === 3) {
-      // [3학년] 공백 포함 약 480~560자 · 4단락 (중심 문장과 뒷받침 문장이 명확한 구성)
       if (genre === 'fiction') {
         title = `호기심 탐정단과 '${topic}' 수첩`;
         paragraphs = [
@@ -308,6 +279,14 @@
           `❸ 하윤이는 중요한 문장에 밑줄을 그으며 수첩에 정리했습니다. 작은 규칙과 원리가 모여 우리 생활 속의 '${concept2}'을(를) 만든다는 점을 깨닫자 고개가 절로 끄덕여졌습니다.`,
           `❹ 교실로 돌아온 하윤이는 친구들에게 알게 된 점을 발표했습니다. "${josa(topic, '을')} 바르게 알고 지키는 일은 우리 반 모두가 함께 실천해야 할 소중한 약속이라고 생각합니다."`,
         ];
+      } else if (genre === 'news') {
+        title = `[뉴스기사] "${topic}, 알고 보면 우리 생활의 핵심!"`;
+        paragraphs = [
+          `❶ 【현장 취재=어린이 기자단】 이번 주 3학년 교실에서는 '${topic}'을(를) 주제로 흥미로운 조사 활동이 진행되었다. 학생들은 '${k1}'과(와) '${k2}'의 사례를 직접 찾아 나섰다.`,
+          `❷ 취재해 보니, ${josa(topic, '은')} 여러 요소가 서로 도우며 '${concept1}'을(를) 이루는 특징이 있었다. 한쪽이 바뀌면 연결된 다른 부분도 달라진다는 사실이 확인되었다.`,
+          `❸ 인터뷰에 응한 전문가는 "'${concept1}'의 원리를 이해하면 우리 주변의 '${concept2}'을(를) 훨씬 잘 설명할 수 있습니다"라고 조언했다.`,
+          `❹ 학생들은 앞으로도 믿을 만한 자료를 찾아 읽으며 '${topic}'을(를) 생활 속에서 꾸준히 실천하겠다고 다짐했다.`,
+        ];
       } else if (genre === 'compare') {
         title = `비교하며 알아보는 '${k1}'과(와) '${k2}'`;
         paragraphs = [
@@ -315,6 +294,22 @@
           `❷ 먼저 두 가지의 같은 점을 알아봅시다. ${josa(k1, '와')} ${josa(k2, '은')} 모두 우리 생활에서 '${concept1}'이라는 원리로 이어져 있습니다. 또한 주변 상황에 따라 '${concept2}'의 모습이 달라진다는 점도 닮았습니다.`,
           `❸ 반면에 다른 점도 분명합니다. '${k1}'은(는) 기본 개념과 특징을 알아보는 데 중요하고, '${k2}'은(는) 실제 생활 속에서 직접 실천하고 활용하는 데 더 자주 쓰입니다.`,
           `❹ 이처럼 같은 점과 다른 점을 나누어 살펴보면 ${josa(topic, '을')} 훨씬 정확하게 이해할 수 있습니다. 앞으로도 여러 대상을 비교하며 스스로 생각하는 습관을 길러야 합니다.`,
+        ];
+      } else if (genre === 'cause') {
+        title = `왜 그런 일이 일어날까? '${topic}'의 원인과 결과`;
+        paragraphs = [
+          `❶ 우리 주변에서는 '${topic}'과(와) 관련된 다양한 변화가 일어납니다. 어떤 일이 생길 때는 반드시 바탕이 되는 원인과 그에 따라 나타나는 결과가 이어져 있습니다.`,
+          `❷ 가장 중요한 원인은 '${k1}'의 변화에서 시작됩니다. ${josa(k1, '이')} 달라지면 연결된 '${k2}'에도 영향을 미치며 '${concept1}'의 모습이 바뀝니다.`,
+          `❸ 그 결과 우리 생활 속에서는 '${concept2}'이라는 새로운 변화가 나타납니다. 작은 원인이 모여 큰 결과를 만들어 내는 것입니다.`,
+          `❹ 원인과 결과를 차근차근 살펴보면 문제를 슬기롭게 해결할 수 있습니다. 우리는 '${topic}'의 원인을 바르게 살피는 태도를 길러야 합니다.`,
+        ];
+      } else if (genre === 'argument') {
+        title = `[주장하는 글] '${topic}'을(를) 바르게 알고 실천합시다`;
+        paragraphs = [
+          `❶ 우리 생활 속에서 '${topic}'의 중요성이 점점 커지고 있습니다. 저는 우리 모두가 '${topic}'을(를) 바르게 이해하고 생활 속에서 실천해야 한다고 생각합니다.`,
+          `❷ 첫째, ${josa(topic, '은')} '${k1}'과(와) '${k2}'을(를) 건강하게 이어 주는 핵심 원리이기 때문입니다. 기본 원리인 '${concept1}'이(가) 잘 지켜질 때 불편함과 갈등이 줄어듭니다.`,
+          `❸ 둘째, 오늘의 작은 실천이 더 나은 '${concept2}'을(를) 만들기 때문입니다. 여러 책과 자료에서도 작은 실천이 큰 변화를 만든 사례를 확인할 수 있습니다.`,
+          `❹ 그러므로 우리는 정확한 사실을 바탕으로 '${topic}'을(를) 바르게 실천하는 어린이가 되어야 합니다.`,
         ];
       } else {
         title = `차근차근 알아보는 '${topic}' 이야기`;
@@ -334,7 +329,6 @@
         `${josa(topic, '을')} 바르게 알고 지키는 일은 우리 모두가 함께 실천해야 할 소중한 약속입니다.`,
       ];
     } else if (grade === 4) {
-      // [4학년] 공백 포함 약 640~750자 · 4단락 (구체적 사례와 사실·의견 대조)
       if (genre === 'fiction') {
         title = `도서관 탐정단과 '${topic}'의 비밀 노트`;
         paragraphs = [
@@ -368,7 +362,7 @@
           `❹ 아는 것에서 그치지 않고 행동으로 옮길 때 진짜 배움이 완성됩니다. 사실에 기반한 정확한 근거를 바탕으로 '${topic}'을(를) 바르게 실천하는 성숙한 어린이 시민이 됩시다.`,
         ];
       } else if (genre === 'news') {
-        title = `[어린이 탐구 신문] "${topic}, 알고 보면 우리 생활의 핵심 열쇠!"`;
+        title = `[뉴스기사 · 인터뷰] "${topic}, 알고 보면 우리 생활의 핵심 열쇠!"`;
         paragraphs = [
           `❶ 【학교도서관=어린이 기자단】 이번 주 4학년 교실과 학교도서관에서는 '${topic}'을(를) 주제로 한 열띤 탐구 수업이 펼쳐졌다. 학생들은 ${subjName} '${areaName}' 단원과 연계하여 평소 궁금했던 질문을 스스로 만들고 다양한 자료를 통해 해답을 찾아 나섰다.`,
           `❷ 취재 결과, ${josa(topic, '은')} '${k1}' 및 '${k2}'과(와) 밀접하게 연결되어 작동한다는 사실이 확인되었다. 특히 여러 사례를 비교 조사한 학생들은 "겉모습은 서로 달라 보여도 그 안에는 '${concept1}'이라는 공통된 원리가 숨어 있었다"고 입을 모았다.`,
@@ -393,19 +387,61 @@
         `${josa(topic, '을')} 바르게 실천하는 태도는 우리 공동체 모두에게 가장 중요한 약속입니다.`,
       ];
     } else if (grade === 5) {
-      // [5학년] 공백 포함 약 880~1,020자 · 5단락 (초등 5학년 눈높이에 맞춘 명확한 설명·분석 글)
-      title = genre === 'argument'
-        ? `[주장하는 글] 함께 살아가는 사회를 위한 '${topic}'의 원리와 실천`
-        : genre === 'compare'
-          ? `[비교·분석 글] '${k1}'과(와) '${k2}'을(를) 비교하며 알아보는 ${topic}`
-          : `[5학년 탐구 읽기] '${concept1}'과(와) '${concept2}'(으)로 살펴보는 ${topic}`;
-      paragraphs = [
-        `❶ 우리 주변의 사회와 자연은 여러 요소가 서로 연결되어 끊임없이 변화하고 있습니다. ${subjName} '${areaName}' 단원에서 공부하는 '${topic}'도 낱말 뜻만 외워서는 깊이 이해하기 어렵습니다. 겉으로 보이는 모습 뒤에 숨어 있는 '${concept1}'과(와) '${concept2}'이라는 두 가지 핵심 개념으로 살펴볼 때 전체 원리가 또렷하게 보입니다.`,
-        `❷ 먼저 '${topic}'을(를) 이루는 중요한 요소인 '${k1}'과(와) '${k2}'의 관계를 알아봅시다. 두 요소는 따로 떨어져 있는 것처럼 보이지만, 실제로는 한쪽이 바뀌면 다른 쪽도 함께 영향을 받는 긴밀한 관계에 있습니다. 여러 조사 기록과 관찰 자료를 살펴보면 '${k1}'의 조건이 달라질 때 '${k2}'의 모습도 이어서 바뀌며 새로운 '${concept1}'의 흐름이 나타난다는 사실을 확인할 수 있습니다.`,
-        `❸ 이러한 변화는 우리 생활과 공동체의 '${k3}'에도 큰 영향을 미칩니다. 기본 원리인 '${concept1}'이(가) 잘 지켜질 때는 전체가 고르게 '${concept2}'을(를) 이루지만, 어느 한쪽이 지나치게 기울거나 끊어지면 예상하지 못한 문제나 갈등이 생기기 쉽습니다. 이는 교실 속 작은 약속부터 자연과 사회의 큰 문제까지 널리 적용되는 원리입니다.`,
-        `❹ 따라서 '${topic}'과(와) 관련된 내용을 제대로 알아보려면 ${state.track === 'B' ? '교과서와 여러 조사·통계 자료' : `학교도서관(KDC ${mainKdc.code} ${mainKdc.name})의 주제 도서와 믿을 만한 통계 자료`}를 함께 비교해 보아야 합니다. 특히 글 속에 담긴 확인할 수 있는 '사실'과 글쓴이의 생각인 '의견'을 정확히 구분하고, 자료의 출처가 분명한지 스스로 점검하는 태도가 중요합니다.`,
-        `❺ 이처럼 여러 자료를 비교하고 정리하면 "${frame.generalization}"라는 핵심 원리에 도달할 수 있습니다. 오늘 배운 내용을 머릿속에만 두지 않고, 우리 학교와 지역의 실제 문제를 해결하는 데 스스로 실천해 보는 태도가 필요하다고 생각합니다.`,
-      ];
+      if (genre === 'fiction') {
+        title = `[문학 · 이야기] '${topic}'에서 찾아낸 우리 반의 약속`;
+        paragraphs = [
+          `❶ 5학년 교실의 서준이와 다은이는 ${subjName} '${areaName}' 프로젝트 주제로 '${topic}'을(를) 맡게 되었다. 처음에는 자료가 너무 방대해 보였지만, 두 친구는 '${concept1}'과(와) '${concept2}'이라는 두 가지 질문을 중심에 놓고 이야기를 풀어가기로 했다.`,
+          `❷ 학교도서관(KDC ${mainKdc.code} ${mainKdc.name}) 서가를 함께 뒤지며 찾아낸 사례 속에서 서준이는 깜짝 놀랄 사실을 발견했다. 따로 떨어져 보이던 '${k1}'과(와) '${k2}'이(가) 실제로는 한쪽이 변할 때마다 다른 쪽도 반응하는 긴밀한 연결 고리로 이어져 있었던 것이다.`,
+          `❸ 다은이는 노트에 사례들을 정리하며 말했다. "봐, '${concept1}'의 균형이 잘 지켜질 때는 '${concept2}'도 안정적이지만, 한쪽이 무너지면 예상치 못한 문제가 생겨!" 두 친구는 책과 신문 기사에서 객관적 사실과 글쓴이의 의견을 구분해 정리했다.`,
+          `❹ 발표 날, 모둠 친구들은 출처를 분명히 밝히며 "${frame.generalization}"라는 결론을 공유했다. 반 친구들은 우리 주변의 '${k3}' 문제에도 같은 원리가 적용된다며 고개를 끄덕였다.`,
+          `❺ 수업을 마치고 집으로 돌아가는 길, 서준이는 오늘 배운 '${topic}'의 원리를 우리 생활 속에서 직접 실천해 보아야겠다고 굳게 마음먹었다.`,
+        ];
+      } else if (genre === 'news') {
+        title = `[뉴스기사 · 인터뷰] "${topic}, 핵심은 '${concept1}'과 '${concept2}'의 연결!"`;
+        paragraphs = [
+          `❶ 【현장 취재=어린이 탐구 기자단】 최근 5학년 교실과 학교도서관에서 '${topic}'을(를) 주제로 한 심층 프로젝트가 주목받고 있다. 학생들은 ${subjName} '${areaName}' 단원과 연계해 여러 자료를 직접 비교·검증했다.`,
+          `❷ 취재 결과, '${topic}'을(를) 이루는 핵심 요소인 '${k1}'과(와) '${k2}'은(는) 서로 영향을 주고받으며 전체적인 '${concept1}'의 흐름을 만든다는 사실이 확인되었다.`,
+          `❸ 현장 전문가는 본지와의 인터뷰에서 "표면적인 현상만 볼 것이 아니라 '${concept1}'과(와) '${concept2}'의 관계를 파악해야 '${k3}' 같은 실생활 문제도 합리적으로 해결할 수 있습니다"라고 밝혔다.`,
+          `❹ 또한 전문가는 자료를 조사할 때 출처와 발표 시기를 확인하고, 확인할 수 있는 사실과 개인의 의견을 구분하는 비판적 읽기 습관이 필수적이라고 강조했다.`,
+          `❺ 프로젝트에 참여한 학생들은 "${frame.generalization}"라는 탐구 결론을 학급 게시판에 전시하며 일상 속 실천을 이어 가고 있다.`,
+        ];
+      } else if (genre === 'argument') {
+        title = `[주장하는 글] 함께 살아가는 사회를 위한 '${topic}'의 원리와 실천`;
+        paragraphs = [
+          `❶ 오늘날 우리 주변에서는 '${topic}'과(와) 관련된 다양한 문제와 선택의 순간이 늘어나고 있다. 저는 우리 모두가 '${concept1}'과(와) '${concept2}'의 원리를 정확히 이해하고, '${topic}'을(를) 생활 속에서 책임감 있게 실천해야 한다고 주장한다.`,
+          `❷ 첫째, '${k1}'과(와) '${k2}'은(는) 서로 영향을 주고받는 밀접한 관계이기 때문이다. 여러 조사 자료에 따르면 '${k1}'의 조건이 흔들리면 '${k2}'과(와) '${concept1}'의 균형도 함께 무너져 예상치 못한 피해가 발생한다.`,
+          `❸ 둘째, 우리의 선택이 공동체의 '${k3}'과(와) 미래의 '${concept2}'을(를) 결정하기 때문이다. 당장의 편리함만 좇아 원칙을 외면할 때 생기는 불편함은 결국 우리 모두에게 되돌아온다.`,
+          `❹ 물론 사람마다 입장이 다를 수 있으므로, 우리는 학교도서관(KDC ${mainKdc.code} ${mainKdc.name})의 주제 도서와 공공 자료에서 사실 근거를 교차 확인하고 출처를 분명히 밝혀야 한다.`,
+          `❺ "${frame.generalization}"라는 원리를 기억하며, 오늘부터 교실과 마을에서 '${topic}'을(를) 바르게 실천하는 어린이 시민이 되자.`,
+        ];
+      } else if (genre === 'compare') {
+        title = `[비교와 대조] '${k1}'과(와) '${k2}'을(를) 견주어 알아보는 ${topic}`;
+        paragraphs = [
+          `❶ ${subjName} '${areaName}' 단원의 중심 주제인 '${topic}'을(를) 깊이 이해하려면, 서로 다른 두 요소인 '${k1}'과(와) '${k2}'의 공통점과 차이점을 나란히 비교해 보는 것이 효과적이다.`,
+          `❷ 먼저 두 요소의 공통점을 살펴보자. '${k1}'과(와) '${k2}'은(는) 모두 '${concept1}'이라는 공통 원리 안에서 움직이며, 변화가 일어날 때 우리 생활의 '${concept2}'에 직접적인 영향을 미친다.`,
+          `❸ 반면 뚜렷한 차이점도 나타난다. '${k1}'은(는) 현상의 출발점과 기본 조건을 규정하는 역할이 크고, '${k2}'은(는) 그 조건에 반응하여 실제 모습이나 '${k3}'의 변화를 드러내는 역할을 맡는다.`,
+          `❹ 학교도서관(KDC ${mainKdc.code} ${mainKdc.name})에서 여러 자료를 찾아 비교해 보면, 기준을 세워 공통점과 차이점을 표로 정리할 때 사실과 의견도 훨씬 분명하게 구별된다.`,
+          `❺ 이처럼 비교·대조의 눈으로 자료를 읽으면 "${frame.generalization}"라는 핵심 원리에 도달할 수 있으며, 새로운 문제 앞에서도 균형 잡힌 판단을 내릴 수 있다.`,
+        ];
+      } else if (genre === 'cause') {
+        title = `[원인과 결과] '${topic}'은(는) 왜 일어나고 어떤 변화를 만들까?`;
+        paragraphs = [
+          `❶ 우리가 만나는 '${topic}' 현상은 우연히 나타나지 않는다. ${subjName} '${areaName}' 단원에서 살펴보듯, 모든 현상 뒤에는 분명한 원인과 그에 따라 연쇄적으로 이어지는 결과가 숨어 있다.`,
+          `❷ 변화의 첫 번째 원인은 '${k1}'의 조건 변화에서 비롯된다. '${k1}'이(가) 달라지면 곧바로 연결된 '${k2}'에 자극이 전달되고, 이로 인해 '${concept1}'의 흐름이 크게 바뀐다.`,
+          `❸ 그 결과 우리 생활과 공동체의 '${k3}' 영역에서는 긍정적이거나 부정적인 '${concept2}' 현상이 나타난다. 실제 통계와 관찰 기록에서도 이러한 인과관계가 반복적으로 확인된다.`,
+          `❹ 따라서 문제를 해결하려면 겉으로 드러난 결과만 탓할 것이 아니라, 여러 자료(KDC ${mainKdc.code} ${mainKdc.name})를 대조하여 근본 원인이 무엇인지 사실 근거로 검증해야 한다.`,
+          `❺ 원인과 결과의 사슬을 바르게 파악할 때 "${frame.generalization}"라는 원리를 바탕으로 더 나은 대안을 설계할 수 있다.`,
+        ];
+      } else {
+        title = `[비문학 · 설명문] '${concept1}'과(와) '${concept2}'(으)로 살펴보는 ${topic}`;
+        paragraphs = [
+          `❶ 우리 주변의 사회와 자연은 여러 요소가 서로 연결되어 끊임없이 변화하고 있습니다. ${subjName} '${areaName}' 단원에서 공부하는 '${topic}'도 낱말 뜻만 외워서는 깊이 이해하기 어렵습니다. 겉으로 보이는 모습 뒤에 숨어 있는 '${concept1}'과(와) '${concept2}'이라는 두 가지 핵심 개념으로 살펴볼 때 전체 원리가 또렷하게 보입니다.`,
+          `❷ 먼저 '${topic}'을(를) 이루는 중요한 요소인 '${k1}'과(와) '${k2}'의 관계를 알아봅시다. 두 요소는 따로 떨어져 있는 것처럼 보이지만, 실제로는 한쪽이 바뀌면 다른 쪽도 함께 영향을 받는 긴밀한 관계에 있습니다. 여러 조사 기록과 관찰 자료를 살펴보면 '${k1}'의 조건이 달라질 때 '${k2}'의 모습도 이어서 바뀌며 새로운 '${concept1}'의 흐름이 나타난다는 사실을 확인할 수 있습니다.`,
+          `❸ 이러한 변화는 우리 생활과 공동체의 '${k3}'에도 큰 영향을 미칩니다. 기본 원리인 '${concept1}'이(가) 잘 지켜질 때는 전체가 고르게 '${concept2}'을(를) 이루지만, 어느 한쪽이 지나치게 기울거나 끊어지면 예상하지 못한 문제나 갈등이 생기기 쉽습니다. 이는 교실 속 작은 약속부터 자연과 사회의 큰 문제까지 널리 적용되는 원리입니다.`,
+          `❹ 따라서 '${topic}'과(와) 관련된 내용을 제대로 알아보려면 ${state.track === 'B' ? '교과서와 여러 조사·통계 자료' : `학교도서관(KDC ${mainKdc.code} ${mainKdc.name})의 주제 도서와 믿을 만한 통계 자료`}를 함께 비교해 보아야 합니다. 특히 글 속에 담긴 확인할 수 있는 '사실'과 글쓴이의 생각인 '의견'을 정확히 구분하고, 자료의 출처가 분명한지 스스로 점검하는 태도가 중요합니다.`,
+          `❺ 이처럼 여러 자료를 비교하고 정리하면 "${frame.generalization}"라는 핵심 원리에 도달할 수 있습니다. 오늘 배운 내용을 머릿속에만 두지 않고, 우리 학교와 지역의 실제 문제를 해결하는 데 스스로 실천해 보는 태도가 필요하다고 생각합니다.`,
+        ];
+      }
       factSentences = [
         `'${k1}'과(와) '${k2}'은(는) 한쪽이 바뀌면 다른 쪽도 함께 영향을 받는 밀접한 관계에 있습니다.`,
         `여러 조사 기록과 통계 자료를 비교해 보면 '${concept1}'에 따라 '${concept2}'의 모습이 달라진다는 사실을 확인할 수 있습니다.`,
@@ -415,20 +451,67 @@
         `오늘 배운 원리를 우리 학교와 지역의 실제 문제를 해결하는 데 스스로 실천해 보는 태도가 필요하다고 생각합니다.`,
       ];
     } else {
-      // [6학년] 공백 포함 약 1,080~1,250자 · 6단락 장문 (초등 6학년 눈높이의 풍부한 근거·비교·비판적 읽기 글)
-      title = genre === 'argument'
-        ? `[6학년 주장하는 글] '${topic}'을(를) 바르게 이해하고 책임 있게 실천합시다`
-        : genre === 'compare'
-          ? `[6학년 비교·탐구 글] '${k1}'·'${k2}'·'${k3}' 비교로 알아보는 ${topic}`
-          : `[6학년 심화 읽기] '${concept1}'과(와) '${concept2}'의 눈으로 바라본 ${topic}`;
-      paragraphs = [
-        `❶ 오늘날 우리가 살아가는 세상은 여러 분야가 서로 얽혀 빠르게 변하고 있습니다. 그래서 주변에서 일어나는 일들은 한 가지 이유나 단편적인 정보만으로는 온전히 설명하기 어렵습니다. ${subjName} '${areaName}' 단원의 중심 주제인 '${topic}' 역시 겉으로 드러난 현상만 보는 데 그치지 않고, 핵심 개념인 '${concept1}'과(와) '${concept2}'의 연결 관계를 함께 살펴보아야 바르게 이해할 수 있습니다.`,
-        `❷ 먼저 '${topic}'을(를) 이루는 핵심 요소인 '${k1}'과(와) '${k2}'이(가) 어떻게 이어져 있는지 살펴봅시다. 두 요소는 각각 따로 움직이는 것이 아니라 서로 영향을 주고받으며 전체를 함께 이루어 갑니다. 여러 조사 자료와 실제 기록을 비교해 보면, '${k1}'의 조건이 바뀔 때 '${k2}'의 모습과 역할도 함께 달라지면서 전체적인 '${concept1}'의 흐름이 결정된다는 사실을 분명히 알 수 있습니다.`,
-        `❸ 여기에 '${k3}'까지 더해지면 우리 생활에 나타나는 변화는 더욱 커집니다. 서로 다른 시대나 지역의 사례를 나란히 비교해 보면, 비슷한 '${k1}'의 변화를 겪더라도 사람들이 어떤 기준을 세우고 선택하느냐에 따라 바람직한 '${concept2}'(으)로 이어지기도 하고, 반대로 불편함이나 갈등이 커지기도 합니다. 즉, 좋은 결과를 만들려면 여러 요소가 고르게 조화를 이루도록 살피는 노력이 꼭 필요합니다.`,
-        `❹ 한편 '${topic}'에 대해서는 사람마다 서로 다른 의견과 입장이 나뉘기도 합니다. 당장 빠르고 편한 방법만 앞세우면 중요한 '${concept1}'의 원칙을 놓쳐 나중에 더 큰 문제가 생길 수 있습니다. 그래서 우리는 ${state.track === 'B' ? '서로 다른 관점이 담긴 여러 자료와 객관적 근거' : `학교도서관(KDC ${mainKdc.code} ${mainKdc.name})의 주제 도서와 공공 기관의 신뢰할 만한 자료`}를 함께 찾아 비교하고, 누가 언제 왜 만들었는지 꼼꼼히 확인하며 읽어야 합니다.`,
-        `❺ 이렇게 여러 사례의 사실을 모으고 근거를 따져 정리해 보면 "${frame.generalization}"라는 핵심 원리를 스스로 찾아낼 수 있습니다. 이 원리는 오늘 배운 단원뿐 아니라 앞으로 새로운 문제 상황을 만났을 때도 판단의 기준이 되어 줍니다.`,
-        `❻ 진짜 배움은 교실에서 찾은 원리를 우리 생활 속에 직접 적용해 볼 때 완성됩니다. 우리 모두가 '${topic}'에 담긴 '${concept1}'과(와) '${concept2}'의 가치를 깊이 이해하고, 학급과 지역사회의 문제를 함께 해결하는 책임감 있는 어린이 시민으로 자라나야 한다고 생각합니다.`,
-      ];
+      if (genre === 'fiction') {
+        title = `[문학 · 이야기] '${topic}' 탐구 발표회 날에 생긴 일`;
+        paragraphs = [
+          `❶ 졸업반이 된 6학년 유진이와 민호는 ${subjName} '${areaName}' 단원 탐구 과제로 '${topic}'을(를) 선택했다. 처음에는 서로 의견이 엇갈렸지만, 두 친구는 '${concept1}'과(와) '${concept2}'이라는 기준을 세워 다양한 자료를 찾아보기로 약속했다.`,
+          `❷ 학교도서관(KDC ${mainKdc.code} ${mainKdc.name})에서 관련 책과 기사, 통계 자료를 나란히 펼쳐 놓자 놀라운 연결이 보이기 시작했다. '${k1}'의 작은 변화가 '${k2}'을(를) 거쳐 전체 '${concept1}'의 흐름을 바꾼다는 사실이 여러 사례에서 공통으로 드러났기 때문이다.`,
+          `❸ 유진이는 서로 다른 시대의 사례를 비교하다가 '${k3}'의 중요성을 깨달았다. "민호야, 똑같은 상황에서도 사람들이 어떤 기준을 세워 선택하느냐에 따라 '${concept2}'의 결과가 완전히 달라져!"`,
+          `❹ 두 친구는 인터넷에서 찾은 자료 가운데 출처가 불분명한 주장은 걸러 내고, 공공 기관 자료와 책에서 확인한 정확한 사실만 근거로 남겼다.`,
+          `❺ 발표 시간, 유진이와 민호는 "${frame.generalization}"라는 핵심 원리를 자신 있게 설명했다. 친구들은 두 사람의 근거 있는 발표에 큰 박수를 보냈다.`,
+          `❻ 발표를 마친 두 친구는 교실에서 배운 '${topic}'의 가치를 일상 속 작은 선택에서도 실천하겠다고 다짐하며 웃었다.`,
+        ];
+      } else if (genre === 'news') {
+        title = `[뉴스기사 · 인터뷰] "${topic}" 심층 기획 — 현장에서 답을 찾다`;
+        paragraphs = [
+          `❶ 【특집 취재=어린이 기자단】 최근 우리 사회와 학교 현장에서 '${topic}'에 대한 관심이 어느 때보다 높다. 6학년 탐구팀은 ${subjName} '${areaName}' 단원과 연계하여 다양한 자료를 교차 검증하는 기획 취재를 진행했다.`,
+          `❷ 조사 결과, '${topic}'은(는) 단편적인 사건이 아니라 '${k1}'과(와) '${k2}'이(가) 맞물려 작동하는 복합적 현상으로 확인되었다. 특히 '${k1}'의 조건 변화는 곧바로 '${concept1}'의 구조에 영향을 미치는 것으로 나타났다.`,
+          `❸ 지역 사례와 통계 자료를 함께 분석한 결과, '${k3}' 요소를 함께 고려한 공동체는 바람직한 '${concept2}'을(를) 유지한 반면, 그렇지 못한 경우 갈등과 불편이 커졌다.`,
+          `❹ 본지와 인터뷰한 분야 전문가는 "정보가 넘쳐나는 시대일수록 누가 언제 어떤 근거로 만든 자료인지 따져 보고, 사실과 의견을 엄격히 구분하는 태도가 핵심 역량"이라고 강조했다.`,
+          `❺ 취재에 참여한 학생들은 여러 출처의 근거를 종합해 "${frame.generalization}"라는 결론을 도출하고 학급 신문에 실었다.`,
+          `❻ 이번 취재는 교실 속 배움이 우리 마을과 사회의 문제를 합리적으로 해결하는 시민 역량으로 이어질 수 있음을 보여 주는 뜻깊은 사례로 평가된다.`,
+        ];
+      } else if (genre === 'argument') {
+        title = `[비문학 · 주장과 근거] '${topic}'을(를) 바르게 이해하고 책임 있게 실천합시다`;
+        paragraphs = [
+          `❶ 빠르게 변하는 오늘날의 사회에서 '${topic}'은(는) 우리 모두의 삶과 직결된 중요한 과제이다. 저는 우리가 '${concept1}'과(와) '${concept2}'의 원리를 객관적 근거로 이해하고, 책임감 있는 실천에 나서야 한다고 주장한다.`,
+          `❷ 첫째, '${k1}'과(와) '${k2}'은(는) 서로 영향을 주고받으며 전체 '${concept1}'을(를) 떠받치고 있기 때문이다. 국내외 조사 기록을 살펴보면 한쪽의 원칙이 무너질 때 연쇄적인 문제가 뒤따른다는 사실이 분명히 드러난다.`,
+          `❸ 둘째, '${k3}'을(를) 고려한 합리적 선택이 지속가능한 '${concept2}'을(를) 보장하기 때문이다. 단기적 편리함만 앞세운 결정은 결국 더 큰 사회적 비용과 갈등을 초래한다.`,
+          `❹ 물론 다양한 이해관계와 반론도 존재한다. 그렇기 때문에 우리는 학교도서관(KDC ${mainKdc.code} ${mainKdc.name})의 검증된 도서와 공신력 있는 통계를 교차 확인하며, 출처가 불분명한 정보에 휘둘리지 않아야 한다.`,
+          `❺ 여러 근거를 종합해 볼 때 "${frame.generalization}"라는 원리는 오늘날 우리가 지켜야 할 분명한 기준이 된다.`,
+          `❻ 아는 것을 행동으로 옮기는 용기가 공동체를 바꾼다. 우리 모두가 '${topic}'의 가치를 일상에서 실천하는 성숙한 어린이 시민으로 성장해야 한다.`,
+        ];
+      } else if (genre === 'compare') {
+        title = `[비문학 · 비교와 대조] '${k1}'·'${k2}'·'${k3}' 비교로 알아보는 ${topic}`;
+        paragraphs = [
+          `❶ ${subjName} '${areaName}' 단원의 핵심 주제인 '${topic}'은(는) 한 가지 측면만 보아서는 전체 그림을 파악하기 어렵다. 핵심 요소인 '${k1}', '${k2}', 그리고 '${k3}'을(를) 기준에 따라 비교·대조할 때 숨어 있던 원리가 선명하게 드러난다.`,
+          `❷ 먼저 세 요소의 공통점을 살펴보자. 이들은 모두 '${concept1}'이라는 큰 틀 안에서 서로 연결되어 움직이며, 변화가 발생할 때 공동체의 '${concept2}' 수준에 직접적인 영향을 미친다.`,
+          `❸ 반면 역할과 작동 방식에서는 뚜렷한 차이가 나타난다. '${k1}'은(는) 현상을 이끄는 기본 조건으로 작용하고, '${k2}'은(는) 상호작용의 과정을 매개하며, '${k3}'은(는) 실제 생활 현장에서 드러나는 결과와 선택 기준을 보여 준다.`,
+          `❹ 서로 다른 시대와 지역의 자료(KDC ${mainKdc.code} ${mainKdc.name})를 표로 나란히 비교해 보면, 같은 조건에서도 어떤 기준을 우선했는지에 따라 결과가 크게 갈렸음을 객관적 사실로 확인할 수 있다.`,
+          `❺ 이처럼 공통점과 차이점을 체계적으로 정리하고 자료의 출처를 검증하면 "${frame.generalization}"라는 일반화 원리에 도달할 수 있다.`,
+          `❻ 앞으로 복잡한 주제를 만날 때도 여러 관점과 자료를 공정하게 비교하며 스스로 판단하는 비판적 탐구 습관을 길러야 한다고 생각한다.`,
+        ];
+      } else if (genre === 'cause') {
+        title = `[비문학 · 원인과 결과] '${topic}'의 인과 사슬과 해결 방향`;
+        paragraphs = [
+          `❶ 우리 사회와 자연에서 나타나는 '${topic}' 현상은 결코 우연히 발생하지 않는다. ${subjName} '${areaName}' 단원에서 탐구하듯, 모든 현상에는 복합적인 원인과 그에 따라 이어지는 연쇄적 결과가 얽혀 있다.`,
+          `❷ 가장 근본적인 원인은 '${k1}'의 변화에서 시작된다. '${k1}'의 균형이나 조건이 바뀌면 밀접하게 연결된 '${k2}'이(가) 즉시 영향을 받아 전체 '${concept1}'의 흐름이 달라진다.`,
+          `❸ 이어서 이러한 변화는 우리 생활의 '${k3}' 영역으로 확산되어 뚜렷한 '${concept2}'의 결과로 나타난다. 여러 조사 자료와 통계에서도 동일한 인과관계가 반복적으로 입증된다.`,
+          `❹ 따라서 문제를 근본적으로 해결하려면 드러난 결과만 임시로 덮기보다, 학교도서관(KDC ${mainKdc.code} ${mainKdc.name})의 다양한 자료와 객관적 근거를 교차 검토해 핵심 원인을 정확히 짚어 내야 한다.`,
+          `❺ 원인과 결과의 연결 고리를 구조적으로 이해할 때 "${frame.generalization}"라는 원리가 명확해지며, 앞으로 다가올 변화도 합리적으로 예측할 수 있다.`,
+          `❻ 우리는 일상 속 작은 선택이 어떤 결과로 이어질지 끝까지 살피며 '${topic}'의 문제를 지혜롭게 해결하는 태도를 가져야 한다.`,
+        ];
+      } else {
+        title = `[비문학 · 설명문] '${concept1}'과(와) '${concept2}'의 눈으로 바라본 ${topic}`;
+        paragraphs = [
+          `❶ 오늘날 우리가 살아가는 세상은 여러 분야가 서로 얽혀 빠르게 변하고 있습니다. 그래서 주변에서 일어나는 일들은 한 가지 이유나 단편적인 정보만으로는 온전히 설명하기 어렵습니다. ${subjName} '${areaName}' 단원의 중심 주제인 '${topic}' 역시 겉으로 드러난 현상만 보는 데 그치지 않고, 핵심 개념인 '${concept1}'과(와) '${concept2}'의 연결 관계를 함께 살펴보아야 바르게 이해할 수 있습니다.`,
+          `❷ 먼저 '${topic}'을(를) 이루는 핵심 요소인 '${k1}'과(와) '${k2}'이(가) 어떻게 이어져 있는지 살펴봅시다. 두 요소는 각각 따로 움직이는 것이 아니라 서로 영향을 주고받으며 전체를 함께 이루어 갑니다. 여러 조사 자료와 실제 기록을 비교해 보면, '${k1}'의 조건이 바뀔 때 '${k2}'의 모습과 역할도 함께 달라지면서 전체적인 '${concept1}'의 흐름이 결정된다는 사실을 분명히 알 수 있습니다.`,
+          `❸ 여기에 '${k3}'까지 더해지면 우리 생활에 나타나는 변화는 더욱 커집니다. 서로 다른 시대나 지역의 사례를 나란히 비교해 보면, 비슷한 '${k1}'의 변화를 겪더라도 사람들이 어떤 기준을 세우고 선택하느냐에 따라 바람직한 '${concept2}'(으)로 이어지기도 하고, 반대로 불편함이나 갈등이 커지기도 합니다. 즉, 좋은 결과를 만들려면 여러 요소가 고르게 조화를 이루도록 살피는 노력이 꼭 필요합니다.`,
+          `❹ 한편 '${topic}'에 대해서는 사람마다 서로 다른 의견과 입장이 나뉘기도 합니다. 당장 빠르고 편한 방법만 앞세우면 중요한 '${concept1}'의 원칙을 놓쳐 나중에 더 큰 문제가 생길 수 있습니다. 그래서 우리는 ${state.track === 'B' ? '서로 다른 관점이 담긴 여러 자료와 객관적 근거' : `학교도서관(KDC ${mainKdc.code} ${mainKdc.name})의 주제 도서와 공공 기관의 신뢰할 만한 자료`}를 함께 찾아 비교하고, 누가 언제 왜 만들었는지 꼼꼼히 확인하며 읽어야 합니다.`,
+          `❺ 이렇게 여러 사례의 사실을 모으고 근거를 따져 정리해 보면 "${frame.generalization}"라는 핵심 원리를 스스로 찾아낼 수 있습니다. 이 원리는 오늘 배운 단원뿐 아니라 앞으로 새로운 문제 상황을 만났을 때도 판단의 기준이 되어 줍니다.`,
+          `❻ 진짜 배움은 교실에서 찾은 원리를 우리 생활 속에 직접 적용해 볼 때 완성됩니다. 우리 모두가 '${topic}'에 담긴 '${concept1}'과(와) '${concept2}'의 가치를 깊이 이해하고, 학급과 지역사회의 문제를 함께 해결하는 책임감 있는 어린이 시민으로 자라나야 한다고 생각합니다.`,
+        ];
+      }
       factSentences = [
         `'${k1}'과(와) '${k2}'은(는) 서로 영향을 주고받으며 전체를 함께 이루어 가는 관계에 있습니다.`,
         `서로 다른 시대와 지역의 사례를 비교해 보면 어떤 기준을 선택하느냐에 따라 '${concept2}'의 결과가 달라진다는 사실을 알 수 있습니다.`,
@@ -439,9 +522,6 @@
       ];
     }
 
-    const kw = uniq([topic, concept1, concept2, k1, k2, k3]).filter(Boolean);
-
-    // 실전 도메인 코퍼스 엔진(ReadingCorpus)이 로드된 경우 실제 내용 중심 읽기 지문(행성, 화산, 화석, 생태계, 주장과 근거, 한글, 문학, 미디어·KDC, 우리고장, 민주주의, 경제, 한국사 등)을 우선 적용
     let finalTitle = title;
     let finalParagraphs = paragraphs;
     let finalVocab = buildVocabList(kw, topic, concept1, concept2, grade);
@@ -454,39 +534,149 @@
     };
 
     if (global.ReadingCorpus && typeof global.ReadingCorpus.buildDomainReadingPassage === 'function') {
-      const domainPassage = global.ReadingCorpus.buildDomainReadingPassage(kb, state);
+      const domainPassage = global.ReadingCorpus.buildDomainReadingPassage(kb, state, genre);
       if (domainPassage && Array.isArray(domainPassage.paragraphs) && domainPassage.paragraphs.length) {
         finalTitle = domainPassage.title || finalTitle;
         finalParagraphs = domainPassage.paragraphs;
-        if (Array.isArray(domainPassage.vocab) && domainPassage.vocab.length) {
-          finalVocab = domainPassage.vocab;
-        }
-        if (Array.isArray(domainPassage.factSentences) && domainPassage.factSentences.length) {
-          finalFacts = domainPassage.factSentences;
-        }
-        if (Array.isArray(domainPassage.opinionSentences) && domainPassage.opinionSentences.length) {
-          finalOpinions = domainPassage.opinionSentences;
-        }
-        if (domainPassage.questions && domainPassage.questions.factual) {
-          finalQuestions = domainPassage.questions;
-        }
+        if (Array.isArray(domainPassage.vocab) && domainPassage.vocab.length) finalVocab = domainPassage.vocab;
+        if (Array.isArray(domainPassage.factSentences) && domainPassage.factSentences.length) finalFacts = domainPassage.factSentences;
+        if (Array.isArray(domainPassage.opinionSentences) && domainPassage.opinionSentences.length) finalOpinions = domainPassage.opinionSentences;
+        if (domainPassage.questions && domainPassage.questions.factual) finalQuestions = domainPassage.questions;
       }
     }
+
+    const genreObj = TEXT_GENRES.find(g => g.id === genre) || TEXT_GENRES[0];
+    return {
+      genre,
+      genreName: genreObj.name,
+      title: finalTitle,
+      paragraphs: finalParagraphs,
+      vocab: finalVocab,
+      factSentences: finalFacts,
+      opinionSentences: finalOpinions,
+      questions: finalQuestions,
+    };
+  }
+
+  /* ---------------- 학년별(1~6학년)·다중 장르 맞춤형 수업용 텍스트 생성 ---------------- */
+  function generateReadingText(kb, state) {
+    const grade = +state.grade || 4;
+    const band = gradeBandOf(grade);
+    const subj = state.subjectKey ? kb.subjectByKey[state.subjectKey] : null;
+    const area = subj && state.areaId ? subj.areas.find(a => a.id === state.areaId) : (subj ? subj.areas[0] : null);
+    const libStd = (kb.library.standards || []).find(s => s.code === state.libStdCode) || (kb.library.standards || [])[0];
+    const frame = suggestConceptualFrame(kb, state);
+
+    const topic = resolveEffectiveTopic(kb, state, frame);
+    const concept1 = state.concept1 || frame.concept1;
+    const concept2 = state.concept2 || frame.concept2;
+    const activeGenres = (Array.isArray(state.genres) && state.genres.length)
+      ? uniq(state.genres).filter(id => TEXT_GENRES.some(g => g.id === id))
+      : [state.genre || 'expository'];
+    const genreList = activeGenres.length ? activeGenres : ['expository'];
+    const primaryGenre = genreList[0];
+
+    const subjName = state.track === 'C' ? '도서관과 정보생활' : (subj ? subj.short : '초등 탐구');
+    const areaName = state.track === 'C' ? (libStd ? libStd.areaName : '정보탐색과 도서관') : (area ? area.name : '핵심 탐구');
+    const kList = (state.knowledge && state.knowledge.length ? state.knowledge : (area ? area.knowledge : [])).slice(0, 3);
+    const k1 = kList[0] || topic;
+    const k2 = kList[1] || concept1;
+    const k3 = kList[2] || concept2;
+    const kdcList = recommendKDC(state.subjectKey || 'korean', areaName, `${topic} ${k1} ${k2}`);
+    const mainKdc = kdcList[0] || { code: '000', name: '총류', sub: '' };
+    const kw = uniq([topic, concept1, concept2, k1, k2, k3]).filter(Boolean);
+
+    if (state.customText && state.customText.trim().length > 20) {
+      const rawParas = state.customText.trim().split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+      const sents = sentences(state.customText);
+      const customKw = keywords(state.customText, 6, [topic, concept1, concept2, k1, k2]);
+      const facts = sents.filter(s => /(이다|있다|된다|나타난다|이루어진다|포함한다|사용한다|나뉜다|밝혀졌다)/.test(s)).slice(0, 2);
+      const opinions = sents.filter(s => /(해야 한다|중요하다|생각한다|바람직하다|필요하다|좋다|아름답다|소중하다)/.test(s)).slice(0, 2);
+      const finalParas = rawParas.length ? rawParas : [state.customText.trim()];
+      const genreLabel = genreList.map(id => (TEXT_GENRES.find(g => g.id === id) || TEXT_GENRES[0]).name).join(' + ');
+      return {
+        isCustom: true,
+        grade,
+        title: state.customTextTitle || `[탐구 읽기 자료] ${topic}`,
+        subtitle: `${grade}학년 · ${subjName} (${areaName}) 맞춤 읽기 자료`,
+        genre: primaryGenre,
+        genres: genreList,
+        genreName: genreLabel,
+        gradeBand: band,
+        paragraphs: finalParas,
+        passages: [{ label: '직접 입력 자료', genre: primaryGenre, genreName: genreLabel, title: state.customTextTitle || topic, paragraphs: finalParas }],
+        stats: computeReadingTextStats(finalParas, grade),
+        vocab: buildVocabList(customKw, topic, concept1, concept2, grade),
+        factSentences: facts.length ? facts : [sents[0] || `${josa(topic, '은')} 여러 요소가 연결되어 나타나는 현상이다.`, sents[1] || `${josa(k1, '은')} 구체적인 사례를 통해 관찰할 수 있다.`],
+        opinionSentences: opinions.length ? opinions : [`우리는 ${josa(topic, '을')} 더욱 소중하게 여기고 바르게 실천해야 한다.`, `${josa(concept1, '을')} 지키는 일은 우리 모두에게 가장 중요한 과제라고 생각한다.`],
+        source: {
+          kdcCode: mainKdc.code,
+          kdcName: mainKdc.name,
+          kdcSub: mainKdc.sub || '',
+          searchQuery: topic,
+        },
+        questions: {
+          factual: `글에서 설명하는 '${topic}'의 핵심 특징이나 주요 내용은 무엇인가요?`,
+          inferential: `글의 내용을 바탕으로 볼 때, '${concept1}'과(와) '${concept2}'은(는) 어떤 관계가 있나요?`,
+          critical: `글쓴이의 생각에 동의하나요? 오늘 읽은 내용을 우리 생활에 어떻게 적용할 수 있을지 써 보세요.`,
+        },
+        keywords: customKw.length ? customKw : [topic, concept1, concept2, k1],
+      };
+    }
+
+    const ctx = { grade, subjName, areaName, topic, concept1, concept2, k1, k2, k3, mainKdc, frame, kw };
+    const builtPassages = genreList.map((gId, idx) => {
+      const built = buildSingleGenreReading(kb, state, gId, ctx);
+      const trimmedParas = genreList.length >= 2 && built.paragraphs.length > 3
+        ? built.paragraphs.slice(0, 3)
+        : built.paragraphs;
+      return {
+        label: genreList.length >= 2 ? `자료 ${idx + 1}` : '읽기 자료',
+        genre: gId,
+        genreName: built.genreName,
+        title: built.title,
+        paragraphs: trimmedParas,
+        vocab: built.vocab,
+        factSentences: built.factSentences,
+        opinionSentences: built.opinionSentences,
+        questions: built.questions,
+      };
+    });
+
+    const first = builtPassages[0];
+    const combinedGenreName = builtPassages.map(p => p.genreName).join(' + ');
+    const finalTitle = builtPassages.length >= 2
+      ? `[비교 읽기 자료 ${builtPassages.length}종] ${topic}`
+      : first.title;
+
+    const finalParagraphs = builtPassages.length >= 2
+      ? builtPassages.flatMap(p => [`【${p.label} · ${p.genreName}】 ${p.title}`, ...p.paragraphs])
+      : first.paragraphs;
+
+    const finalQuestions = builtPassages.length >= 2
+      ? {
+          factual: first.questions.factual,
+          inferential: `[자료 비교] '${builtPassages[0].label}(${builtPassages[0].genreName})'과 '${builtPassages[1].label}(${builtPassages[1].genreName})'은 같은 주제 '${topic}'을(를) 어떤 형식과 관점으로 다르게 전달하고 있나요?`,
+          critical: `[목적별 선택] 나의 탐구 목적에 더 알맞은 자료는 무엇이며, 그 까닭과 출처 확인 방법을 써 보세요.`,
+        }
+      : first.questions;
 
     const baseText = {
       isCustom: false,
       isAiGenerated: false,
       grade,
       title: finalTitle,
-      subtitle: `${grade}학년(${band}학년군) · ${subjName} (${areaName}) · ${(TEXT_GENRES.find(g => g.id === genre) || TEXT_GENRES[0]).name}`,
-      genre,
-      genreName: (TEXT_GENRES.find(g => g.id === genre) || TEXT_GENRES[0]).name,
+      subtitle: `${grade}학년(${band}학년군) · ${subjName} (${areaName}) · ${combinedGenreName}`,
+      genre: primaryGenre,
+      genres: genreList,
+      genreName: combinedGenreName,
       gradeBand: band,
       paragraphs: finalParagraphs,
+      passages: builtPassages,
       stats: computeReadingTextStats(finalParagraphs, grade),
-      vocab: finalVocab,
-      factSentences: finalFacts,
-      opinionSentences: finalOpinions,
+      vocab: first.vocab,
+      factSentences: first.factSentences,
+      opinionSentences: first.opinionSentences,
       source: {
         kdcCode: mainKdc.code,
         kdcName: mainKdc.name,
@@ -502,6 +692,7 @@
       baseText.isAiGenerated = true;
       baseText.title = ai.title || baseText.title;
       baseText.paragraphs = ai.paragraphs;
+      baseText.passages = [{ label: 'AI 맞춤 자료', genre: primaryGenre, genreName: combinedGenreName, title: baseText.title, paragraphs: ai.paragraphs }];
       baseText.stats = computeReadingTextStats(baseText.paragraphs, grade);
       if (Array.isArray(ai.vocab) && ai.vocab.length) baseText.vocab = ai.vocab;
       if (Array.isArray(ai.factSentences) && ai.factSentences.length) baseText.factSentences = ai.factSentences;
@@ -518,22 +709,28 @@
     return baseText;
   }
 
-  /* ---------------- 전략 객체 조회 + 학년 적합성 검증 + 플레이스홀더 치환 ---------------- */
+  /* ---------------- 전략 객체 조회 + Step 3(개념탐구) & Step 4(정보·독서) 통합 + 학년 적합성 검증 ---------------- */
   function resolveStrategies(state, kb) {
     const grade = +state.grade || 4;
     const isSuitable = s => !global.StrategyCatalog.isGradeSuitable || global.StrategyCatalog.isGradeSuitable(s, grade);
-    const rawIds = (state.selectedStrategies && state.selectedStrategies.length)
-      ? state.selectedStrategies
+    const maxCount = (state.track === 'A' && state.scheduleModel === 'split_2session') ? 4 : 3;
+
+    const inquiryIds = Array.isArray(state.selectedInquiryStrategies) ? state.selectedInquiryStrategies : [];
+    const infoReadIds = Array.isArray(state.selectedStrategies) ? state.selectedStrategies : [];
+    const combinedIds = uniq([...inquiryIds, ...infoReadIds]);
+
+    const rawIds = combinedIds.length
+      ? combinedIds
       : global.Recommender.recommendStrategySet(kb, state);
     const list = uniq(rawIds)
       .map(id => global.StrategyCatalog.byId[id])
       .filter(s => s && isSuitable(s))
-      .slice(0, 3);
+      .slice(0, maxCount);
     if (!list.length) {
       const fallbackIds = global.Recommender.recommendStrategySet(kb, state);
       fallbackIds.forEach(id => {
         const s = global.StrategyCatalog.byId[id];
-        if (s && isSuitable(s) && list.length < 3) list.push(s);
+        if (s && isSuitable(s) && list.length < maxCount) list.push(s);
       });
     }
     if (!list.length) {
@@ -584,7 +781,7 @@
 
     const frame = suggestConceptualFrame(kb, state);
 
-    const topic = state.topic || frame.topic;
+    const topic = resolveEffectiveTopic(kb, state, frame);
     const concept1 = state.concept1 || frame.concept1;
     const concept2 = state.concept2 || frame.concept2;
     const question = state.conceptualQ || frame.conceptualQ;
