@@ -82,7 +82,18 @@
   function canDo(skill) {
     const s = String(skill || '').trim();
     if (/하기$/.test(s)) return s.replace(/하기$/, '할 수 있다');
-    if (/기$/.test(s)) return s.replace(/기$/, '을 수 있다');
+    if (/[가-힣]기$/.test(s)) {
+      const stem = s.slice(0, -1);
+      const head = stem.slice(0, -1);
+      const last = stem.slice(-1);
+      const irregular = { '듣': '들을', '짓': '지을', '돕': '도울', '눕': '누울', '걷': '걸을', '묻': '물을', '굽': '구울' };
+      if (irregular[last]) return `${head}${irregular[last]} 수 있다`;
+      const code = last.charCodeAt(0) - 0xAC00;
+      const jong = code % 28;
+      if (jong === 0) return `${head}${String.fromCharCode(0xAC00 + code + 8)} 수 있다`; // 그리기 → 그릴
+      if (jong === 8) return `${stem} 수 있다`;                                          // 만들기 → 만들
+      return `${stem}을 수 있다`;                                                        // 찾기 → 찾을
+    }
     return s + '을(를) 할 수 있다';
   }
 
@@ -91,5 +102,38 @@
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function today() { const d = new Date(); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}.`; }
 
-  global.Util = { hasBatchim, josa, fill, esc, sentences, keywords, stripJosa, canDo, uid, uniq, clone, today };
+
+  /* "'생태계'을(를)" 처럼 남은 병기 조사를 앞말의 받침에 맞게 하나로 정리 */
+  const PAIR_JOSA = [
+    ['은\\(는\\)|는\\(은\\)|\\(은\\)는', '은', '는'],
+    ['이\\(가\\)|가\\(이\\)|\\(이\\)가', '이', '가'],
+    ['을\\(를\\)|를\\(을\\)|\\(을\\)를', '을', '를'],
+    ['과\\(와\\)|와\\(과\\)|\\(과\\)와', '과', '와'],
+    ['으로\\(로\\)|\\(으\\)로', '으로', '로'],
+    ['이\\(라\\)', '이라', '라'],
+  ];
+  const CLOSERS = "((?:<\\/[a-z0-9]+>|[\\s]?\\([^()<>]{0,30}\\)|['\"’”」』\\]】)?!.…]|&quot;|&#39;)*)";
+  function fixJosa(str) {
+    let out = String(str);
+    PAIR_JOSA.forEach(([pat, withB, noB]) => {
+      out = out.replace(new RegExp(`([가-힣A-Za-z0-9])${CLOSERS}(?:${pat})`, 'g'), (m, ch, closers) => {
+        const b = hasBatchim(ch);
+        if (withB === '으로') return ch + closers + (b && !rieul(ch) ? withB : noB);
+        return ch + closers + (b ? withB : noB);
+      });
+    });
+    return out;
+  }
+  function deepFixJosa(v) {
+    if (typeof v === 'string') return fixJosa(v);
+    if (Array.isArray(v)) return v.map(deepFixJosa);
+    if (v && Object.getPrototypeOf(v) === Object.prototype) {
+      const o = {};
+      Object.keys(v).forEach(k => { o[k] = deepFixJosa(v[k]); });
+      return o;
+    }
+    return v;
+  }
+
+  global.Util = { fixJosa, deepFixJosa, hasBatchim, josa, fill, esc, sentences, keywords, stripJosa, canDo, uid, uniq, clone, today };
 })(window);

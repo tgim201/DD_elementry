@@ -46,7 +46,7 @@ ex:ProcessSkill owl:disjointWith ex:ValueAttitude .
 ex:Mathematics a ex:Subject ;
     rdfs:label "수학"@ko ;
     ex:description "수학적 개념, 원리, 법칙을 이해하고 수학적 사고력과 문제해결력을 길러 합리적으로 판단하는 교과"@ko ;
-    ex:hasArea ex:NumberOperations, ex:GeometryMeasurement, ex:PatternsRelationships, ex:DataPossibility .
+    ex:hasArea ex:NumberOperations, ex:PatternsRelationships, ex:GeometryMeasurement, ex:DataPossibility .
 
 # --- 교과 역량 인스턴스 ---
 ex:Comp_1 a ex:Competency ;

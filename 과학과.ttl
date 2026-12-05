@@ -46,7 +46,7 @@ ex:ProcessSkill owl:disjointWith ex:ValueAttitude .
 ex:Science a ex:Subject ;
     rdfs:label "과학"@ko ;
     ex:description "자연 현상에 대한 호기심을 바탕으로 과학적 소양을 기르고 탐구 능력을 함양하는 교과"@ko ;
-    ex:hasArea ex:MovementEnergy, ex:MatterMatterChange, ex:LifeEcosystem, ex:EarthSpace .
+    ex:hasArea ex:MovementEnergy, ex:MatterMatterChange, ex:LifeEcosystem, ex:EarthSpace, ex:ScienceSociety .
 
 # --- 교과 역량 인스턴스 ---
 ex:Comp_1 a ex:Competency ;
@@ -270,3 +270,35 @@ ex:EarthSpace_Skill_3 a ex:ProcessSkill ;
     rdfs:label "천체 관측 및 모델링하기"@ko ;
     ex:gradeBand "초등"@ko .
 ex:EarthSpace ex:hasContentElement ex:EarthSpace_Skill_3 .
+
+# [영역] 과학과 사회
+ex:ScienceSociety a ex:LearningArea ;
+    rdfs:label "과학과 사회"@ko .
+ex:ScienceSociety_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "과학과 사회 핵심 아이디어 1"@ko ;
+    ex:description "과학은 감염병, 기후변화, 자원과 에너지 같은 사회 문제를 이해하고 해결 방법을 찾는 데 기여한다."@ko .
+ex:ScienceSociety ex:hasCoreIdea ex:ScienceSociety_CoreIdea_1 .
+ex:ScienceSociety_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "감염병과 건강한 생활"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ScienceSociety ex:hasContentElement ex:ScienceSociety_Elem_1_1 .
+ex:ScienceSociety_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "기후변화와 우리 생활"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ScienceSociety ex:hasContentElement ex:ScienceSociety_Elem_1_2 .
+ex:ScienceSociety_Elem_1_3 a ex:KnowledgeUnderstanding ;
+    rdfs:label "자원과 에너지의 이용"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ScienceSociety ex:hasContentElement ex:ScienceSociety_Elem_1_3 .
+ex:ScienceSociety_Elem_1_4 a ex:KnowledgeUnderstanding ;
+    rdfs:label "과학과 진로"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ScienceSociety ex:hasContentElement ex:ScienceSociety_Elem_1_4 .
+ex:ScienceSociety_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "과학 관련 사회 문제 조사하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ScienceSociety ex:hasContentElement ex:ScienceSociety_Skill_1 .
+ex:ScienceSociety_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "대응 방법 토의하고 실천하기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:ScienceSociety ex:hasContentElement ex:ScienceSociety_Skill_2 .

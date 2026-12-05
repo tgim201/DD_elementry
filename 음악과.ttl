@@ -46,7 +46,7 @@ ex:ProcessSkill owl:disjointWith ex:ValueAttitude .
 ex:Music a ex:Subject ;
     rdfs:label "음악"@ko ;
     ex:description "음악적 감수성과 창의적 표현력을 기르고 음악 문화를 향유하며 소통하는 교과"@ko ;
-    ex:hasArea ex:MusicExpression, ex:MusicCreation, ex:MusicAppreciation, ex:MusicEverydayLife .
+    ex:hasArea ex:MusicExpression, ex:MusicAppreciation, ex:MusicCreation .
 
 # --- 교과 역량 인스턴스 ---
 ex:Comp_1 a ex:Competency ;
@@ -69,7 +69,7 @@ ex:Music ex:developsCompetency ex:Comp_4 .
 # --- 내용 영역 및 핵심 아이디어, 내용 요소 ---
 # [영역] 연주(가창·기악)
 ex:MusicExpression a ex:LearningArea ;
-    rdfs:label "연주(가창·기악)"@ko .
+    rdfs:label "연주"@ko .
 ex:MusicExpression_CoreIdea_1 a ex:CoreIdea ;
     rdfs:label "연주(가창·기악) 핵심 아이디어 1"@ko ;
     ex:description "노래 부르기와 악기 연주는 음악 요소를 신체와 악기로 구현하는 표현 활동이다."@ko .
@@ -212,49 +212,39 @@ ex:MusicAppreciation_Skill_3 a ex:ProcessSkill ;
 ex:MusicAppreciation ex:hasContentElement ex:MusicAppreciation_Skill_3 .
 
 # [영역] 생활화
-ex:MusicEverydayLife a ex:LearningArea ;
-    rdfs:label "생활화"@ko .
-ex:MusicEverydayLife_CoreIdea_1 a ex:CoreIdea ;
-    rdfs:label "생활화 핵심 아이디어 1"@ko ;
-    ex:description "음악은 개인의 정서 함양과 공동체의 화합을 이끄는 생활 속 문화이다."@ko .
-ex:MusicEverydayLife ex:hasCoreIdea ex:MusicEverydayLife_CoreIdea_1 .
 ex:MusicEverydayLife_Elem_1_1 a ex:KnowledgeUnderstanding ;
     rdfs:label "생활 속 행사 음악"@ko ;
     ex:gradeBand "초등"@ko .
-ex:MusicEverydayLife ex:hasContentElement ex:MusicEverydayLife_Elem_1_1 .
+ex:MusicAppreciation ex:hasContentElement ex:MusicEverydayLife_Elem_1_1 .
 ex:MusicEverydayLife_Elem_1_2 a ex:KnowledgeUnderstanding ;
     rdfs:label "음악을 통한 치유와 휴식"@ko ;
     ex:gradeBand "초등"@ko .
-ex:MusicEverydayLife ex:hasContentElement ex:MusicEverydayLife_Elem_1_2 .
+ex:MusicAppreciation ex:hasContentElement ex:MusicEverydayLife_Elem_1_2 .
 ex:MusicEverydayLife_Elem_1_3 a ex:KnowledgeUnderstanding ;
     rdfs:label "교내외 음악 축제"@ko ;
     ex:gradeBand "초등"@ko .
-ex:MusicEverydayLife ex:hasContentElement ex:MusicEverydayLife_Elem_1_3 .
-ex:MusicEverydayLife_CoreIdea_2 a ex:CoreIdea ;
-    rdfs:label "생활화 핵심 아이디어 2"@ko ;
-    ex:description "음악 저작권을 보호하고 바른 관람 예절을 실천하는 문화 시민으로 성장한다."@ko .
-ex:MusicEverydayLife ex:hasCoreIdea ex:MusicEverydayLife_CoreIdea_2 .
+ex:MusicAppreciation ex:hasContentElement ex:MusicEverydayLife_Elem_1_3 .
 ex:MusicEverydayLife_Elem_2_1 a ex:KnowledgeUnderstanding ;
     rdfs:label "공연 관람 에티켓"@ko ;
     ex:gradeBand "초등"@ko .
-ex:MusicEverydayLife ex:hasContentElement ex:MusicEverydayLife_Elem_2_1 .
+ex:MusicAppreciation ex:hasContentElement ex:MusicEverydayLife_Elem_2_1 .
 ex:MusicEverydayLife_Elem_2_2 a ex:KnowledgeUnderstanding ;
     rdfs:label "음악 저작권 존중"@ko ;
     ex:gradeBand "초등"@ko .
-ex:MusicEverydayLife ex:hasContentElement ex:MusicEverydayLife_Elem_2_2 .
+ex:MusicCreation ex:hasContentElement ex:MusicEverydayLife_Elem_2_2 .
 ex:MusicEverydayLife_Elem_2_3 a ex:KnowledgeUnderstanding ;
     rdfs:label "지속적인 음악 활동 참여"@ko ;
     ex:gradeBand "초등"@ko .
-ex:MusicEverydayLife ex:hasContentElement ex:MusicEverydayLife_Elem_2_3 .
+ex:MusicExpression ex:hasContentElement ex:MusicEverydayLife_Elem_2_3 .
 ex:MusicEverydayLife_Skill_1 a ex:ProcessSkill ;
     rdfs:label "공연 관람 예절 지키기"@ko ;
     ex:gradeBand "초등"@ko .
-ex:MusicEverydayLife ex:hasContentElement ex:MusicEverydayLife_Skill_1 .
+ex:MusicAppreciation ex:hasContentElement ex:MusicEverydayLife_Skill_1 .
 ex:MusicEverydayLife_Skill_2 a ex:ProcessSkill ;
     rdfs:label "음악 플레이리스트 만들기"@ko ;
     ex:gradeBand "초등"@ko .
-ex:MusicEverydayLife ex:hasContentElement ex:MusicEverydayLife_Skill_2 .
+ex:MusicAppreciation ex:hasContentElement ex:MusicEverydayLife_Skill_2 .
 ex:MusicEverydayLife_Skill_3 a ex:ProcessSkill ;
     rdfs:label "음악 봉사 및 발표회 참여하기"@ko ;
     ex:gradeBand "초등"@ko .
-ex:MusicEverydayLife ex:hasContentElement ex:MusicEverydayLife_Skill_3 .
+ex:MusicExpression ex:hasContentElement ex:MusicEverydayLife_Skill_3 .

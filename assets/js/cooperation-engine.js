@@ -681,7 +681,18 @@
       // 2차시 분리 협력형: 1차시 교과교사 주도(40분, 활동 1개 집중) + 2차시 사서교사 주도(40분, 활동 1개 집중)
       const strats = basePlan.strategies || [];
       const s1 = strats[0] || (updatedTimeline[1] && updatedTimeline[1].strategy) || { name: '핵심 탐구', prompts: [], act: '핵심 개념을 정리한다.' };
-      const s2 = strats[1] || s1;
+      const n = strats.length;
+      // 4개를 고르면 차시마다 2개씩: 1차시(s1, s1b) · 2차시(s2, s2b)
+      const s1b = n >= 4 ? strats[1] : s1;
+      const s2 = n >= 4 ? strats[2] : (strats[1] || s1);
+      const s2b = n >= 4 ? strats[3] : (n === 3 ? strats[2] : s2);
+      const wsNo = st => ['①', '②', '③', '④'][Math.max(0, strats.findIndex(x => x.id === st.id))];
+      const extraRow = (row, st) => {
+        row.strategy = st;
+        row.subPhase += ` · 【${st.name}】`;
+        row.studentActivity.push(`• 【${st.name}】 ${st.act || '활동지에 내용을 정리한다.'}`);
+        row.materials.push(`활동지 ${wsNo(st)} (${st.name})`);
+      };
       const primaryAct = infoActivities[0] || INFO_ACTIVITIES_8.info_search;
       const secondaryAct = infoActivities[1] || primaryAct;
       const toolName = picratIntegration.toolExamples[0] || '공유 활동 보드';
@@ -727,7 +738,7 @@
             `• 읽기 자료(「${rTitle}」)를 천천히 읽으며 핵심 내용에 표시한다.`,
             `• ${s1.act || '활동지 ①에 핵심 내용을 정리한다.'}`,
           ],
-          materials: [`수업용 읽기 자료`, `활동지 ① (${s1.name})`],
+          materials: [`수업용 읽기 자료`, `활동지 ${wsNo(s1)} (${s1.name})`],
           assessment: `읽기 자료 핵심 사실 파악 및 개념 정리 관찰`,
         },
         {
@@ -789,7 +800,7 @@
               : `• 주제 서가에서 찾은 책의 핵심 정보를 비교·정리하고 참고한 책의 출처를 적는다.`,
             `• ${s2.act || '활동지에 탐구 내용을 정리한다.'}`,
           ],
-          materials: [isLowGrade ? `주제 그림책 꾸러미` : `${kdcCodes} 주제 도서 꾸러미`, `활동지 ② (${s2.name})`, toolName],
+          materials: [isLowGrade ? `주제 그림책 꾸러미` : `${kdcCodes} 주제 도서 꾸러미`, `활동지 ${wsNo(s2)} (${s2.name})`, toolName],
           assessment: isLowGrade ? `주제 책 찾기 및 내용 정리 관찰` : `자료 탐색·정리 완성도 및 출처 표기 확인`,
         },
         {
@@ -810,6 +821,8 @@
           assessment: `핵심 원리 이해 및 출처·자기점검 평가`,
         },
       ];
+      if (s1b.id !== s1.id) extraRow(updatedTimeline[2], s1b);
+      if (s2b.id !== s2.id) extraRow(updatedTimeline[5], s2b);
     } else if (basePlan.track === 'A' && updatedTimeline.length === 4 && !basePlan.isAiGenerated) {
       const [m1, m2, m3, m4] = scheduleModel.phaseMinutes;
       const primaryAct = infoActivities[0] || INFO_ACTIVITIES_8.info_search;

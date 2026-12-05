@@ -46,7 +46,7 @@ ex:ProcessSkill owl:disjointWith ex:ValueAttitude .
 ex:PhysicalEducation a ex:Subject ;
     rdfs:label "체육"@ko ;
     ex:description "신체활동 가치를 내면화하여 건강을 증진하고 스포츠 정신과 안전 의식을 함양하는 교과"@ko ;
-    ex:hasArea ex:HealthMovement, ex:ChallengeMovement, ex:CompetitionMovement, ex:ExpressionMovement, ex:SafetyMovement .
+    ex:hasArea ex:HealthMovement, ex:ChallengeMovement, ex:ExpressionMovement .
 
 # --- 교과 역량 인스턴스 ---
 ex:Comp_1 a ex:Competency ;
@@ -69,7 +69,7 @@ ex:PhysicalEducation ex:developsCompetency ex:Comp_4 .
 # --- 내용 영역 및 핵심 아이디어, 내용 요소 ---
 # [영역] 건강
 ex:HealthMovement a ex:LearningArea ;
-    rdfs:label "건강"@ko .
+    rdfs:label "운동"@ko .
 ex:HealthMovement_CoreIdea_1 a ex:CoreIdea ;
     rdfs:label "건강 핵심 아이디어 1"@ko ;
     ex:description "건강은 신체적, 정신적, 사회적 안녕을 포괄하며 규칙적인 운동으로 유지된다."@ko .
@@ -117,7 +117,7 @@ ex:HealthMovement ex:hasContentElement ex:HealthMovement_Skill_3 .
 
 # [영역] 도전
 ex:ChallengeMovement a ex:LearningArea ;
-    rdfs:label "도전"@ko .
+    rdfs:label "스포츠"@ko .
 ex:ChallengeMovement_CoreIdea_1 a ex:CoreIdea ;
     rdfs:label "도전 핵심 아이디어 1"@ko ;
     ex:description "도전 활동은 자신의 한계를 극복하고 목표를 달성하는 과정에서 성취감을 준다."@ko .
@@ -164,52 +164,50 @@ ex:ChallengeMovement_Skill_3 a ex:ProcessSkill ;
 ex:ChallengeMovement ex:hasContentElement ex:ChallengeMovement_Skill_3 .
 
 # [영역] 경쟁
-ex:CompetitionMovement a ex:LearningArea ;
-    rdfs:label "경쟁"@ko .
 ex:CompetitionMovement_CoreIdea_1 a ex:CoreIdea ;
     rdfs:label "경쟁 핵심 아이디어 1"@ko ;
     ex:description "경쟁 활동은 팀워크와 전략을 통해 상호작용하며 페어플레이 정신을 함양한다."@ko .
-ex:CompetitionMovement ex:hasCoreIdea ex:CompetitionMovement_CoreIdea_1 .
+ex:ChallengeMovement ex:hasCoreIdea ex:CompetitionMovement_CoreIdea_1 .
 ex:CompetitionMovement_Elem_1_1 a ex:KnowledgeUnderstanding ;
     rdfs:label "영역형 경쟁(축구, 농구)"@ko ;
     ex:gradeBand "초등"@ko .
-ex:CompetitionMovement ex:hasContentElement ex:CompetitionMovement_Elem_1_1 .
+ex:ChallengeMovement ex:hasContentElement ex:CompetitionMovement_Elem_1_1 .
 ex:CompetitionMovement_Elem_1_2 a ex:KnowledgeUnderstanding ;
     rdfs:label "필드형 경쟁(발야구, 티볼)"@ko ;
     ex:gradeBand "초등"@ko .
-ex:CompetitionMovement ex:hasContentElement ex:CompetitionMovement_Elem_1_2 .
+ex:ChallengeMovement ex:hasContentElement ex:CompetitionMovement_Elem_1_2 .
 ex:CompetitionMovement_Elem_1_3 a ex:KnowledgeUnderstanding ;
     rdfs:label "네트형 경쟁(배드민턴)"@ko ;
     ex:gradeBand "초등"@ko .
-ex:CompetitionMovement ex:hasContentElement ex:CompetitionMovement_Elem_1_3 .
+ex:ChallengeMovement ex:hasContentElement ex:CompetitionMovement_Elem_1_3 .
 ex:CompetitionMovement_CoreIdea_2 a ex:CoreIdea ;
     rdfs:label "경쟁 핵심 아이디어 2"@ko ;
     ex:description "규칙을 준수하고 상대방을 배려하며 승패를 겸허히 수용하는 태도를 기른다."@ko .
-ex:CompetitionMovement ex:hasCoreIdea ex:CompetitionMovement_CoreIdea_2 .
+ex:ChallengeMovement ex:hasCoreIdea ex:CompetitionMovement_CoreIdea_2 .
 ex:CompetitionMovement_Elem_2_1 a ex:KnowledgeUnderstanding ;
     rdfs:label "경기 전략 수립"@ko ;
     ex:gradeBand "초등"@ko .
-ex:CompetitionMovement ex:hasContentElement ex:CompetitionMovement_Elem_2_1 .
+ex:ChallengeMovement ex:hasContentElement ex:CompetitionMovement_Elem_2_1 .
 ex:CompetitionMovement_Elem_2_2 a ex:KnowledgeUnderstanding ;
     rdfs:label "역할 분담과 소통"@ko ;
     ex:gradeBand "초등"@ko .
-ex:CompetitionMovement ex:hasContentElement ex:CompetitionMovement_Elem_2_2 .
+ex:ChallengeMovement ex:hasContentElement ex:CompetitionMovement_Elem_2_2 .
 ex:CompetitionMovement_Elem_2_3 a ex:KnowledgeUnderstanding ;
     rdfs:label "스포츠맨십 발휘"@ko ;
     ex:gradeBand "초등"@ko .
-ex:CompetitionMovement ex:hasContentElement ex:CompetitionMovement_Elem_2_3 .
+ex:ChallengeMovement ex:hasContentElement ex:CompetitionMovement_Elem_2_3 .
 ex:CompetitionMovement_Skill_1 a ex:ProcessSkill ;
     rdfs:label "공 다루기 및 패스하기"@ko ;
     ex:gradeBand "초등"@ko .
-ex:CompetitionMovement ex:hasContentElement ex:CompetitionMovement_Skill_1 .
+ex:ChallengeMovement ex:hasContentElement ex:CompetitionMovement_Skill_1 .
 ex:CompetitionMovement_Skill_2 a ex:ProcessSkill ;
     rdfs:label "경기 전략 적용하기"@ko ;
     ex:gradeBand "초등"@ko .
-ex:CompetitionMovement ex:hasContentElement ex:CompetitionMovement_Skill_2 .
+ex:ChallengeMovement ex:hasContentElement ex:CompetitionMovement_Skill_2 .
 ex:CompetitionMovement_Skill_3 a ex:ProcessSkill ;
     rdfs:label "심판 판정 수용 및 상호 존중하기"@ko ;
     ex:gradeBand "초등"@ko .
-ex:CompetitionMovement ex:hasContentElement ex:CompetitionMovement_Skill_3 .
+ex:ChallengeMovement ex:hasContentElement ex:CompetitionMovement_Skill_3 .
 
 # [영역] 표현
 ex:ExpressionMovement a ex:LearningArea ;
@@ -260,49 +258,47 @@ ex:ExpressionMovement_Skill_3 a ex:ProcessSkill ;
 ex:ExpressionMovement ex:hasContentElement ex:ExpressionMovement_Skill_3 .
 
 # [영역] 안전
-ex:SafetyMovement a ex:LearningArea ;
-    rdfs:label "안전"@ko .
 ex:SafetyMovement_CoreIdea_1 a ex:CoreIdea ;
     rdfs:label "안전 핵심 아이디어 1"@ko ;
     ex:description "신체활동과 일상생활의 안전 수칙을 준수하여 사고를 미연에 방지한다."@ko .
-ex:SafetyMovement ex:hasCoreIdea ex:SafetyMovement_CoreIdea_1 .
+ex:HealthMovement ex:hasCoreIdea ex:SafetyMovement_CoreIdea_1 .
 ex:SafetyMovement_Elem_1_1 a ex:KnowledgeUnderstanding ;
     rdfs:label "운동장·체육관 안전"@ko ;
     ex:gradeBand "초등"@ko .
-ex:SafetyMovement ex:hasContentElement ex:SafetyMovement_Elem_1_1 .
+ex:HealthMovement ex:hasContentElement ex:SafetyMovement_Elem_1_1 .
 ex:SafetyMovement_Elem_1_2 a ex:KnowledgeUnderstanding ;
     rdfs:label "수상 안전 및 생존 수영"@ko ;
     ex:gradeBand "초등"@ko .
-ex:SafetyMovement ex:hasContentElement ex:SafetyMovement_Elem_1_2 .
+ex:HealthMovement ex:hasContentElement ex:SafetyMovement_Elem_1_2 .
 ex:SafetyMovement_Elem_1_3 a ex:KnowledgeUnderstanding ;
     rdfs:label "응급처치와 심폐소생술"@ko ;
     ex:gradeBand "초등"@ko .
-ex:SafetyMovement ex:hasContentElement ex:SafetyMovement_Elem_1_3 .
+ex:HealthMovement ex:hasContentElement ex:SafetyMovement_Elem_1_3 .
 ex:SafetyMovement_CoreIdea_2 a ex:CoreIdea ;
     rdfs:label "안전 핵심 아이디어 2"@ko ;
     ex:description "위기 상황 발생 시 신속하고 침착하게 대처하는 능력을 기른다."@ko .
-ex:SafetyMovement ex:hasCoreIdea ex:SafetyMovement_CoreIdea_2 .
+ex:HealthMovement ex:hasCoreIdea ex:SafetyMovement_CoreIdea_2 .
 ex:SafetyMovement_Elem_2_1 a ex:KnowledgeUnderstanding ;
     rdfs:label "대피 요령 숙지"@ko ;
     ex:gradeBand "초등"@ko .
-ex:SafetyMovement ex:hasContentElement ex:SafetyMovement_Elem_2_1 .
+ex:HealthMovement ex:hasContentElement ex:SafetyMovement_Elem_2_1 .
 ex:SafetyMovement_Elem_2_2 a ex:KnowledgeUnderstanding ;
     rdfs:label "보호 장구 착용"@ko ;
     ex:gradeBand "초등"@ko .
-ex:SafetyMovement ex:hasContentElement ex:SafetyMovement_Elem_2_2 .
+ex:HealthMovement ex:hasContentElement ex:SafetyMovement_Elem_2_2 .
 ex:SafetyMovement_Elem_2_3 a ex:KnowledgeUnderstanding ;
     rdfs:label "안전 의식 생활화"@ko ;
     ex:gradeBand "초등"@ko .
-ex:SafetyMovement ex:hasContentElement ex:SafetyMovement_Elem_2_3 .
+ex:HealthMovement ex:hasContentElement ex:SafetyMovement_Elem_2_3 .
 ex:SafetyMovement_Skill_1 a ex:ProcessSkill ;
     rdfs:label "생존 수영 실습하기"@ko ;
     ex:gradeBand "초등"@ko .
-ex:SafetyMovement ex:hasContentElement ex:SafetyMovement_Skill_1 .
+ex:HealthMovement ex:hasContentElement ex:SafetyMovement_Skill_1 .
 ex:SafetyMovement_Skill_2 a ex:ProcessSkill ;
     rdfs:label "간단한 응급처치(RICE) 수행하기"@ko ;
     ex:gradeBand "초등"@ko .
-ex:SafetyMovement ex:hasContentElement ex:SafetyMovement_Skill_2 .
+ex:HealthMovement ex:hasContentElement ex:SafetyMovement_Skill_2 .
 ex:SafetyMovement_Skill_3 a ex:ProcessSkill ;
     rdfs:label "안전 점검 체크리스트 작성하기"@ko ;
     ex:gradeBand "초등"@ko .
-ex:SafetyMovement ex:hasContentElement ex:SafetyMovement_Skill_3 .
+ex:HealthMovement ex:hasContentElement ex:SafetyMovement_Skill_3 .

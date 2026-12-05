@@ -76,8 +76,8 @@
         else if (g.isA(e, 'ValueAttitude')) attitudes.push(label);
         else {
           knowledge.push(label);
-          const m = ln.match(/Elem_(\d+)_\d+$/);
-          const ci = m ? coreIdeas.find(c => c.no === +m[1]) : null;
+          const m = ln.match(/^(.*)_Elem_(\d+)_\d+$/);
+          const ci = m ? (coreIdeas.find(c => c.id === `${m[1]}_CoreIdea_${m[2]}`) || coreIdeas.find(c => c.no === +m[2])) : null;
           (ci || coreIdeas[0] || { knowledge: [] }).knowledge.push(label);
         }
       });

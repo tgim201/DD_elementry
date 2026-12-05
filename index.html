@@ -215,6 +215,15 @@
         </div>
       </div>
 
+      <!-- 최근 수업 5개 다시 열기 · 복제 (Prompt 6-8) -->
+      <div class="recent-lessons-box" id="recent-lessons-box" style="display:none">
+        <div class="recent-lessons-head">
+          <strong>🕘 최근 작업한 수업 (최대 5개)</strong>
+          <button type="button" class="btn-secondary btn-xs" id="btn-clear-recent-lessons" style="color:#b91c1c;border-color:#fecaca">🗑️ 이 기기의 기록 모두 지우기</button>
+        </div>
+        <div class="recent-lessons-list" id="recent-lessons-list"></div>
+      </div>
+
       <!-- 원클릭 예시 수업 박스 -->
       <div class="quick-sample-box">
         <div class="quick-sample-head" style="justify-content:space-between">
@@ -290,6 +299,13 @@
             <button type="button" class="btn-help-pop" data-help-key="step2_subj_std" title="교과 성취기준 선택 및 해설 안내">?</button>
           </div>
           <p class="sec-card-desc" id="subject-std-desc" style="display:none"></p>
+          <!-- Prompt 6-1: 성취기준 검색창 & 영역 전환 제안 -->
+          <div class="std-search-bar">
+            <input type="search" id="subj-std-search" class="text-input" placeholder="🔎 성취기준 낱말이나 코드로 전체 영역 검색 (예: 자석, 4과09, 로봇)">
+            <button type="button" class="btn-secondary btn-xs" id="btn-clear-subj-std-search" style="display:none">✕ 지우기</button>
+          </div>
+          <div id="subj-std-search-results" class="std-search-results" style="display:none"></div>
+          <div id="area-switch-suggest-box" class="area-suggest-box" style="display:none"></div>
           <div id="subject-std-list" class="lib-std-list"></div>
         </div>
 
@@ -307,6 +323,22 @@
           <div id="kdc-recommend-box" class="kdc-box" style="margin-top:12px"></div>
           <!-- 교과·단원 연계 도서관 탐구활동 및 디지털·도서관 도구 자동 결합 영역 -->
           <div id="coop-entity-binding-box" class="coop-binding-panel" style="margin-top:14px"></div>
+          <!-- Prompt 6-3: 학교도서관 소장 장서 CSV 연결 (브라우저 로컬 전용) -->
+          <details class="advanced-details lib-catalog-panel" id="lib-catalog-details" style="margin-top:14px">
+            <summary>📚 우리 학교도서관 장서 목록(CSV) 연결하기 — 소장 도서 청구기호 자동 매칭 (선택사항 · 브라우저 로컬 전용)</summary>
+            <div class="advanced-body">
+              <div class="lib-privacy-note">
+                🔒 업로드한 CSV 파일은 <strong>선생님 브라우저 안에서만 처리</strong>되며 서버나 외부로 전송되지 않습니다. 대출자 이름·학번 등 개인정보 열은 자동으로 제외됩니다. (UTF-8 · EUC-KR 자동 인식)
+              </div>
+              <div class="lib-upload-row">
+                <input type="file" id="lib-catalog-file-input" accept=".csv,text/csv" class="lib-file-input">
+                <button type="button" class="btn-secondary btn-xs" id="btn-clear-lib-catalog" style="display:none;color:#b91c1c;border-color:#fecaca">🗑️ 장서 목록 지우기</button>
+              </div>
+              <div id="lib-catalog-status" class="lib-catalog-status"></div>
+              <div id="lib-catalog-mapping-box" style="display:none"></div>
+              <div id="lib-catalog-matches-box"></div>
+            </div>
+          </details>
         </div>
 
         <!-- 카드 4: 수업 주제 & 읽기 글 종류 -->
@@ -326,6 +358,7 @@
                 <button type="button" class="btn-help-mini" id="btn-fill-sample-topic" title="선택한 단원과 성취기준에 어울리는 추천 주제를 입력칸에 채웁니다">💡 추천 주제 채우기</button>
               </div>
               <input type="text" id="input-topic" class="text-input-lg" placeholder="예: 우리 고장의 문화유산 보존 방법 (직접 입력해 주세요)">
+              <div id="area-switch-suggest-box-topic" class="area-suggest-box" style="display:none;margin-top:8px"></div>
             </div>
             <div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
@@ -606,21 +639,54 @@
         </button>
       </div>
 
-      <!-- 2단: 편집 · AI 생성 · 저장 · 다운로드 컨트롤 바 -->
-      <div class="output-toolbar">
+      <!-- 2단: 편집 · AI 생성 · 협력수업 협의표 · 저장 · 다운로드 컨트롤 바 -->
+      <div class="output-toolbar no-print">
         <div class="output-switches">
           <label class="switch-label" title="체크하면 화면의 지도안·텍스트·활동지 문구를 마우스로 클릭해 바로 고칠 수 있습니다">
             <input type="checkbox" id="toggle-editable"> <span>✏️ 문서 직접 편집</span>
           </label>
+          <button type="button" class="btn-secondary" id="btn-open-coop-consult" style="display:none" title="교과×사서교사 협력수업 A4 1장 사전 협의표 작성 및 인쇄">🤝 사전 협의표</button>
+          <button type="button" class="btn-secondary" id="btn-open-coop-schedule" style="display:none" title="학기별 협력수업 일정표 및 도서관 예약 중복 확인">📅 협력수업 일정표</button>
           <button type="button" class="btn-secondary btn-gemini-cta" id="btn-open-gemini" title="내 Gemini API 키를 연결해 우리 반 맞춤 지문과 지도안을 AI로 새로 작성합니다">✨ Gemini AI 맞춤 생성</button>
           <button type="button" class="btn-secondary btn-beta-feedback-cta" id="btn-open-beta-feedback" title="베타테스트 사용 소감이나 개선 의견을 개발자에게 바로 보냅니다">💬 베타 의견 보내기</button>
         </div>
 
         <div class="output-actions">
+          <div class="export-select-bar" title="인쇄 및 파일 저장 시 포함할 항목을 선택하세요">
+            <span class="export-sel-label">포함:</span>
+            <label><input type="checkbox" id="chk-export-lesson" checked> 지도안</label>
+            <label><input type="checkbox" id="chk-export-reading" checked> 읽기 자료</label>
+            <label><input type="checkbox" id="chk-export-worksheet" checked> 활동지</label>
+          </div>
           <button type="button" class="btn-secondary btn-save-highlight" id="btn-save-my-lesson" title="내 개인 수업 자료함에 현재 수업 저장">💾 내 자료함에 수업 저장</button>
           <button type="button" class="btn-secondary" id="btn-export-hwp" title="한글(HWP)·MS 워드에서 바로 열리는 문서 다운로드">⬇ 한글/워드(.doc)</button>
           <button type="button" class="btn-secondary" id="btn-export-md" title="Markdown(.md) 다운로드">⬇ MD</button>
-          <button type="button" class="btn-primary" id="btn-print-all" title="지도안+텍스트+활동지 전체 A4 인쇄 또는 PDF 저장">🖨️ 전체 인쇄 / PDF</button>
+          <button type="button" class="btn-primary" id="btn-print-all" title="선택한 항목 A4 인쇄 또는 PDF 저장">🖨️ 선택 인쇄 / PDF</button>
+        </div>
+      </div>
+
+      <!-- Prompt 6-7: 활동지 탭 전용 보기 방식 · 글자 크기 · 필기칸 높이 조절 바 -->
+      <div id="ws-control-bar" class="ws-control-bar no-print" style="display:none">
+        <div class="ws-ctrl-group">
+          <span class="ws-ctrl-label">📄 활동지 보기:</span>
+          <div class="ws-seg-group" id="ws-mode-group">
+            <button type="button" class="ws-seg-btn active" data-ws-mode="student">👩‍🎓 학생용 (기본)</button>
+            <button type="button" class="ws-seg-btn" data-ws-mode="teacher">👩‍🏫 교사용 (예시답안)</button>
+          </div>
+        </div>
+        <div class="ws-ctrl-group">
+          <span class="ws-ctrl-label">🔤 글자 크기:</span>
+          <div class="ws-seg-group" id="ws-font-group">
+            <button type="button" class="ws-seg-btn active" data-ws-font="normal">보통</button>
+            <button type="button" class="ws-seg-btn" data-ws-font="large">크게 (저학년 권장)</button>
+          </div>
+        </div>
+        <div class="ws-ctrl-group">
+          <span class="ws-ctrl-label">📏 필기칸 높이:</span>
+          <div class="ws-seg-group" id="ws-height-group">
+            <button type="button" class="ws-seg-btn active" data-ws-height="normal">보통</button>
+            <button type="button" class="ws-seg-btn" data-ws-height="tall">넉넉하게</button>
+          </div>
         </div>
       </div>
 
@@ -976,11 +1042,71 @@
     </div>
   </div>
 
+  <!-- ================= 🤝 협력수업 사전 협의표 모달 (Prompt 6-4) ================= -->
+  <div class="modal-backdrop" id="coop-consult-modal">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <div>
+          <span class="help-modal-tag">🤝 교과 × 사서교사 협력수업</span>
+          <h3 style="margin:4px 0 0;color:#1e3a8a">협력수업 사전 협의표 (A4 1장 인쇄)</h3>
+        </div>
+        <button type="button" class="btn-secondary" id="btn-close-coop-consult">닫기 ✕</button>
+      </div>
+      <div id="coop-consult-form-body" class="auth-form-stack" style="margin-top:12px"></div>
+      <div class="cloud-btn-bar" style="justify-content:space-between;margin-top:16px;flex-wrap:wrap;gap:8px">
+        <button type="button" class="btn-secondary" id="btn-save-coop-schedule">📅 학기별 일정표에 저장</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn-primary" id="btn-print-coop-consult">🖨️ 협의표 A4 한 장 인쇄</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 📅 학기별 협력수업 일정표 모달 (Prompt 6-4) ================= -->
+  <div class="modal-backdrop" id="coop-schedule-modal">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <div>
+          <span class="help-modal-tag">📅 도서관 예약 중복 자동 점검</span>
+          <h3 style="margin:4px 0 0;color:#1e3a8a">학기별 협력수업 일정표</h3>
+        </div>
+        <button type="button" class="btn-secondary" id="btn-close-coop-schedule">닫기 ✕</button>
+      </div>
+      <div class="coop-sched-toolbar">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn-secondary btn-xs" id="btn-export-coop-json">⬇ 일정 파일 내보내기 (.json)</button>
+          <label class="btn-secondary btn-xs" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px">
+            ⬆ 일정 파일 가져오기 (.json)
+            <input type="file" id="input-import-coop-json" accept=".json,application/json" style="display:none">
+          </label>
+        </div>
+        <button type="button" class="btn-primary btn-xs" id="btn-add-current-to-schedule">+ 현재 수업 협의표 작성</button>
+      </div>
+      <div id="coop-schedule-conflicts"></div>
+      <div id="coop-schedule-list" style="margin-top:10px"></div>
+    </div>
+  </div>
+
+  <!-- ================= 🏷️ 검토 상태 근거 안내 팝업 (Prompt 6-6) ================= -->
+  <div class="modal-backdrop" id="review-badge-modal">
+    <div class="modal-card" style="max-width:480px">
+      <div class="modal-head">
+        <h3 style="margin:0;color:#1e3a8a" id="review-badge-modal-title">검토 상태 안내</h3>
+        <button type="button" class="btn-secondary" id="btn-close-review-badge">닫기 ✕</button>
+      </div>
+      <div id="review-badge-modal-body" style="margin-top:12px;font-size:13.5px;line-height:1.65;color:#334155"></div>
+      <div class="cloud-btn-bar" style="justify-content:flex-end;margin-top:14px">
+        <button type="button" class="btn-primary" id="btn-ok-review-badge">확인</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 알림 토스트 -->
   <div id="toast-msg" class="toast"></div>
 
   <!-- 스크립트 로드 -->
   <script src="data/ontology-bundle.js"></script>
+  <script src="data/standards-2022.js"></script>
   <script src="assets/js/ttl-parser.js"></script>
   <script src="assets/js/ontology.js"></script>
   <script src="assets/js/util.js"></script>
@@ -988,6 +1114,8 @@
   <script src="assets/js/recommender.js"></script>
   <script src="assets/js/cooperation-engine.js"></script>
   <script src="assets/js/reading-corpus.js"></script>
+  <script src="assets/js/library-catalog.js"></script>
+  <script src="assets/js/coop-planner.js"></script>
   <script src="assets/js/generators.js"></script>
   <script src="assets/js/worksheets.js"></script>
   <script src="assets/js/exporters.js"></script>

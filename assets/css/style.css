@@ -2064,16 +2064,826 @@ html, body {
   text-align: center;
 }
 
+/* =====================================================================
+ *  프롬프트 5 · 6-1 ~ 6-9 신규 UI 및 활동지 · 태블릿 스타일
+ * ===================================================================== */
+.btn-xs {
+  padding: 6px 11px !important;
+  font-size: 12.5px !important;
+  border-radius: 8px !important;
+}
+
+/* Prompt 6-8: 최근 수업 5개 */
+.recent-lessons-box {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 14px;
+  padding: 14px 18px;
+  margin: 16px 0;
+}
+.recent-lessons-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  font-size: 14px;
+  color: #0f172a;
+}
+.recent-lessons-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+.recent-lesson-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1.5px solid #e2e8f0;
+  background: #f8fafc;
+}
+.recent-lesson-meta {
+  display: block;
+  font-size: 11.5px;
+  color: #475569;
+  font-weight: 700;
+}
+.recent-lesson-title {
+  display: block;
+  font-size: 13.5px;
+  color: #0f172a;
+  margin-top: 2px;
+}
+.recent-lesson-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Prompt 6-1: 성취기준 검색 & 영역 바꾸기 제안 */
+.std-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.std-search-bar .text-input {
+  flex: 1;
+}
+.std-search-results {
+  background: #f8fafc;
+  border: 1.5px solid #93c5fd;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+.std-search-head {
+  font-size: 12.5px;
+  color: #1e3a8a;
+  margin-bottom: 8px;
+}
+.std-search-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.std-search-item {
+  width: 100%;
+  text-align: left;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  padding: 9px 12px;
+  cursor: pointer;
+  transition: border-color 0.14s, background 0.14s;
+}
+.std-search-item:hover {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+.std-search-item-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.std-search-item-text {
+  font-size: 13px;
+  color: #1e293b;
+  line-height: 1.45;
+}
+.std-search-mark {
+  background: #fef08a;
+  color: #0f172a;
+  padding: 0 2px;
+  border-radius: 3px;
+  font-weight: 800;
+}
+.std-search-empty {
+  font-size: 13px;
+  color: #475569;
+  padding: 6px 4px;
+}
+.area-suggest-box {
+  background: #fffbeb;
+  border: 1.5px solid #f59e0b;
+  border-radius: 10px;
+  padding: 10px 13px;
+  margin-bottom: 10px;
+}
+.area-suggest-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.area-suggest-text {
+  font-size: 13px;
+  color: #78350f;
+  line-height: 1.45;
+}
+
+/* Prompt 6-2: 5단계 읽기 지문 바로 고치기 */
+.template-teacher-guide-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: #fffbeb;
+  border: 1.5px dashed #d97706;
+  border-radius: 10px;
+  padding: 12px 15px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: #78350f;
+  line-height: 1.5;
+}
+.reading-inline-editor {
+  background: #f8fafc;
+  border: 2px solid #2563eb;
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+}
+.reading-editor-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 12px;
+  color: #1e3a8a;
+}
+.reading-editor-head small {
+  color: #475569;
+  font-size: 12.5px;
+}
+.reading-editor-field {
+  margin-bottom: 10px;
+}
+.reading-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.template-para-box {
+  margin-bottom: 8px;
+}
+.template-para-guide {
+  font-size: 12px;
+  color: #0369a1;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+.reading-editor-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.reading-source-footer {
+  margin: 10px 0 14px;
+  padding: 8px 12px;
+  border-left: 3px solid #334155;
+  background: #f8fafc;
+  font-size: 12.5px;
+  color: #334155;
+}
+.print-only-block {
+  display: none;
+}
+
+/* Prompt 6-3: 학교도서관 장서 CSV 로컬 연결 */
+.lib-privacy-note {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  font-size: 12.5px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+}
+.lib-upload-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.lib-file-input {
+  font-size: 13px;
+  padding: 6px;
+  border: 1.5px dashed #94a3b8;
+  border-radius: 8px;
+  background: #fff;
+  max-width: 100%;
+}
+.lib-catalog-status {
+  font-size: 13px;
+  color: #1e3a8a;
+  margin-bottom: 8px;
+}
+.lib-map-head {
+  font-size: 12.5px;
+  color: #334155;
+  margin-bottom: 6px;
+}
+.lib-mapping-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.lib-map-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+}
+.lib-map-item select {
+  padding: 6px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  font-size: 12.5px;
+  background: #fff;
+}
+.lib-match-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: #0f172a;
+  margin-bottom: 8px;
+}
+.lib-match-head span {
+  color: #475569;
+  font-size: 12px;
+}
+.lib-match-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lib-match-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 9px;
+  background: #fff;
+  cursor: pointer;
+}
+.lib-match-row.selected {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+.lib-match-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #0f172a;
+}
+.lib-callno-pill {
+  font-size: 11.5px;
+  font-weight: 800;
+  background: #f1f5f9;
+  border: 1px solid #94a3b8;
+  color: #1e293b;
+  padding: 1px 7px;
+  border-radius: 5px;
+}
+.lib-avail-pill {
+  font-size: 11px;
+  font-weight: 700;
+  background: #ecfdf5;
+  color: #065f46;
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+.lib-match-sub {
+  font-size: 12px;
+  color: #475569;
+  margin-top: 2px;
+}
+.lib-no-match-box {
+  background: #f8fafc;
+  border: 1.5px dashed #94a3b8;
+  border-radius: 9px;
+  padding: 10px 13px;
+  font-size: 13px;
+  color: #334155;
+}
+.plan-lib-books-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+/* Prompt 6-4: 협력수업 일정표 · 중복 알림 */
+.coop-sched-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.coop-conflict-banner {
+  background: #fef2f2;
+  border: 1.5px solid #ef4444;
+  color: #991b1b;
+  border-radius: 10px;
+  padding: 10px 13px;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.coop-row-conflict {
+  background: #fef2f2 !important;
+}
+.coop-conflict-tag {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* Prompt 6-5: 선택 인쇄/저장 바 & A4 넘침 경고 */
+.export-select-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  font-size: 12.5px;
+  color: #334155;
+}
+.export-select-bar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.export-sel-label {
+  font-weight: 800;
+  color: #475569;
+}
+.ws-overflow-alert {
+  background: #fffbeb;
+  border: 1.5px solid #d97706;
+  color: #92400e;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  margin-bottom: 10px;
+}
+
+/* Prompt 6-6: 검토 상태 배지 4종 (흑백 인쇄에서도 아이콘·테두리 구분 가능) */
+.review-badge-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  border: 1.5px solid #64748b;
+  background: #ffffff;
+  color: #334155;
+  vertical-align: middle;
+}
+.review-badge-chip.status-verified {
+  border-color: #059669;
+  background: #ecfdf5;
+  color: #065f46;
+}
+.review-badge-chip.status-draft {
+  border-style: dashed;
+  border-color: #64748b;
+  background: #f8fafc;
+  color: #334155;
+}
+.review-badge-chip.status-needed {
+  border-style: dashed;
+  border-color: #d97706;
+  background: #fffbeb;
+  color: #92400e;
+}
+.review-badge-chip.status-edited {
+  border-color: #2563eb;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+/* Prompt 6-7: 활동지 보기/글자크기/필기칸 컨트롤 바 + 교사용 답안 + 큰 글씨 */
+.ws-control-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+}
+.ws-ctrl-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ws-ctrl-label {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #334155;
+}
+.ws-seg-group {
+  display: inline-flex;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #fff;
+}
+.ws-seg-btn {
+  padding: 6px 12px;
+  border: none;
+  background: transparent;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+}
+.ws-seg-btn.active {
+  background: #2563eb;
+  color: #ffffff;
+}
+.ws-badge-teacher-mode {
+  display: inline-block;
+  padding: 2px 9px;
+  border: 1.5px solid #0f172a;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #0f172a;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.ws-teacher-ans-box {
+  border: 1.5px dashed #1e293b !important;
+  background: #f8fafc !important;
+  padding: 8px 10px !important;
+}
+.ws-teacher-blank-box {
+  border: 1.5px dotted #64748b !important;
+  background: #ffffff !important;
+  padding: 8px 10px !important;
+}
+.ws-teacher-ans-tag {
+  font-size: 11px;
+  font-weight: 800;
+  color: #0f172a;
+  margin-bottom: 4px;
+}
+.ws-teacher-ans-text {
+  font-size: 13px;
+  color: #0f172a;
+  line-height: 1.55;
+}
+.ws-teacher-inline-ans {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border: 1px dashed #1e293b;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #0f172a;
+  background: #f8fafc;
+}
+.worksheet-page.ws-font-large {
+  font-size: 16px;
+}
+.worksheet-page.ws-font-large .ws-sheet-title {
+  font-size: 20px;
+}
+.worksheet-page.ws-font-large .ws-inst,
+.worksheet-page.ws-font-large .ws-prompt-box,
+.worksheet-page.ws-font-large .ws-table th,
+.worksheet-page.ws-font-large .ws-table td,
+.worksheet-page.ws-font-large .ws-card-head {
+  font-size: 15px;
+  line-height: 1.65;
+}
+.worksheet-page.ws-font-large .ws-table {
+  table-layout: fixed;
+  width: 100%;
+}
+.worksheet-page.ws-font-large .ws-table th,
+.worksheet-page.ws-font-large .ws-table td {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+/* Prompt 5: 신규 전용 활동지 13종 레이아웃 (흑백 인쇄 최적화) */
+.ws-lib-books-strip {
+  border: 1.5px solid #475569;
+  background: #f8fafc;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+}
+.ws-lib-books-strip ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.ws-callno-inline {
+  font-weight: 800;
+  text-decoration: underline;
+}
+.ws-center-banner {
+  border: 2px solid #334155;
+  border-radius: 9px;
+  padding: 9px 14px;
+  text-align: center;
+  margin-bottom: 12px;
+  background: #f8fafc;
+  font-size: 14px;
+}
+.ws-pyramid-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.ws-pyramid-tier {
+  border: 1.5px solid #334155;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #ffffff;
+}
+.ws-pyramid-tier.tier-1 { width: 66%; }
+.ws-pyramid-tier.tier-2 { width: 84%; }
+.ws-pyramid-tier.tier-3 { width: 100%; }
+.ws-scale-bar {
+  border: 1.5px solid #334155;
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: #f8fafc;
+  text-align: center;
+}
+.ws-scale-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 8px;
+}
+.ws-scale-ticks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f172a;
+}
+.ws-scale-hint {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  color: #475569;
+}
+.ws-ychart-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ws-ychart-top {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.ws-ychart-stem {
+  max-width: 78%;
+  width: 100%;
+  margin: 0 auto;
+}
+.ws-qweb-grid, .ws-wheel-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.ws-qweb-center, .ws-wheel-hub {
+  grid-column: 1 / -1;
+  border: 2px solid #1e293b;
+  border-radius: 12px;
+  padding: 10px 14px;
+  background: #f8fafc;
+  text-align: center;
+}
+
+/* Prompt 6-9: 넓은 지도안 표 전용 가로 스크롤 래퍼 */
+.table-scroll-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* =====================================================================
+ *  Prompt 6-9: 태블릿 화면 최적화 (768px · 820px · 1024px)
+ *  - 데스크톱(>1080px)과 @media print는 변경하지 않음
+ * ===================================================================== */
+@media screen and (max-width: 1080px) {
+  html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+  .app-header {
+    padding: 12px 16px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .header-right {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+  .wizard-stepper-wrap {
+    padding: 8px 12px;
+    overflow-x: auto;
+  }
+  .wizard-stepper.wizard-stepper-5 {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+  .wizard-stepper-5 .w-arrow {
+    display: none;
+  }
+  .wizard-stepper-5 .wizard-step-tab {
+    min-height: 48px;
+    padding: 8px 6px;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+  }
+  .wizard-stepper-5 .w-text small {
+    display: none;
+  }
+  .wizard-container {
+    padding: 14px 14px 136px;
+    max-width: 100%;
+  }
+  .step-section-card {
+    padding: 16px;
+  }
+  .track-grid-large {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+  .subject-grid {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  }
+  .grade-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .output-doc-tabs-bar {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .output-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .output-switches, .output-actions {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .reading-editor-grid,
+  .reading-bottom-grid,
+  .lib-mapping-grid,
+  .two-col-block {
+    grid-template-columns: 1fr;
+  }
+  /* 모든 버튼·선택 항목 최소 터치 높이 44px 보장 */
+  button,
+  .grade-btn,
+  .subj-btn,
+  .genre-chip,
+  .chip-toggle,
+  .phase-filter-btn,
+  .filter-pill,
+  .btn-next-step,
+  .btn-prev-step,
+  .btn-primary,
+  .btn-secondary,
+  .ws-seg-btn,
+  .select-box-lg,
+  .text-input-lg,
+  .lib-std-item {
+    min-height: 44px;
+  }
+  /* 이전/다음 내비게이션 하단 고정 (내용 가리지 않도록 container padding-bottom: 96px 확보) */
+  .wizard-panel.active .wizard-nav-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 90;
+    margin: 0;
+    padding: 10px 16px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    border-top: 1.5px solid #cbd5e1;
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .table-scroll-wrap .doc-table {
+    min-width: 680px;
+  }
+  .ws-pyramid-tier.tier-1,
+  .ws-pyramid-tier.tier-2,
+  .ws-ychart-stem {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
 @media print {
-  .app-header, .wizard-stepper-wrap, .output-doc-tabs-bar, .output-toolbar, .wizard-nav-bar, .teacher-verify-banner, .toast, .modal-backdrop, .entry-gate-overlay, .no-print {
+  .app-header, .wizard-stepper-wrap, .output-doc-tabs-bar, .output-toolbar, .wizard-nav-bar, .teacher-verify-banner, .toast, .modal-backdrop, .entry-gate-overlay, .no-print, .ws-control-bar, .ws-overflow-alert, .reading-inline-editor {
     display: none !important;
   }
+  .print-only-block { display: block !important; }
   .wizard-container { max-width: none; padding: 0; margin: 0; }
   body.print-all-mode .output-pane { display: none !important; }
   body.print-all-mode #all-print-bundle { display: block !important; }
+  body.print-hide-plan .print-section-plan { display: none !important; }
+  body.print-hide-text .print-section-text { display: none !important; }
+  body.print-hide-worksheet .print-section-worksheet { display: none !important; }
+  .worksheet-page .review-badge-chip { display: none !important; }
+  .review-badge-print-teacher {
+    display: inline-block !important;
+    border: 1px solid #475569 !important;
+    background: #fff !important;
+    color: #334155 !important;
+    font-size: 9px !important;
+    padding: 1px 5px !important;
+  }
   .doc-sheet, .worksheet-page {
     box-shadow: none !important; border: 1px solid #94a3b8 !important;
     margin: 0 0 12mm 0 !important; page-break-inside: avoid;
   }
-  .worksheet-page { page-break-before: always; padding: 20px 24px !important; }
+  .worksheet-page { page-break-before: always; break-before: page; padding: 20px 24px !important; }
 }

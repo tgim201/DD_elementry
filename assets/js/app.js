@@ -8,7 +8,7 @@
   'use strict';
   const { esc, uniq, uid } = global.Util;
   const { gradeBandOf } = global.Ontology;
-  const { recommendKDC, recommendSubjectStandards, recommendLibraryStandards, suggestConceptualFrame, scoreStrategies, recommendStrategySet, buildStep2TailoredRecommendations, STRATEGY_PRESETS } = global.Recommender;
+  const { recommendKDC, recommendSubjectStandards, searchSubjectStandards, suggestBetterAreaForTopic, recommendLibraryStandards, suggestConceptualFrame, scoreStrategies, recommendStrategySet, buildStep2TailoredRecommendations, STRATEGY_PRESETS } = global.Recommender;
   const { TEXT_GENRES, generateReadingText, generateLessonPlan } = global.Generators;
   const { generateWorksheets } = global.Worksheets;
   const { downloadFile, toMarkdown, toHwpCompatibleHtml, buildDynamicPrompt } = global.Exporters;
@@ -20,13 +20,13 @@
     {
       id: 'sample_coop_sci',
       badge: '함께하는 협력수업 · 대표 예시',
-      title: '5학년 과학 × 도서관: 생태계 상호작용과 자료 탐색 (2종)',
+      title: '4학년 과학 × 도서관: 생태계 상호작용과 자료 탐색 (2종)',
       state: {
-        track: 'A', grade: 5, subjectKey: 'science', areaId: 'LifeEcosystem',
+        track: 'A', grade: 4, subjectKey: 'science', areaId: 'LifeEcosystem',
         knowledge: ['생물과 환경', '먹이 그물'],
         skills: ['생태계 모형 설계하기'],
-        subjStdCode: '[6과03-03]',
-        libStdCode: '[6도정02-02]',
+        subjStdCode: '[4과14-03]',
+        libStdCode: '[4도정02-02]',
         topic: '생태계 구성 요소의 상호작용과 생물다양성 보전',
         concept1: '상호작용', concept2: '균형',
         genre: 'expository',
@@ -41,10 +41,10 @@
       badge: '함께하는 협력수업 · 2차시 분리',
       title: '4학년 사회 × 도서관: 우리 고장의 문화유산 (교과 1차시 + 사서 1차시)',
       state: {
-        track: 'A', grade: 4, subjectKey: 'social', areaId: 'LocalPlaceLife',
-        knowledge: ['역사 문화유산', '고장의 옛이야기'],
-        skills: ['지역 답사 및 현장 조사하기', '고장 소개 자료 제작하기'],
-        subjStdCode: '[4사01-03]',
+        track: 'A', grade: 4, subjectKey: 'social', areaId: 'HistoryHeritage',
+        knowledge: ['주요 역사적 사건과 인물', '문화재 보호'],
+        skills: ['역사 연표 만들기', '사료 비교 분석하기'],
+        subjStdCode: '[4사06-01]',
         libStdCode: '[4도정02-01]',
         topic: '우리 고장 문화유산의 가치와 보존 방법',
         concept1: '우리 고장', concept2: '문화유산 보존',
@@ -63,7 +63,7 @@
         track: 'B', grade: 3, subjectKey: 'korean', areaId: 'Reading',
         knowledge: ['사실과 의견 구별', '비판적 독해'],
         skills: ['추론하기', '비판하기'],
-        subjStdCode: '[4국02-02]',
+        subjStdCode: '[4국02-04]',
         topic: '글에 담긴 사실과 의견을 구분하며 내 생각 세우기',
         concept1: '사실과 의견', concept2: '타당한 근거',
         genre: 'argument',
@@ -81,7 +81,7 @@
         track: 'B', grade: 2, subjectKey: 'integrated', areaId: 'NatureAndSeasons',
         knowledge: ['사계절의 날씨 변화', '계절별 동식물의 모습'],
         skills: ['자연물 관찰하고 채집하기', '계절 노래 부르고 신체 표현하기'],
-        subjStdCode: '[2슬03-01]',
+        subjStdCode: '[2슬03-02]',
         topic: '계절이 바뀌며 달라지는 동식물과 우리의 생활 모습',
         concept1: '계절 변화', concept2: '동식물과 생활',
         genre: 'fiction',
@@ -149,6 +149,14 @@
     genres: ['expository'],
     customTextTitle: '',
     customText: '',
+    customVocab: [],
+    customFacts: [],
+    customOpinions: [],
+    customSource: '',
+    readingEditorOpen: false,
+    selectedLibraryBooks: [],
+    exportSelection: { lesson: true, reading: true, worksheet: true },
+    worksheetOptions: { mode: 'student', fontSize: 'normal', boxHeight: 'normal', _userPickedFont: false },
     sourceTitle: '',
     sourceAuthor: '',
     sourcePublisher: '',
@@ -179,6 +187,208 @@
   let CURRENT_WORKSHEETS = [];
   let betaFeedbackAutoShown = false;
   let selectedBetaRating = 5;
+
+  /* =====================================================================
+   *  안전한 로컬 저장소 래퍼 & 최근 수업 5개 · 마지막 학년/교과 기억 (Prompt 6-8)
+   * ===================================================================== */
+  const RECENT_LESSONS_KEY = 'dd_elementary_recent_lessons_v1';
+  const LAST_PREFS_KEY = 'dd_elementary_last_prefs_v1';
+  let recentLessonsMem = [];
+
+  function safeStorageGet(key) {
+    try { return global.localStorage.getItem(key); } catch (_) { return null; }
+  }
+  function safeStorageSet(key, val) {
+    try { global.localStorage.setItem(key, val); return true; } catch (_) { return false; }
+  }
+  function safeStorageRemove(key) {
+    try { global.localStorage.removeItem(key); return true; } catch (_) { return false; }
+  }
+
+  function saveLastPrefs() {
+    safeStorageSet(LAST_PREFS_KEY, JSON.stringify({
+      grade: +STATE.grade || 4,
+      subjectKey: STATE.subjectKey || 'social',
+    }));
+  }
+
+  function loadLastPrefs() {
+    try {
+      const raw = safeStorageGet(LAST_PREFS_KEY);
+      if (!raw) return null;
+      const obj = JSON.parse(raw);
+      return (obj && typeof obj === 'object') ? obj : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function getRecentLessons() {
+    try {
+      const raw = safeStorageGet(RECENT_LESSONS_KEY);
+      if (!raw) return [...recentLessonsMem];
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        recentLessonsMem = parsed.slice(0, 5);
+        return recentLessonsMem;
+      }
+    } catch (_) {}
+    return [...recentLessonsMem];
+  }
+
+  function recordRecentLesson() {
+    if (!CURRENT_PLAN) return;
+    const entry = {
+      id: `recent_${Date.now()}`,
+      track: CURRENT_PLAN.track,
+      grade: CURRENT_PLAN.grade,
+      subjectKey: STATE.subjectKey,
+      subjectShort: CURRENT_PLAN.subjectShort || '',
+      topic: CURRENT_PLAN.topic || '제목 없음',
+      savedAt: new Date().toLocaleDateString('ko-KR'),
+      state: JSON.parse(JSON.stringify({
+        ...STATE,
+        teacherVerified: false,
+        readingEditorOpen: false,
+      })),
+    };
+    const prev = getRecentLessons().filter(r =>
+      !(r.grade === entry.grade && r.subjectKey === entry.subjectKey && r.topic === entry.topic && r.track === entry.track)
+    );
+    const next = [entry, ...prev].slice(0, 5);
+    recentLessonsMem = next;
+    safeStorageSet(RECENT_LESSONS_KEY, JSON.stringify(next));
+    renderRecentLessonsBox();
+  }
+
+  function renderRecentLessonsBox() {
+    const box = document.getElementById('recent-lessons-box');
+    const listEl = document.getElementById('recent-lessons-list');
+    if (!box || !listEl) return;
+    const list = getRecentLessons();
+    if (!list.length) {
+      box.style.display = 'none';
+      return;
+    }
+    const trackShort = { A: '협력수업', B: '초등단독', C: '사서단독' };
+    box.style.display = 'block';
+    listEl.innerHTML = list.map((item, idx) => `
+      <div class="recent-lesson-card">
+        <div class="recent-lesson-info">
+          <span class="recent-lesson-meta">${esc(trackShort[item.track] || '수업')} · ${esc(item.grade)}학년 ${esc(item.subjectShort)} · ${esc(item.savedAt)}</span>
+          <strong class="recent-lesson-title">${esc(item.topic)}</strong>
+        </div>
+        <div class="recent-lesson-actions">
+          <button type="button" class="btn-secondary btn-xs" data-recent-open="${idx}">📂 이어서 열기</button>
+          <button type="button" class="btn-secondary btn-xs" data-recent-clone="${idx}">📋 복제해서 새로 만들기</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function openSavedStateSafely(savedState, isClone, titleLabel) {
+    if (!savedState) return;
+    const saved = JSON.parse(JSON.stringify(savedState));
+    const savedSubj = KB && KB.subjectByKey ? KB.subjectByKey[saved.subjectKey] : null;
+    const areaMissing = saved.track !== 'C' && saved.areaId && savedSubj
+      && !savedSubj.areas.some(a => a.id === saved.areaId);
+    let stdMissing = false;
+    if (saved.track !== 'C' && saved.subjStdCode && savedSubj) {
+      const checkArea = savedSubj.areas.find(a => a.id === saved.areaId) || savedSubj.areas[0];
+      const validStds = recommendSubjectStandards(KB, saved.grade || 4, savedSubj, checkArea, saved.topic || '', [], []);
+      if (!validStds.some(s => s.code === saved.subjStdCode)) stdMissing = true;
+    }
+    Object.assign(STATE, {
+      customText: '', customTextTitle: '', customVocab: [], customFacts: [], customOpinions: [], customSource: '',
+      readingEditorOpen: false, selectedLibraryBooks: [],
+      exportSelection: { lesson: true, reading: true, worksheet: true },
+      worksheetOptions: { mode: 'student', fontSize: (+saved.grade <= 2 ? 'large' : 'normal'), boxHeight: 'normal', _userPickedFont: false },
+    }, saved, {
+      teacherVerified: false,
+      readingEditorOpen: false,
+    });
+    if (isClone && STATE.topic) {
+      STATE.topic = `${STATE.topic} (복제)`;
+      STATE.unitTitle = '';
+    }
+    normalizeState(false);
+    refreshUI();
+    if (areaMissing || stdMissing) {
+      goToStep(2, true);
+      showToast('⚠️ 저장된 수업의 영역 또는 성취기준 코드가 변경되었습니다. 성취기준을 다시 선택해 주세요.');
+    } else if (isClone) {
+      goToStep(2, true);
+      showToast(`📋 「${titleLabel || STATE.topic}」 수업을 복제했습니다. 2단계에서 주제를 다듬어 보세요.`);
+    } else {
+      goToStep(5, true);
+      showToast(`📂 「${titleLabel || STATE.topic}」 수업을 이어서 열었습니다.`);
+    }
+  }
+
+  /* =====================================================================
+   *  검토 상태 배지 4종 헬퍼 & 근거 안내 팝업 (Prompt 6-6)
+   *  - 상태: "원문 확인" | "검토 전 초안" | "교사 작성 필요" | "교사 수정"
+   *  - 값이 없거나 reviewed !== true이면 절대 임의로 "원문 확인"을 붙이지 않음
+   * ===================================================================== */
+  const REVIEW_STATUS_META = {
+    '원문 확인': { cls: 'verified', icon: '✔' },
+    '검토 전 초안': { cls: 'draft', icon: '◐' },
+    '교사 작성 필요': { cls: 'needed', icon: '✎' },
+    '교사 수정': { cls: 'edited', icon: '★' },
+  };
+
+  function resolveReviewStatus(status, reviewed) {
+    if (status === '원문 확인' && reviewed === true) return '원문 확인';
+    if (status === '교사 작성 필요') return '교사 작성 필요';
+    if (status === '교사 수정') return '교사 수정';
+    if (reviewed === true) return '원문 확인';
+    return '검토 전 초안';
+  }
+
+  function renderReviewBadge(status, source, reviewedAt, options) {
+    const opts = options || {};
+    const finalStatus = resolveReviewStatus(status, opts.reviewed);
+    const meta = REVIEW_STATUS_META[finalStatus] || REVIEW_STATUS_META['검토 전 초안'];
+    const printCls = opts.printOnTeacher ? 'review-badge-print-teacher' : 'no-print';
+    const srcText = Array.isArray(source) ? source.join(' / ') : (source || '근거 문서 미기재 (제출 전 원문 확인 필요)');
+    const dateText = reviewedAt ? String(reviewedAt) : '미확인 (제출 전 원문 대조 필요)';
+    return `<button type="button" class="review-badge-chip status-${meta.cls} ${printCls}" data-review-status="${esc(finalStatus)}" data-review-source="${esc(srcText)}" data-review-at="${esc(dateText)}" title="클릭하여 근거 문서와 확인 날짜 보기">${meta.icon} ${esc(finalStatus)}</button>`;
+  }
+
+  function openReviewBadgeModal(status, source, reviewedAt) {
+    const modal = document.getElementById('review-badge-modal');
+    const titleEl = document.getElementById('review-badge-modal-title');
+    const bodyEl = document.getElementById('review-badge-modal-body');
+    if (!modal || !bodyEl) return;
+    if (titleEl) titleEl.textContent = `검토 상태: ${status || '검토 전 초안'}`;
+    bodyEl.innerHTML = `
+      <div style="margin-bottom:8px"><strong>• 상태 구분:</strong> ${esc(status || '검토 전 초안')}</div>
+      <div style="margin-bottom:8px"><strong>• 근거 문서:</strong> ${esc(source || '근거 문서 미기재')}</div>
+      <div style="margin-bottom:8px"><strong>• 확인 날짜:</strong> ${esc(reviewedAt || '미확인 (제출 전 원문 대조 필요)')}</div>
+      <p style="margin:10px 0 0;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:12.5px;color:#475569">
+        ※ "검토 전 초안"은 공식 고시 원문 대조 전 데이터입니다. 수업 적용 및 공식 제출 전 반드시 교육과정 원문·교과서·도서관 실물 자료와 대조해 주세요.
+      </p>
+    `;
+    modal.classList.add('open');
+  }
+
+  /** 직접 입력 글이 있을 때 학년/교과/주제 변경 전 확인 창 (Prompt 6-2) */
+  function confirmDiscardCustomTextIfNeeded(reasonLabel) {
+    if (!STATE.customText || !STATE.customText.trim()) return true;
+    const ok = global.confirm(`직접 입력·수정한 읽기 자료가 있습니다. ${reasonLabel || '설정을'} 바꾸면 이전 주제의 직접 입력 글이 지워집니다. 계속하시겠습니까?`);
+    if (ok) {
+      STATE.customText = '';
+      STATE.customTextTitle = '';
+      STATE.customVocab = [];
+      STATE.customFacts = [];
+      STATE.customOpinions = [];
+      STATE.customSource = '';
+      STATE.readingEditorOpen = false;
+      const rawCustom = document.getElementById('input-custom-text');
+      if (rawCustom) rawCustom.value = '';
+    }
+    return ok;
+  }
 
   /* ---------------- 위저드 단계 이동 (4단계 상태 검증 파이프라인 & 안전 가드 연동) ---------------- */
   function openSafetyGuardModal(validation, targetStep) {
@@ -281,6 +491,7 @@
     } else if (CURRENT_STEP === 5) {
       // 5단계 도착 시 현재 선택된 주제·장르·3단계·4단계 전략으로 항상 최신 결과물 재생성!
       regenerateAll();
+      recordRecentLesson();
     }
 
     updateStepperSummary();
@@ -334,6 +545,12 @@
   /* ---------------- 상태 정규화 ---------------- */
   function normalizeState(autoPickStrategies) {
     const g = +STATE.grade || 4;
+    // Prompt 6-7: 1~2학년은 활동지 글자 크기 '크게'를 기본값으로 설정
+    if (!STATE.worksheetOptions || typeof STATE.worksheetOptions !== 'object') {
+      STATE.worksheetOptions = { mode: 'student', fontSize: g <= 2 ? 'large' : 'normal', boxHeight: 'normal', _userPickedFont: false };
+    } else if (!STATE.worksheetOptions._userPickedFont) {
+      STATE.worksheetOptions.fontSize = g <= 2 ? 'large' : 'normal';
+    }
     let subj = KB.subjectByKey[STATE.subjectKey] || KB.subjects[0];
     if (!subj) subj = KB.subjects[0];
     STATE.subjectKey = subj.key;
@@ -476,8 +693,8 @@
           <div class="help-pop-section">
             <h4>⭐⭐ 1. 교실 교과수업 설계 — 『🏫 초등교사 단독수업 (교실수업)』</h4>
             <ul class="help-pop-list">
-              <li><strong>11개 초등 교과 성취기준 직결:</strong> 국어·수학·바슬즐·사회·과학·도덕·실과·영어·체육·음악·미술 등 2022 개정 교육과정 성취기준과 <strong>해당 교과 공식 핵심역량</strong>만 정확히 반영된 <strong>40분 차시 지도안</strong>을 생성합니다.</li>
-              <li><strong>실전 수업용 읽기 지문 &amp; 활동지:</strong> 태양계 행성, 화산과 지진, 주장과 근거, 우리고장 문화유산 등 <strong>실제 수업에 바로 읽힐 수 있는 학년별(1~6학년) 맞춤 읽기 텍스트</strong>와 <strong>1~3장의 핵심 활동지(예시 답안 미표시·즉시 인쇄용)</strong>가 함께 완성됩니다.</li>
+              <li><strong>2022 개정 교과 성취기준 연결:</strong> 11개 교과의 성취기준을 학년군·영역별로 골라 <strong>40분 차시 지도안</strong> 초안을 만듭니다. 성취기준은 공개 정리본을 옮긴 것이므로 <strong>제출 전 교육부 고시 원문과 대조</strong>해 주세요.</li>
+              <li><strong>읽기 지문 &amp; 활동지 초안:</strong> 내장 지문이 있는 주제는 학년별 읽기 글을, 없는 주제는 <strong>교사가 채우는 틀</strong>을 제공합니다. 사용 전 내용의 사실 여부를 확인해 주세요.</li>
             </ul>
           </div>
 
@@ -760,6 +977,7 @@
                 <span class="lib-area-tag">${esc(subj.short)} · ${esc(std.areaName)}</span>
                 ${std.isRecommended ? '<span class="lib-rec-badge">★ 추천</span>' : ''}
                 ${on ? '<span class="lib-selected-badge">✓ 선택됨</span>' : ''}
+                ${renderReviewBadge(std.reviewed ? '원문 확인' : '검토 전 초안', std.source, std.reviewedAt, { reviewed: std.reviewed === true })}
                 <button type="button" class="btn-help-mini" data-std-help="subj:${esc(std.code)}" title="성취기준 해설 보기">? 해설</button>
               </div>
               <div class="lib-std-text">${esc(std.text)}</div>
@@ -783,6 +1001,7 @@
                 <span class="lib-area-tag">${esc(std.areaName)}</span>
                 ${std.isRecommended ? '<span class="lib-rec-badge">★ 추천</span>' : ''}
                 ${on ? '<span class="lib-selected-badge">✓ 선택됨</span>' : ''}
+                ${renderReviewBadge(std.reviewed ? '원문 확인' : '검토 전 초안', std.source || '도서관과 정보생활 교육과정 TTL (원문 대조 전)', std.reviewedAt, { reviewed: std.reviewed === true })}
                 <button type="button" class="btn-help-mini" data-std-help="lib:${esc(std.code)}" title="성취기준 해설 보기">? 해설</button>
               </div>
               <div class="lib-std-text">${esc(std.text)}</div>
@@ -802,6 +1021,8 @@
     }
 
     renderCoopEntityBindingBox();
+    renderAreaSwitchSuggestion();
+    renderLibraryCatalogMatches();
 
     const topicInput = document.getElementById('input-topic');
     if (topicInput) {
@@ -838,6 +1059,171 @@
           </button>`;
       }).join('');
     }
+  }
+
+  /* =====================================================================
+   *  Prompt 6-1: 성취기준 전체 영역 검색 결과 & 다른 영역 전환 제안
+   * ===================================================================== */
+  function highlightQueryHtml(text, query) {
+    const safe = esc(text || '');
+    const tokens = String(query || '').trim().split(/\s+/).filter(Boolean).map(t => t.replace(/[\[\]]/g, ''));
+    if (!tokens.length) return safe;
+    const escapedTokens = tokens.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const re = new RegExp(`(${escapedTokens.join('|')})`, 'gi');
+    return safe.replace(re, '<mark class="std-search-mark">$1</mark>');
+  }
+
+  function renderSubjStdSearchResults(query) {
+    const resEl = document.getElementById('subj-std-search-results');
+    const clearBtn = document.getElementById('btn-clear-subj-std-search');
+    if (!resEl) return;
+    const q = String(query || '').trim();
+    if (clearBtn) clearBtn.style.display = q ? 'inline-flex' : 'none';
+    if (!q) {
+      resEl.style.display = 'none';
+      resEl.innerHTML = '';
+      return;
+    }
+    const subj = KB && KB.subjectByKey ? KB.subjectByKey[STATE.subjectKey] : null;
+    if (!subj) {
+      resEl.style.display = 'none';
+      return;
+    }
+    const matches = searchSubjectStandards(KB, STATE.grade, subj, q);
+    resEl.style.display = 'block';
+    if (!matches.length) {
+      resEl.innerHTML = `<div class="std-search-empty">🔎 "<strong>${esc(q)}</strong>"에 해당하는 ${STATE.grade}학년군 『${esc(subj.short)}』 성취기준을 찾지 못했습니다. 다른 낱말이나 코드(예: 4과09)로 검색해 보세요.</div>`;
+      return;
+    }
+    resEl.innerHTML = `
+      <div class="std-search-head">🔎 전체 영역 검색 결과 <strong>${matches.length}건</strong> (클릭하면 해당 영역과 성취기준으로 바로 이동합니다)</div>
+      <div class="std-search-list">
+        ${matches.map(m => `
+          <button type="button" class="std-search-item" data-pick-std-code="${esc(m.code)}" data-pick-area-id="${esc(m.areaId)}">
+            <div class="std-search-item-top">
+              <span class="lib-code" style="background:#0f766e;color:#fff;padding:1px 6px;border-radius:5px">${highlightQueryHtml(m.code, q)}</span>
+              <span class="lib-area-tag">${highlightQueryHtml(m.areaName, q)}</span>
+            </div>
+            <div class="std-search-item-text">${highlightQueryHtml(m.text, q)}</div>
+          </button>
+        `).join('')}
+      </div>`;
+  }
+
+  function renderAreaSwitchSuggestion() {
+    const boxes = [
+      document.getElementById('area-switch-suggest-box'),
+      document.getElementById('area-switch-suggest-box-topic'),
+    ].filter(Boolean);
+    if (!boxes.length) return;
+
+    if (STATE.track === 'C') {
+      boxes.forEach(b => { b.style.display = 'none'; b.innerHTML = ''; });
+      return;
+    }
+    const subj = KB && KB.subjectByKey ? KB.subjectByKey[STATE.subjectKey] : null;
+    const sug = subj ? suggestBetterAreaForTopic(KB, STATE.grade, subj, STATE.areaId, STATE.topic) : null;
+    if (!sug) {
+      boxes.forEach(b => { b.style.display = 'none'; b.innerHTML = ''; });
+      return;
+    }
+    const html = `
+      <div class="area-suggest-inner">
+        <div class="area-suggest-text">
+          💡 입력한 주제와 <strong>'${esc(sug.areaName)}'</strong> 영역 성취기준(${esc(sug.topStdCode || '')})이 더 잘 어울립니다.
+          <small style="color:#475569">(자동으로 바뀌지 않으며, 아래 버튼을 누를 때만 변경됩니다)</small>
+        </div>
+        <button type="button" class="btn-secondary btn-xs btn-apply-area-suggest" data-suggest-area-id="${esc(sug.areaId)}" data-suggest-std-code="${esc(sug.topStdCode || '')}">
+          📂 '${esc(sug.areaName)}' 영역으로 바꾸기
+        </button>
+      </div>`;
+    boxes.forEach(b => {
+      b.style.display = 'block';
+      b.innerHTML = html;
+    });
+  }
+
+  /* =====================================================================
+   *  Prompt 6-3: 학교도서관 장서 목록 CSV 열 연결 & 소장 도서 매칭 렌더러
+   * ===================================================================== */
+  function renderLibraryCatalogMatches() {
+    const statusEl = document.getElementById('lib-catalog-status');
+    const mapBox = document.getElementById('lib-catalog-mapping-box');
+    const matchBox = document.getElementById('lib-catalog-matches-box');
+    const clearBtn = document.getElementById('btn-clear-lib-catalog');
+    if (!global.LibraryCatalog || !matchBox) return;
+
+    const summary = global.LibraryCatalog.getSummary();
+    if (clearBtn) clearBtn.style.display = summary.loaded ? 'inline-flex' : 'none';
+
+    if (!summary.loaded) {
+      if (statusEl) statusEl.innerHTML = '';
+      if (mapBox) { mapBox.style.display = 'none'; mapBox.innerHTML = ''; }
+      matchBox.innerHTML = '';
+      return;
+    }
+
+    if (statusEl) {
+      const piiNote = summary.ignoredPiiCols.length
+        ? ` · 🔒 개인정보 의심 열 ${summary.ignoredPiiCols.length}개 자동 제외됨`
+        : '';
+      statusEl.innerHTML = `✅ <strong>${esc(summary.fileName)}</strong> (${esc(summary.encoding)}) — 총 <strong>${summary.totalBooks.toLocaleString()}권</strong> 로드 완료${piiNote}`;
+    }
+
+    if (mapBox) {
+      mapBox.style.display = 'block';
+      mapBox.innerHTML = `
+        <div class="lib-map-head"><strong>열 연결 확인</strong> (자동 추정됨 · 필요 시 수정 가능)</div>
+        ${global.LibraryCatalog.renderMappingControlsHtml()}
+      `;
+    }
+
+    const subj = KB && KB.subjectByKey ? KB.subjectByKey[STATE.subjectKey] : null;
+    const area = subj ? (subj.areas.find(a => a.id === STATE.areaId) || subj.areas[0]) : null;
+    const result = global.LibraryCatalog.searchMatchingBooks(
+      STATE.topic || (STATE.knowledge && STATE.knowledge[0]) || '',
+      STATE.subjectKey,
+      area ? area.name : '',
+      STATE.knowledge || [],
+      10
+    );
+
+    const selectedIds = new Set((STATE.selectedLibraryBooks || []).map(b => b.id));
+    const topKdc = result.kdcRecommendations && result.kdcRecommendations[0];
+
+    if (!result.matches.length) {
+      matchBox.innerHTML = `
+        <div class="lib-no-match-box">
+          📭 <strong>소장 도서에서 찾지 못함</strong> — 올리신 장서 목록(${summary.totalBooks.toLocaleString()}권)에서 현재 주제와 겹치는 도서를 찾지 못했습니다.
+          ${topKdc ? `<div style="margin-top:4px">📚 추천 서가 번호: <strong>KDC ${esc(topKdc.code)} (${esc(topKdc.name)})</strong> 서가를 직접 확인해 주세요.</div>` : ''}
+        </div>`;
+      return;
+    }
+
+    matchBox.innerHTML = `
+      <div class="lib-match-head">
+        <strong>📚 주제 연계 우리 학교도서관 소장 도서 추천 (상위 ${result.matches.length}권)</strong>
+        <span>체크한 책만 지도안과 활동지에 청구기호와 함께 들어갑니다</span>
+      </div>
+      <div class="lib-match-list">
+        ${result.matches.map(book => {
+          const checked = selectedIds.has(book.id);
+          return `
+            <label class="lib-match-row ${checked ? 'selected' : ''}">
+              <input type="checkbox" class="chk-lib-book" data-lib-book-id="${esc(book.id)}" ${checked ? 'checked' : ''}>
+              <div class="lib-match-info">
+                <div class="lib-match-title">
+                  <strong>${esc(book.title)}</strong>
+                  ${book.callNo ? `<span class="lib-callno-pill">청구기호 ${esc(book.callNo)}</span>` : ''}
+                  ${book.available ? `<span class="lib-avail-pill">${esc(book.available)}</span>` : ''}
+                </div>
+                <div class="lib-match-sub">
+                  ${[book.author, book.publisher, book.year].filter(Boolean).map(esc).join(' · ') || '서지 세부정보 없음'}
+                </div>
+              </div>
+            </label>`;
+        }).join('')}
+      </div>`;
   }
 
   function renderCoopEntityBindingBox() {
@@ -1396,11 +1782,17 @@
     const cf = plan.conceptualFrame;
     const isCoop = plan.track === 'A';
 
+    const rm = plan.reviewMeta || {};
+    const selectedBooks = Array.isArray(plan.selectedLibraryBooks) ? plan.selectedLibraryBooks : [];
+
     return `
       <article class="doc-sheet" id="lesson-plan-sheet" ${STATE.editableMode ? 'contenteditable="true"' : ''}>
         <div class="doc-banner track-${plan.track.toLowerCase()}">
           <div>
-            <span class="doc-track-pill">${esc(plan.trackBadge)}</span>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <span class="doc-track-pill">${esc(plan.trackBadge)}</span>
+              ${renderReviewBadge(rm.planStatus || '검토 전 초안', rm.planSource || '교수·학습 과정안 초안', rm.planReviewedAt, { printOnTeacher: true })}
+            </div>
             <h2 class="doc-main-title">${esc(plan.unitTitle)} — 교수·학습 과정안</h2>
             <p class="doc-sub-title">${esc(plan.modelName)}</p>
           </div>
@@ -1419,6 +1811,7 @@
 
         <!-- 1. 기본 수업 개요 및 교육과정·온톨로지 연계표 -->
         <h3 class="doc-sec-title">1. 교육과정 성취기준 및 내용 체계 매핑 개요 (교사 확인 필수)</h3>
+        <div class="table-scroll-wrap">
         <table class="doc-table">
           <tbody>
             <tr>
@@ -1432,6 +1825,7 @@
               <th>${esc(plan.subjectShort)} 교과<br>성취기준 (2022 개정)</th>
               <td colspan="3">
                 <strong style="color:#0f766e;font-size:15px">${esc(plan.subjectStandard.code)}</strong> <strong>${esc(plan.subjectStandard.text)}</strong>
+                ${renderReviewBadge(rm.subjectStdStatus || '검토 전 초안', rm.subjectStdSource, rm.subjectStdReviewedAt, { reviewed: rm.subjectStdReviewed === true, printOnTeacher: true })}
                 <div style="font-size:13px;color:#475569;margin-top:4px">• 해설: ${esc(plan.subjectStandard.desc)} | 영역: <strong>${esc(plan.subjectStandard.areaName)}</strong></div>
               </td>
             </tr>` : ''}
@@ -1440,7 +1834,17 @@
               <th>2022 도서관과 정보생활<br>${plan.track === 'A' ? '연계 성취기준' : '성취기준'}</th>
               <td colspan="3">
                 <strong style="color:#1d4ed8;font-size:15px">${esc(plan.libraryStandard.code)}</strong> <strong>${esc(plan.libraryStandard.text)}</strong>
+                ${renderReviewBadge(rm.libraryStdStatus || '검토 전 초안', rm.libraryStdSource, rm.libraryStdReviewedAt, { reviewed: rm.libraryStdReviewed === true, printOnTeacher: true })}
                 <div style="font-size:13px;color:#475569;margin-top:4px">• 해설: ${esc(plan.libraryStandard.desc)}${plan.kdcRecommendations && plan.kdcRecommendations.length ? ` | 추천 KDC 분류: <strong>${plan.kdcRecommendations.map(k => `KDC ${k.code}(${k.name})`).join(', ')}</strong>` : ''}</div>
+              </td>
+            </tr>` : ''}
+            ${selectedBooks.length ? `
+            <tr>
+              <th>수업용 도서 목록<br><small>(학교도서관 소장)</small></th>
+              <td colspan="3">
+                <ul class="plan-lib-books-list">
+                  ${selectedBooks.map(b => `<li><strong>${esc(b.title)}</strong>${b.author ? ` · ${esc(b.author)}` : ''}${b.publisher ? ` (${esc(b.publisher)}${b.year ? `, ${esc(b.year)}` : ''})` : ''}${b.callNo ? ` — <strong style="color:#1e3a8a">[청구기호: ${esc(b.callNo)}]</strong>` : ''}${b.available ? ` <small>(${esc(b.available)})</small>` : ''}</li>`).join('')}
+                </ul>
               </td>
             </tr>` : ''}
             <tr>
@@ -1457,6 +1861,7 @@
             </tr>
           </tbody>
         </table>
+        </div>
 
         ${isCoop && plan.cooperationDesignMeta ? `
         <!-- 1-2. 도서관협력수업 통합 설계 및 교사 간 역할 분담 명세 -->
@@ -1555,6 +1960,7 @@
 
         <!-- 3. 40분 차시 교수·학습 과정안 -->
         <h3 class="doc-sec-title">3. 본시 교수·학습 과정안 (${isCoop ? '교과교사 × 사서교사 2열 코티칭' : '1열 탐구 과정안'})</h3>
+        <div class="table-scroll-wrap">
         <table class="doc-table timeline-table">
           <thead>
             ${isCoop ? `
@@ -1605,9 +2011,11 @@
             </tr>`).join('')}
           </tbody>
         </table>
+        </div>
 
         <!-- 4. 과정중심 평가 기준표 -->
         <h3 class="doc-sec-title">4. 과정중심 평가 기준표</h3>
+        <div class="table-scroll-wrap">
         <table class="doc-table">
           <thead>
             <tr>
@@ -1627,6 +2035,7 @@
             </tr>`).join('')}
           </tbody>
         </table>
+        </div>
       </article>`;
   }
 
@@ -1690,6 +2099,8 @@
     AestheticExperience: ['미술', '디자인', '색채', '관찰', '시각문화'],
     ArtisticExpression: ['그림', '조형', '공예', '업사이클링', '드로잉'],
     ArtAppreciation: ['명화', '전통미술', '미술관', '화가', '전시회'],
+    ScienceSociety: ['감염병', '기후변화', '에너지', '환경', '과학진로'],
+    SustainableTechConvergence: ['로봇', '건축', '식물기르기', '농업', '생명기술'],
     HumanDevelopmentLiving: ['요리', '영양소', '바느질', '가족', '성장'],
     LifeResourcesLivingEnvironment: ['용돈', '재활용', '분리배출', '환경', '정리정돈'],
     TechnologyWorldMaking: ['발명', '로봇', '건축', '식물기르기', '반려동물'],
@@ -1807,6 +2218,7 @@
         <div class="bookstore-head">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <strong>🔎 수업 주제 연계 실제 도서 검색 (알라딘 · 예스24 · 교보문고 · 어린이도서관 웹 연동)</strong>
+            ${renderReviewBadge('검토 전 초안', '외부 서점 검색 링크 (실제 소장 및 내용 교사 확인 필요)', null)}
           </div>
           ${!isClassOnly ? `<span class="bookstore-kdc-tag">추천 서가: KDC ${esc(text.source.kdcCode)} ${esc(text.source.kdcName)}</span>` : ''}
         </div>
@@ -1850,20 +2262,95 @@
       </div>
     ` : '';
 
+    const vocabTextVal = (text.vocab || []).map(v => `${v.word}: ${v.meaning}`).join('\n');
+    const factsTextVal = (text.factSentences || []).join('\n');
+    const opinionsTextVal = (text.opinionSentences || []).join('\n');
+    const sourceVal = text.customSource || (text.source && text.source.citation) || '';
+    const isTemplate = !!text.needsTeacherText;
+    const editorParaGuides = plan.grade <= 2
+      ? ['1문단 안내: 교과서나 그림책을 보고 주제에서 볼 수 있는 모습을 2문장으로 써 주세요.', '2문단 안내: 구체적인 예를 아이들 눈높이의 2문장으로 써 주세요.', '3문단 안내: 생활에서 실천할 수 있는 일을 1~2문장으로 써 주세요.']
+      : ['1문단 안내: 교과서·도서관 자료를 확인해 주제의 뜻과 배경을 써 주세요.', '2문단 안내: 구체적인 사례와 확인할 수 있는 사실을 써 주세요.', '3문단 안내: 핵심 개념과 연결지어 설명할 내용을 써 주세요.', '4문단 안내: 글쓴이의 생각이나 학생에게 던질 문제 상황을 써 주세요.'];
+    const currentParas = Array.isArray(text.paragraphs) ? text.paragraphs : [];
+
+    const inlineEditorHtml = STATE.readingEditorOpen ? `
+      <div class="reading-inline-editor no-print" id="reading-inline-editor" contenteditable="false">
+        <div class="reading-editor-head">
+          <strong>✏️ 읽기 자료 바로 고치기 ${isTemplate ? '(교사 작성 틀 채우기)' : ''}</strong>
+          <small>적용을 누르면 지도안·빈칸 메우기·참/거짓·사실과 의견 활동지에 즉시 반영됩니다.</small>
+        </div>
+        <div class="reading-editor-field">
+          <label class="field-label" for="edit-reading-title">읽기 자료 제목</label>
+          <input type="text" id="edit-reading-title" class="text-input" value="${esc(isTemplate ? `${plan.topic} 읽기 자료` : text.title)}" placeholder="읽기 자료 제목을 입력하세요">
+        </div>
+        ${isTemplate ? `
+          <div class="reading-editor-field">
+            <label class="field-label">문단별 본문 작성 (작성 안내는 학생용 인쇄물에 남지 않습니다)</label>
+            ${editorParaGuides.map((guide, idx) => `
+              <div class="template-para-box">
+                <div class="template-para-guide">💡 ${esc(guide)}</div>
+                <textarea class="textarea-input edit-reading-para-input" data-para-idx="${idx}" rows="2" placeholder="${esc(guide)}"></textarea>
+              </div>
+            `).join('')}
+          </div>
+        ` : `
+          <div class="reading-editor-field">
+            <label class="field-label" for="edit-reading-body">본문 (문단은 빈 줄로 구분)</label>
+            <textarea id="edit-reading-body" class="textarea-input" rows="7">${esc(currentParas.join('\n\n'))}</textarea>
+          </div>
+        `}
+        <div class="reading-editor-grid">
+          <div class="reading-editor-field">
+            <label class="field-label" for="edit-reading-vocab">핵심 낱말 (한 줄에 '낱말: 뜻' 형식)</label>
+            <textarea id="edit-reading-vocab" class="textarea-input" rows="4" placeholder="예: 리코더: 숨을 불어 넣어 소리를 내는 목관악기">${esc(vocabTextVal)}</textarea>
+          </div>
+          <div class="reading-editor-field">
+            <label class="field-label" for="edit-reading-facts">사실 문장 (한 줄에 1문장 · 사실/의견 활동지 반영)</label>
+            <textarea id="edit-reading-facts" class="textarea-input" rows="2" placeholder="확인할 수 있는 사실 문장을 입력하세요">${esc(factsTextVal)}</textarea>
+            <label class="field-label" for="edit-reading-opinions" style="margin-top:8px">의견 문장 (한 줄에 1문장 · 사실/의견 활동지 반영)</label>
+            <textarea id="edit-reading-opinions" class="textarea-input" rows="2" placeholder="글쓴이의 생각이나 주장을 입력하세요">${esc(opinionsTextVal)}</textarea>
+          </div>
+        </div>
+        <div class="reading-editor-field">
+          <label class="field-label" for="edit-reading-source">자료 출처 (입력하면 읽기 자료 아래에 함께 인쇄됩니다)</label>
+          <input type="text" id="edit-reading-source" class="text-input" value="${esc(sourceVal)}" placeholder="예: 4학년 음악 교과서(2022 개정) 32쪽 / 학교도서관 도서 참고">
+        </div>
+        <div class="reading-editor-actions">
+          <button type="button" class="btn-primary btn-xs" id="btn-apply-reading-edit">✅ 적용 (지도안·활동지 즉시 반영)</button>
+          <button type="button" class="btn-secondary btn-xs" id="btn-reset-reading-edit">🔄 원래대로</button>
+          <button type="button" class="btn-secondary btn-xs" id="btn-cancel-reading-edit">닫기</button>
+        </div>
+      </div>` : '';
+
     return `
       <article class="doc-sheet reading-sheet" id="reading-text-sheet" ${STATE.editableMode ? 'contenteditable="true"' : ''}>
         <div class="reading-header">
           <div class="reading-kdc-bar">
-            <span class="reading-genre-pill">수업용 읽기 텍스트 · ${esc(text.genreName)} ${text.isAiGenerated ? '· ✨ Gemini AI 맞춤 집필' : ''}</span>
-            ${headerRightBadge}
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <span class="reading-genre-pill">수업용 읽기 텍스트 · ${esc(text.genreName)} ${text.isAiGenerated ? '· ✨ Gemini AI 맞춤 집필' : ''}</span>
+              ${renderReviewBadge(text.reviewStatus || (isTemplate ? '교사 작성 필요' : '검토 전 초안'), text.sources, text.reviewedAt, { reviewed: text.reviewed === true })}
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              ${headerRightBadge}
+              <button type="button" class="btn-secondary btn-xs no-print" id="btn-toggle-reading-editor" contenteditable="false">✏️ ${STATE.readingEditorOpen ? '편집 닫기' : (isTemplate ? '지문 채우기' : '고치기')}</button>
+              ${text.isCustom ? `<button type="button" class="btn-secondary btn-xs no-print" id="btn-reset-reading-inline" contenteditable="false">🔄 원래대로</button>` : ''}
+            </div>
           </div>
           <h2 class="reading-title">${esc(text.title)}</h2>
           <p class="reading-sub">${esc(text.subtitle)} &nbsp;|&nbsp; 핵심 개념 렌즈: <strong>${esc(plan.conceptualFrame.macroConcepts.join(' · '))}</strong></p>
         </div>
 
+        ${isTemplate && !STATE.readingEditorOpen ? `
+          <div class="template-teacher-guide-banner no-print" contenteditable="false">
+            <div>
+              <strong>📝 교사 작성 안내:</strong> 이 주제의 내장 지문이 없어 임의로 내용을 지어내지 않고 작성 틀을 제시했습니다. <strong>[✏️ 지문 채우기]</strong>를 눌러 교과서나 도서관 자료 내용으로 채우면 활동지까지 자동으로 연결됩니다. (이 안내 문구는 학생용 인쇄물에 나오지 않습니다.)
+            </div>
+            <button type="button" class="btn-primary btn-xs" id="btn-open-template-fill">✏️ 지금 바로 지문 채우기</button>
+          </div>` : ''}
+
+        ${inlineEditorHtml}
         ${lengthInfoBar}
 
-        <div class="reading-body-box ${gradeTypographyClass}">
+        <div class="reading-body-box ${gradeTypographyClass} ${isTemplate ? 'is-template-box' : ''}">
           ${(Array.isArray(text.passages) && text.passages.length >= 2)
             ? text.passages.map(p => `
                 <div class="multi-passage-card">
@@ -1871,10 +2358,13 @@
                     <span class="multi-passage-badge">${esc(p.label)} · ${esc(p.genreName)}</span>
                     <strong>${esc(p.title)}</strong>
                   </div>
-                  ${p.paragraphs.map(para => `<p class="reading-para">${esc(para)}</p>`).join('')}
+                  ${p.paragraphs.map(para => `<p class="reading-para ${p.needsTeacherText ? 'no-print' : ''}">${esc(para)}</p>`).join('')}
                 </div>`).join('')
-            : text.paragraphs.map(p => `<p class="reading-para">${esc(p)}</p>`).join('')}
+            : text.paragraphs.map(p => `<p class="reading-para ${isTemplate ? 'no-print' : ''}">${esc(p)}</p>`).join('')}
+          ${isTemplate ? `<div class="template-print-blank print-only-block"><p style="color:#475569;font-size:12px">(교사가 수업 전 읽기 자료를 채워 넣는 공간입니다)</p><div style="min-height:220px;border:1px dashed #94a3b8;border-radius:6px"></div></div>` : ''}
         </div>
+
+        ${sourceVal ? `<div class="reading-source-footer"><strong>📌 자료 출처:</strong> ${esc(sourceVal)}</div>` : ''}
 
         <div class="reading-bottom-grid">
           <div class="reading-subcard">
@@ -1897,10 +2387,37 @@
       </article>`;
   }
 
+  function syncWorksheetControlBar() {
+    const bar = document.getElementById('ws-control-bar');
+    if (!bar) return;
+    const opts = STATE.worksheetOptions || { mode: 'student', fontSize: 'normal', boxHeight: 'normal' };
+    bar.style.display = (STATE.activeOutputTab === 'worksheet') ? 'flex' : 'none';
+    bar.querySelectorAll('[data-ws-mode]').forEach(b => b.classList.toggle('active', b.getAttribute('data-ws-mode') === opts.mode));
+    bar.querySelectorAll('[data-ws-font]').forEach(b => b.classList.toggle('active', b.getAttribute('data-ws-font') === opts.fontSize));
+    bar.querySelectorAll('[data-ws-height]').forEach(b => b.classList.toggle('active', b.getAttribute('data-ws-height') === opts.boxHeight));
+  }
+
+  /** Prompt 6-5: A4 한 쪽(약 1040px) 넘치는 활동지 경고 표시 */
+  function checkWorksheetPageOverflow() {
+    const container = document.getElementById('output-tab-worksheet');
+    if (!container || STATE.activeOutputTab !== 'worksheet') return;
+    const A4_CONTENT_MAX_PX = 1040;
+    container.querySelectorAll('.ws-overflow-alert').forEach(el => el.remove());
+    container.querySelectorAll('.worksheet-page').forEach(page => {
+      const h = page.scrollHeight || page.getBoundingClientRect().height;
+      if (h > A4_CONTENT_MAX_PX) {
+        const warn = document.createElement('div');
+        warn.className = 'ws-overflow-alert no-print';
+        warn.innerHTML = `⚠️ <strong>인쇄 쪽 넘침 주의:</strong> 이 활동지의 높이(약 ${Math.round(h)}px)가 A4 한 쪽 기준을 다소 넘습니다. 글자 크기를 ‘보통’으로 줄이거나 필기칸 높이를 조절한 뒤 인쇄 미리보기를 확인해 주세요.`;
+        page.insertBefore(warn, page.firstChild);
+      }
+    });
+  }
+
   function regenerateAll() {
     CURRENT_TEXT = generateReadingText(KB, STATE);
     CURRENT_PLAN = generateLessonPlan(KB, STATE, CURRENT_TEXT);
-    CURRENT_WORKSHEETS = generateWorksheets(CURRENT_PLAN, CURRENT_TEXT);
+    CURRENT_WORKSHEETS = generateWorksheets(CURRENT_PLAN, CURRENT_TEXT, null, STATE.worksheetOptions);
 
     const planContainer = document.getElementById('output-tab-plan');
     const textContainer = document.getElementById('output-tab-text');
@@ -1917,17 +2434,26 @@
     if (allPrintContainer) {
       allPrintContainer.innerHTML = `
         <div>
-          ${planHtml}
-          <div style="page-break-before:always"></div>
-          ${textHtml}
-          ${wsHtml}
+          <div class="print-section-plan">${planHtml}</div>
+          <div class="print-section-text" style="page-break-before:always;break-before:page">${textHtml}</div>
+          <div class="print-section-worksheet">${wsHtml}</div>
         </div>`;
     }
 
     const wsCountBadge = document.getElementById('ws-count-badge');
     if (wsCountBadge) wsCountBadge.textContent = CURRENT_WORKSHEETS.length;
+
+    // 협력수업 전용 사전 협의표 · 일정표 버튼 표시
+    const consultBtn = document.getElementById('btn-open-coop-consult');
+    const schedBtn = document.getElementById('btn-open-coop-schedule');
+    const showCoopBtns = STATE.track === 'A';
+    if (consultBtn) consultBtn.style.display = showCoopBtns ? 'inline-flex' : 'none';
+    if (schedBtn) schedBtn.style.display = showCoopBtns ? 'inline-flex' : 'none';
+
     syncVerificationLockUI();
+    syncWorksheetControlBar();
     updateStepperSummary();
+    requestAnimationFrame(checkWorksheetPageOverflow);
   }
 
   function syncVerificationLockUI() {
@@ -1995,6 +2521,10 @@
     document.querySelectorAll('.output-pane').forEach(pane => {
       pane.classList.toggle('active', pane.getAttribute('data-pane') === STATE.activeOutputTab);
     });
+    syncWorksheetControlBar();
+    if (STATE.activeOutputTab === 'worksheet') {
+      requestAnimationFrame(checkWorksheetPageOverflow);
+    }
   }
 
   /* =====================================================================
@@ -2079,12 +2609,27 @@
       btn.onclick = () => {
         const item = list[+btn.getAttribute('data-idx')];
         if (!item || !item.state) return;
-        Object.assign(STATE, item.state);
+        const saved = item.state;
+        const savedSubj = KB && KB.subjectByKey ? KB.subjectByKey[saved.subjectKey] : null;
+        const areaMissing = saved.track !== 'C' && saved.areaId && savedSubj
+          && !savedSubj.areas.some(a => a.id === saved.areaId);
+        let stdMissing = false;
+        if (saved.track !== 'C' && saved.subjStdCode && savedSubj) {
+          const checkArea = savedSubj.areas.find(a => a.id === saved.areaId) || savedSubj.areas[0];
+          const validStds = recommendSubjectStandards(KB, saved.grade || 4, savedSubj, checkArea, saved.topic || '', [], []);
+          if (!validStds.some(s => s.code === saved.subjStdCode)) stdMissing = true;
+        }
+        Object.assign(STATE, saved);
         normalizeState(false);
         refreshUI();
         document.getElementById('my-lessons-modal').classList.remove('open');
-        goToStep(5);
-        showToast(`📂 「${item.title}」 수업을 불러왔습니다!`);
+        if (areaMissing || stdMissing) {
+          goToStep(2, true);
+          showToast('⚠️ 저장된 수업의 영역 또는 성취기준 코드가 변경되었습니다. 2단계에서 성취기준을 다시 선택해 주세요.');
+        } else {
+          goToStep(5);
+          showToast(`📂 「${item.title}」 수업을 불러왔습니다!`);
+        }
       };
     });
 
@@ -2148,6 +2693,9 @@
 
   async function handleSaveCurrentLesson() {
     if (!requireTeacherVerification('내 자료함 수업 저장')) return;
+    if (CURRENT_TEXT && CURRENT_TEXT.needsTeacherText) {
+      if (!global.confirm("읽기 자료가 아직 '[교사 작성 필요]' 틀 상태입니다.\n그래도 내 자료함에 저장하시겠습니까?")) return;
+    }
     const user = Auth.getCurrentUser();
     if (!user || user.isGuest) {
       pendingSaveAfterAuth = true;
@@ -3323,7 +3871,11 @@
     // 3) 학년 선택
     document.querySelectorAll('.grade-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        STATE.grade = +btn.getAttribute('data-grade');
+        const nextGrade = +btn.getAttribute('data-grade');
+        if (nextGrade === +STATE.grade) return;
+        if (!confirmDiscardCustomTextIfNeeded('학년을')) return;
+        STATE.grade = nextGrade;
+        if (STATE.worksheetOptions) STATE.worksheetOptions._userPickedFont = false;
         if (STATE.grade <= 2 && !['korean', 'math', 'integrated'].includes(STATE.subjectKey)) {
           STATE.subjectKey = 'integrated';
           STATE.areaId = '';
@@ -3340,6 +3892,7 @@
         STATE.subjStdCode = '';
         STATE.concept1 = '';
         STATE.concept2 = '';
+        saveLastPrefs();
         normalizeState(true);
         refreshUI();
       });
@@ -3350,9 +3903,11 @@
       const btn = e.target.closest('[data-subj-key]');
       if (!btn) return;
       const newKey = btn.getAttribute('data-subj-key');
+      if (newKey !== STATE.subjectKey && !confirmDiscardCustomTextIfNeeded('교과를')) return;
       const targetSubj = KB.subjectByKey[newKey];
       if (targetSubj && !targetSubj.grades.includes(+STATE.grade)) {
         STATE.grade = targetSubj.grades[0];
+        if (STATE.worksheetOptions) STATE.worksheetOptions._userPickedFont = false;
         showToast(`📌 『${targetSubj.short}』 교과 편제에 맞추어 ${STATE.grade}학년으로 자동 전환되었습니다.`);
       }
       STATE.subjectKey = newKey;
@@ -3361,12 +3916,17 @@
       STATE.topic = '';
       STATE.concept1 = '';
       STATE.concept2 = '';
+      saveLastPrefs();
       normalizeState(true);
       refreshUI();
     });
 
     // 5) 영역 선택
     document.getElementById('area-select').addEventListener('change', e => {
+      if (!confirmDiscardCustomTextIfNeeded('단원 영역을')) {
+        e.target.value = STATE.areaId;
+        return;
+      }
       STATE.areaId = e.target.value;
       STATE.knowledge = [];
       STATE.skills = [];
@@ -3465,15 +4025,26 @@
     });
 
     // 8) 주제·핵심 개념·다중 글 종류·직접 입력 텍스트
+    let prevTopicVal = STATE.topic;
     const bindInput = (id, key) => {
       const el = document.getElementById(id);
       if (!el) return;
       el.addEventListener('input', e => {
+        if (key === 'topic' && STATE.customText && STATE.customText.trim() && e.target.value !== prevTopicVal) {
+          if (!confirmDiscardCustomTextIfNeeded('수업 주제를')) {
+            e.target.value = prevTopicVal;
+            return;
+          }
+        }
         STATE[key] = e.target.value;
         if (key === 'topic') {
+          prevTopicVal = e.target.value;
           STATE.unitTitle = '';
           STATE.aiReadingText = null;
           STATE.aiLessonPlan = null;
+          renderCurriculumControls();
+          renderAreaSwitchSuggestion();
+          renderLibraryCatalogMatches();
         }
         regenerateAll();
       });
@@ -3482,6 +4053,173 @@
     bindInput('input-concept1', 'concept1');
     bindInput('input-concept2', 'concept2');
     bindInput('input-custom-text', 'customText');
+
+    // Prompt 6-1: 성취기준 전체 영역 검색 및 영역 전환 제안 이벤트
+    const stdSearchInput = document.getElementById('subj-std-search');
+    const stdSearchClearBtn = document.getElementById('btn-clear-subj-std-search');
+    const stdSearchResEl = document.getElementById('subj-std-search-results');
+    if (stdSearchInput) {
+      stdSearchInput.addEventListener('input', e => {
+        renderSubjStdSearchResults(e.target.value);
+      });
+    }
+    if (stdSearchClearBtn) {
+      stdSearchClearBtn.addEventListener('click', () => {
+        if (stdSearchInput) stdSearchInput.value = '';
+        renderSubjStdSearchResults('');
+      });
+    }
+    if (stdSearchResEl) {
+      stdSearchResEl.addEventListener('click', e => {
+        const item = e.target.closest('[data-pick-std-code]');
+        if (!item) return;
+        const code = item.getAttribute('data-pick-std-code');
+        const areaId = item.getAttribute('data-pick-area-id');
+        if (areaId) STATE.areaId = areaId;
+        if (code) STATE.subjStdCode = code;
+        STATE.knowledge = [];
+        STATE.skills = [];
+        STATE.concept1 = '';
+        STATE.concept2 = '';
+        if (stdSearchInput) stdSearchInput.value = '';
+        renderSubjStdSearchResults('');
+        normalizeState(false);
+        refreshUI();
+        showToast(`✅ 성취기준 ${code} 및 해당 영역이 선택되었습니다.`);
+      });
+    }
+    document.body.addEventListener('click', e => {
+      const sugBtn = e.target.closest('.btn-apply-area-suggest');
+      if (!sugBtn) return;
+      const newAreaId = sugBtn.getAttribute('data-suggest-area-id');
+      const sugCode = sugBtn.getAttribute('data-suggest-std-code');
+      if (!newAreaId) return;
+      STATE.areaId = newAreaId;
+      STATE.knowledge = [];
+      STATE.skills = [];
+      STATE.subjStdCode = sugCode || '';
+      STATE.concept1 = '';
+      STATE.concept2 = '';
+      normalizeState(false);
+      refreshUI();
+      showToast('📂 제안된 단원 영역과 성취기준으로 변경했습니다.');
+    });
+
+    // Prompt 6-3: 학교도서관 장서 CSV 파일 업로드 · 열 연결 · 도서 체크 · 삭제
+    const libFileInput = document.getElementById('lib-catalog-file-input');
+    if (libFileInput && global.LibraryCatalog) {
+      libFileInput.addEventListener('change', async e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const info = await global.LibraryCatalog.loadFromFile(file);
+          STATE.selectedLibraryBooks = [];
+          renderLibraryCatalogMatches();
+          regenerateAll();
+          showToast(`📚 장서 목록 ${info.totalBooks.toLocaleString()}권을 브라우저에 불러왔습니다 (${info.encoding}).`);
+        } catch (err) {
+          showToast(`⚠️ CSV 파일을 읽지 못했습니다: ${err.message || err}`);
+        }
+      });
+    }
+    const libMapBox = document.getElementById('lib-catalog-mapping-box');
+    if (libMapBox && global.LibraryCatalog) {
+      libMapBox.addEventListener('change', e => {
+        const sel = e.target.closest('.lib-map-select');
+        if (!sel) return;
+        const key = sel.getAttribute('data-map-key');
+        const colIdx = parseInt(sel.value, 10);
+        global.LibraryCatalog.updateMapping({ [key]: isNaN(colIdx) ? -1 : colIdx });
+        STATE.selectedLibraryBooks = [];
+        renderLibraryCatalogMatches();
+        regenerateAll();
+      });
+    }
+    const libMatchesBox = document.getElementById('lib-catalog-matches-box');
+    if (libMatchesBox && global.LibraryCatalog) {
+      libMatchesBox.addEventListener('change', e => {
+        const chk = e.target.closest('.chk-lib-book');
+        if (!chk) return;
+        const bookId = chk.getAttribute('data-lib-book-id');
+        const subj = KB && KB.subjectByKey ? KB.subjectByKey[STATE.subjectKey] : null;
+        const area = subj ? (subj.areas.find(a => a.id === STATE.areaId) || subj.areas[0]) : null;
+        const res = global.LibraryCatalog.searchMatchingBooks(
+          STATE.topic || (STATE.knowledge && STATE.knowledge[0]) || '',
+          STATE.subjectKey, area ? area.name : '', STATE.knowledge || [], 10
+        );
+        const found = res.matches.find(b => b.id === bookId);
+        const cur = Array.isArray(STATE.selectedLibraryBooks) ? [...STATE.selectedLibraryBooks] : [];
+        if (chk.checked && found) {
+          if (!cur.some(b => b.id === found.id)) cur.push(found);
+        } else {
+          STATE.selectedLibraryBooks = cur.filter(b => b.id !== bookId);
+          renderLibraryCatalogMatches();
+          regenerateAll();
+          return;
+        }
+        STATE.selectedLibraryBooks = cur;
+        renderLibraryCatalogMatches();
+        regenerateAll();
+        showToast(`📚 「${found ? found.title : '도서'}」이(가) 지도안·활동지에 반영되었습니다.`);
+      });
+    }
+    const clearLibCatBtn = document.getElementById('btn-clear-lib-catalog');
+    if (clearLibCatBtn && global.LibraryCatalog) {
+      clearLibCatBtn.addEventListener('click', () => {
+        global.LibraryCatalog.clearCatalog();
+        STATE.selectedLibraryBooks = [];
+        if (libFileInput) libFileInput.value = '';
+        renderLibraryCatalogMatches();
+        regenerateAll();
+        showToast('🗑️ 업로드된 학교도서관 장서 목록을 지웠습니다.');
+      });
+    }
+
+    // Prompt 6-8: Step 1 최근 수업 열기 · 복제 · 모두 지우기
+    const recentListEl = document.getElementById('recent-lessons-list');
+    if (recentListEl) {
+      recentListEl.addEventListener('click', e => {
+        const openBtn = e.target.closest('[data-recent-open]');
+        const cloneBtn = e.target.closest('[data-recent-clone]');
+        const list = getRecentLessons();
+        if (openBtn) {
+          const item = list[+openBtn.getAttribute('data-recent-open')];
+          if (item) openSavedStateSafely(item.state, false, item.topic);
+        } else if (cloneBtn) {
+          const item = list[+cloneBtn.getAttribute('data-recent-clone')];
+          if (item) openSavedStateSafely(item.state, true, item.topic);
+        }
+      });
+    }
+    const clearRecentBtn = document.getElementById('btn-clear-recent-lessons');
+    if (clearRecentBtn) {
+      clearRecentBtn.addEventListener('click', () => {
+        if (!global.confirm('이 기기에 저장된 최근 수업 기록과 마지막 선택 기록을 모두 지우시겠습니까?')) return;
+        recentLessonsMem = [];
+        safeStorageRemove(RECENT_LESSONS_KEY);
+        safeStorageRemove(LAST_PREFS_KEY);
+        renderRecentLessonsBox();
+        showToast('🗑️ 이 기기의 최근 수업 기록을 모두 지웠습니다.');
+      });
+    }
+
+    // Prompt 6-6: 검토 상태 배지 클릭 시 근거 문서·확인 날짜 팝업
+    document.body.addEventListener('click', e => {
+      const badge = e.target.closest('.review-badge-chip');
+      if (!badge) return;
+      e.preventDefault();
+      e.stopPropagation();
+      openReviewBadgeModal(
+        badge.getAttribute('data-review-status'),
+        badge.getAttribute('data-review-source'),
+        badge.getAttribute('data-review-at')
+      );
+    });
+    const revModal = document.getElementById('review-badge-modal');
+    const closeRevBtn = document.getElementById('btn-close-review-badge');
+    const okRevBtn = document.getElementById('btn-ok-review-badge');
+    if (closeRevBtn && revModal) closeRevBtn.onclick = () => revModal.classList.remove('open');
+    if (okRevBtn && revModal) okRevBtn.onclick = () => revModal.classList.remove('open');
 
     // 추천 주제 채우기 버튼 (교사가 원할 때만 입력칸 채움)
     const fillTopicBtn = document.getElementById('btn-fill-sample-topic');
@@ -3647,6 +4385,8 @@
         }
         STATE.selectedStrategies = recommendStrategySet(KB, STATE);
         renderCoopEntityBindingBox();
+    renderAreaSwitchSuggestion();
+    renderLibraryCatalogMatches();
         renderStrategyBank();
         regenerateAll();
       });
@@ -3655,6 +4395,8 @@
         if (e.target.id === 'picrat-select') {
           STATE.picratCode = e.target.value;
           renderCoopEntityBindingBox();
+    renderAreaSwitchSuggestion();
+    renderLibraryCatalogMatches();
           regenerateAll();
         }
       });
@@ -3909,6 +4651,79 @@
         }
       });
       textTabEl.addEventListener('click', e => {
+        // Prompt 6-2: 읽기 자료 바로 고치기 버튼 및 편집 적용/초기화
+        if (e.target.closest('#btn-toggle-reading-editor')) {
+          STATE.readingEditorOpen = !STATE.readingEditorOpen;
+          regenerateAll();
+          return;
+        }
+        if (e.target.closest('#btn-open-template-fill')) {
+          STATE.readingEditorOpen = true;
+          regenerateAll();
+          return;
+        }
+        if (e.target.closest('#btn-cancel-reading-edit')) {
+          STATE.readingEditorOpen = false;
+          regenerateAll();
+          return;
+        }
+        if (e.target.closest('#btn-reset-reading-edit') || e.target.closest('#btn-reset-reading-inline')) {
+          STATE.customText = '';
+          STATE.customTextTitle = '';
+          STATE.customVocab = [];
+          STATE.customFacts = [];
+          STATE.customOpinions = [];
+          STATE.customSource = '';
+          STATE.readingEditorOpen = false;
+          const rawCustom = document.getElementById('input-custom-text');
+          if (rawCustom) rawCustom.value = '';
+          regenerateAll();
+          showToast('🔄 읽기 자료를 원래 상태로 되돌렸습니다.');
+          return;
+        }
+        if (e.target.closest('#btn-apply-reading-edit')) {
+          const titleEl = document.getElementById('edit-reading-title');
+          const bodyEl = document.getElementById('edit-reading-body');
+          const paraInputs = textTabEl.querySelectorAll('.edit-reading-para-input');
+          const vocabEl = document.getElementById('edit-reading-vocab');
+          const factsEl = document.getElementById('edit-reading-facts');
+          const opinionsEl = document.getElementById('edit-reading-opinions');
+          const sourceEl = document.getElementById('edit-reading-source');
+
+          let bodyText = '';
+          if (paraInputs && paraInputs.length) {
+            bodyText = Array.from(paraInputs).map(ta => ta.value.trim()).filter(Boolean).join('\n\n');
+          } else if (bodyEl) {
+            bodyText = bodyEl.value.trim();
+          }
+          if (bodyText.length < 12) {
+            showToast('⚠️ 읽기 본문을 한 문장 이상(12자 이상) 입력해 주세요.');
+            return;
+          }
+          const parsedVocab = (vocabEl ? vocabEl.value : '').split('\n').map(line => line.trim()).filter(Boolean).map(line => {
+            const sepIdx = line.indexOf(':');
+            if (sepIdx > 0) {
+              return { word: line.slice(0, sepIdx).trim(), meaning: line.slice(sepIdx + 1).trim() };
+            }
+            return { word: line, meaning: '교사 정리 어휘' };
+          });
+          const parsedFacts = (factsEl ? factsEl.value : '').split('\n').map(s => s.trim()).filter(Boolean);
+          const parsedOpinions = (opinionsEl ? opinionsEl.value : '').split('\n').map(s => s.trim()).filter(Boolean);
+
+          STATE.customTextTitle = titleEl ? titleEl.value.trim() : '';
+          STATE.customText = bodyText;
+          STATE.customVocab = parsedVocab;
+          STATE.customFacts = parsedFacts;
+          STATE.customOpinions = parsedOpinions;
+          STATE.customSource = sourceEl ? sourceEl.value.trim() : '';
+          STATE.readingEditorOpen = false;
+          const rawCustom = document.getElementById('input-custom-text');
+          if (rawCustom) rawCustom.value = bodyText;
+          regenerateAll();
+          showToast('✅ 수정한 읽기 자료가 지도안과 활동지에 즉시 반영되었습니다.');
+          return;
+        }
+
         const chip = e.target.closest('[data-book-kw]');
         if (!chip) return;
         const kw = chip.getAttribute('data-book-kw');
@@ -3920,6 +4735,317 @@
       });
     }
 
+    // Prompt 6-7: 활동지 보기 방식 (학생용/교사용) · 글자 크기 · 필기칸 높이
+    const wsCtrlBar = document.getElementById('ws-control-bar');
+    if (wsCtrlBar) {
+      wsCtrlBar.addEventListener('click', e => {
+        const modeBtn = e.target.closest('[data-ws-mode]');
+        const fontBtn = e.target.closest('[data-ws-font]');
+        const heightBtn = e.target.closest('[data-ws-height]');
+        if (!STATE.worksheetOptions) {
+          STATE.worksheetOptions = { mode: 'student', fontSize: 'normal', boxHeight: 'normal', _userPickedFont: false };
+        }
+        if (modeBtn) {
+          STATE.worksheetOptions.mode = modeBtn.getAttribute('data-ws-mode');
+          regenerateAll();
+          showToast(STATE.worksheetOptions.mode === 'teacher' ? '👩‍🏫 교사용(예시답안) 보기로 전환되었습니다.' : '👩‍🎓 학생용 활동지 보기로 전환되었습니다.');
+        } else if (fontBtn) {
+          STATE.worksheetOptions.fontSize = fontBtn.getAttribute('data-ws-font');
+          STATE.worksheetOptions._userPickedFont = true;
+          regenerateAll();
+        } else if (heightBtn) {
+          STATE.worksheetOptions.boxHeight = heightBtn.getAttribute('data-ws-height');
+          regenerateAll();
+        }
+      });
+    }
+
+    // Prompt 6-5: 인쇄·저장 대상 선택 체크박스
+    const syncExportSelection = () => {
+      const cL = document.getElementById('chk-export-lesson');
+      const cR = document.getElementById('chk-export-reading');
+      const cW = document.getElementById('chk-export-worksheet');
+      STATE.exportSelection = {
+        lesson: cL ? cL.checked : true,
+        reading: cR ? cR.checked : true,
+        worksheet: cW ? cW.checked : true,
+      };
+    };
+    ['chk-export-lesson', 'chk-export-reading', 'chk-export-worksheet'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', syncExportSelection);
+    });
+
+    // Prompt 6-2: "[교사 작성 필요]" 틀 미작성 상태 경고
+    const confirmIfReadingTemplateUnfilled = actionName => {
+      if (CURRENT_TEXT && CURRENT_TEXT.needsTeacherText && STATE.exportSelection.reading !== false) {
+        return global.confirm(`읽기 자료가 아직 '[교사 작성 필요]' 틀 상태입니다.\n그래도 ${actionName}을(를) 진행하시겠습니까?\n(취소를 누르면 읽기 자료 탭에서 바로 지문을 채울 수 있습니다.)`);
+      }
+      return true;
+    };
+
+    // Prompt 6-4: 협력수업 사전 협의표 · 학기별 일정표 모달 바인딩
+    let activeConsultDraft = null;
+    const consultModal = document.getElementById('coop-consult-modal');
+    const scheduleModal = document.getElementById('coop-schedule-modal');
+
+    const renderConsultForm = entry => {
+      const body = document.getElementById('coop-consult-form-body');
+      if (!body || !entry) return;
+      const isSplit = entry.scheduleModel === 'split_2session';
+      body.innerHTML = `
+        <div class="cloud-form-grid">
+          <div>
+            <label class="field-label" for="cf-date">수업 날짜</label>
+            <input type="date" id="cf-date" class="text-input" value="${esc(entry.date || '')}">
+          </div>
+          <div>
+            <label class="field-label" for="cf-period">수업 교시</label>
+            <select id="cf-period" class="select-box">
+              ${['1교시', '2교시', '3교시', '4교시', '5교시', '6교시', '블록(1~2교시)', '블록(3~4교시)', '블록(5~6교시)'].map(p => `<option value="${p}" ${entry.period === p ? 'selected' : ''}>${p}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="cf-class">학급 (예: 4학년 2반)</label>
+            <input type="text" id="cf-class" class="text-input" value="${esc(entry.classLabel || '')}" placeholder="예: 2반">
+          </div>
+          <div>
+            <label class="field-label" for="cf-place">수업 장소</label>
+            <input type="text" id="cf-place" class="text-input" value="${esc(entry.place || '')}">
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px">
+          <div><strong>${esc(entry.grade)}학년 ${esc(entry.subjectName)}</strong> · ${esc(entry.topic)} <span style="font-size:12px;color:#475569">(${isSplit ? '2차시 분리형: 1차시 교과 / 2차시 사서' : '1차시 통합형'})</span></div>
+          <label class="switch-label" style="margin:0"><input type="checkbox" id="cf-lib-reserved" ${entry.libraryReserved ? 'checked' : ''}> <span>📚 학교도서관 예약 완료</span></label>
+        </div>
+        ${isSplit ? `
+        <div class="cloud-form-grid">
+          <div>
+            <label class="field-label" for="cf-s1-teacher">1차시 담당 교사</label>
+            <input type="text" id="cf-s1-teacher" class="text-input" value="${esc(entry.session1Teacher || '담임(교과)교사')}">
+          </div>
+          <div>
+            <label class="field-label" for="cf-s2-teacher">2차시 담당 교사</label>
+            <input type="text" id="cf-s2-teacher" class="text-input" value="${esc(entry.session2Teacher || '사서교사')}">
+          </div>
+        </div>` : ''}
+        <div class="cloud-form-grid">
+          <div>
+            <label class="field-label" for="cf-subj-role">담임(교과)교사 역할</label>
+            <textarea id="cf-subj-role" class="textarea-input" rows="2">${esc(entry.subjectTeacherRole || '')}</textarea>
+          </div>
+          <div>
+            <label class="field-label" for="cf-lib-role">사서교사 역할</label>
+            <textarea id="cf-lib-role" class="textarea-input" rows="2">${esc(entry.librarianRole || '')}</textarea>
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="cf-materials">준비 도서 · 기기 · 교구</label>
+          <textarea id="cf-materials" class="textarea-input" rows="2">${esc(entry.materialsDevices || '')}</textarea>
+        </div>
+        <div class="cloud-form-grid">
+          <div>
+            <label class="field-label" for="cf-support">지원이 필요한 학생 배려 방법 <small style="color:#b91c1c">(※ 학생 실명은 입력하지 마세요)</small></label>
+            <textarea id="cf-support" class="textarea-input" rows="2">${esc(entry.studentSupport || '')}</textarea>
+          </div>
+          <div>
+            <label class="field-label" for="cf-assess">평가 분담</label>
+            <textarea id="cf-assess" class="textarea-input" rows="2">${esc(entry.assessmentShare || '')}</textarea>
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="cf-memo">수업 후 협의 메모</label>
+          <textarea id="cf-memo" class="textarea-input" rows="2" placeholder="수업 후 잘된 점과 다음 협력수업 보완점을 적어 두세요.">${esc(entry.postLessonMemo || '')}</textarea>
+        </div>`;
+    };
+
+    const collectConsultForm = () => {
+      if (!activeConsultDraft) return null;
+      const g = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+      const rEl = document.getElementById('cf-lib-reserved');
+      return {
+        ...activeConsultDraft,
+        date: g('cf-date'),
+        period: g('cf-period'),
+        classLabel: g('cf-class'),
+        place: g('cf-place'),
+        libraryReserved: rEl ? rEl.checked : true,
+        session1Teacher: g('cf-s1-teacher') || activeConsultDraft.session1Teacher,
+        session2Teacher: g('cf-s2-teacher') || activeConsultDraft.session2Teacher,
+        subjectTeacherRole: g('cf-subj-role'),
+        librarianRole: g('cf-lib-role'),
+        materialsDevices: g('cf-materials'),
+        studentSupport: g('cf-support'),
+        assessmentShare: g('cf-assess'),
+        postLessonMemo: g('cf-memo'),
+      };
+    };
+
+    const renderCoopScheduleModal = () => {
+      if (!global.CoopPlanner) return;
+      const list = global.CoopPlanner.listSchedules();
+      const conflicts = global.CoopPlanner.detectLibraryConflicts(list);
+      const conflictKeys = Object.keys(conflicts);
+      const conflictBox = document.getElementById('coop-schedule-conflicts');
+      const listBox = document.getElementById('coop-schedule-list');
+
+      if (conflictBox) {
+        conflictBox.innerHTML = conflictKeys.length
+          ? `<div class="coop-conflict-banner">⚠️ <strong>도서관 예약 중복 감지 (${conflictKeys.length}건):</strong> ${conflictKeys.map(k => {
+              const [d, p] = k.split('|');
+              return `${esc(d)} ${esc(p)} (${conflicts[k].length}건 겹침)`;
+            }).join(', ')} — 일시를 조정해 주세요.</div>`
+          : '';
+      }
+
+      if (listBox) {
+        if (!list.length) {
+          listBox.innerHTML = `<div class="empty-saved">아직 등록된 협력수업 일정이 없습니다. 위 <strong>[+ 현재 수업 협의표 작성]</strong>을 눌러 일정을 추가하거나, 다른 교사가 보낸 JSON 일정 파일을 가져오세요.</div>`;
+        } else {
+          listBox.innerHTML = `
+            <div class="table-scroll-wrap">
+            <table class="doc-table">
+              <thead>
+                <tr>
+                  <th style="width:15%">날짜 · 교시</th>
+                  <th style="width:16%">학년 · 교과</th>
+                  <th style="width:27%">수업 주제</th>
+                  <th style="width:16%">도서관 예약</th>
+                  <th style="width:26%">관리</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${list.map(item => {
+                  const ck = `${String(item.date || '').trim()}|${String(item.period || '').trim()}`;
+                  const isConflict = item.libraryReserved && !!conflicts[ck];
+                  return `
+                    <tr class="${isConflict ? 'coop-row-conflict' : ''}">
+                      <td><strong>${esc(item.date || '')}</strong><br>${esc(item.period || '')}${isConflict ? '<br><span class="coop-conflict-tag">⚠ 예약 중복</span>' : ''}</td>
+                      <td>${esc(item.grade)}학년 ${esc(item.classLabel || '')}<br>${esc(item.subjectName || '')}</td>
+                      <td><strong>${esc(item.topic || '')}</strong><br><small style="color:#475569">${item.scheduleModel === 'split_2session' ? '2차시 분리형' : '1차시 통합형'}</small></td>
+                      <td style="text-align:center">${item.libraryReserved ? '☑ 예약' : '□ 미예약'}<br><small>${esc(item.place || '')}</small></td>
+                      <td>
+                        <div style="display:flex;gap:4px;flex-wrap:wrap">
+                          <button type="button" class="btn-secondary btn-xs" data-coop-edit="${esc(item.id)}">✏️ 협의표</button>
+                          <button type="button" class="btn-secondary btn-xs" data-coop-print="${esc(item.id)}">🖨️ 인쇄</button>
+                          <button type="button" class="btn-secondary btn-xs" data-coop-del="${esc(item.id)}" style="color:#dc2626">삭제</button>
+                        </div>
+                      </td>
+                    </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+            </div>`;
+        }
+      }
+    };
+
+    const openConsultBtn = document.getElementById('btn-open-coop-consult');
+    const openSchedBtn = document.getElementById('btn-open-coop-schedule');
+    if (openConsultBtn && consultModal && global.CoopPlanner) {
+      openConsultBtn.addEventListener('click', () => {
+        activeConsultDraft = global.CoopPlanner.createDraftFromPlan(CURRENT_PLAN);
+        renderConsultForm(activeConsultDraft);
+        consultModal.classList.add('open');
+      });
+    }
+    if (openSchedBtn && scheduleModal && global.CoopPlanner) {
+      openSchedBtn.addEventListener('click', () => {
+        renderCoopScheduleModal();
+        scheduleModal.classList.add('open');
+      });
+    }
+    const closeConsultBtn = document.getElementById('btn-close-coop-consult');
+    if (closeConsultBtn && consultModal) closeConsultBtn.onclick = () => consultModal.classList.remove('open');
+    const closeSchedBtn = document.getElementById('btn-close-coop-schedule');
+    if (closeSchedBtn && scheduleModal) closeSchedBtn.onclick = () => scheduleModal.classList.remove('open');
+
+    const saveCoopSchedBtn = document.getElementById('btn-save-coop-schedule');
+    if (saveCoopSchedBtn && global.CoopPlanner) {
+      saveCoopSchedBtn.addEventListener('click', () => {
+        const collected = collectConsultForm();
+        if (!collected) return;
+        const { list } = global.CoopPlanner.saveScheduleEntry(collected);
+        const conflicts = global.CoopPlanner.detectLibraryConflicts(list);
+        const ck = `${String(collected.date || '').trim()}|${String(collected.period || '').trim()}`;
+        if (collected.libraryReserved && conflicts[ck]) {
+          showToast(`⚠️ 저장되었습니다. 단, ${collected.date} ${collected.period}에 도서관 예약이 겹치는 일정이 있습니다!`);
+        } else {
+          showToast('📅 학기별 협력수업 일정표에 저장되었습니다.');
+        }
+        renderCoopScheduleModal();
+      });
+    }
+    const printCoopBtn = document.getElementById('btn-print-coop-consult');
+    if (printCoopBtn && global.CoopPlanner) {
+      printCoopBtn.addEventListener('click', () => {
+        const collected = collectConsultForm();
+        if (!collected) return;
+        global.CoopPlanner.printConsultation(collected);
+      });
+    }
+    const addCurSchedBtn = document.getElementById('btn-add-current-to-schedule');
+    if (addCurSchedBtn && consultModal && scheduleModal && global.CoopPlanner) {
+      addCurSchedBtn.addEventListener('click', () => {
+        scheduleModal.classList.remove('open');
+        activeConsultDraft = global.CoopPlanner.createDraftFromPlan(CURRENT_PLAN);
+        renderConsultForm(activeConsultDraft);
+        consultModal.classList.add('open');
+      });
+    }
+    const exportCoopJsonBtn = document.getElementById('btn-export-coop-json');
+    if (exportCoopJsonBtn && global.CoopPlanner) {
+      exportCoopJsonBtn.addEventListener('click', () => {
+        const json = global.CoopPlanner.exportScheduleJson();
+        downloadFile(`협력수업_일정표_${new Date().toISOString().slice(0, 10)}.json`, json, 'application/json;charset=utf-8');
+        showToast('⬇ 협력수업 일정표 JSON 파일을 내보냈습니다.');
+      });
+    }
+    const importCoopJsonInput = document.getElementById('input-import-coop-json');
+    if (importCoopJsonInput && global.CoopPlanner) {
+      importCoopJsonInput.addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const res = global.CoopPlanner.importScheduleJson(reader.result, false);
+            renderCoopScheduleModal();
+            showToast(`⬆ 일정 ${res.importedCount}건을 가져왔습니다 (총 ${res.totalCount}건).`);
+          } catch (err) {
+            showToast(`⚠️ 일정 파일을 가져오지 못했습니다: ${err.message || err}`);
+          }
+          importCoopJsonInput.value = '';
+        };
+        reader.readAsText(file, 'utf-8');
+      });
+    }
+    const coopSchedListEl = document.getElementById('coop-schedule-list');
+    if (coopSchedListEl && global.CoopPlanner) {
+      coopSchedListEl.addEventListener('click', e => {
+        const editBtn = e.target.closest('[data-coop-edit]');
+        const printBtn = e.target.closest('[data-coop-print]');
+        const delBtn = e.target.closest('[data-coop-del]');
+        const list = global.CoopPlanner.listSchedules();
+        if (editBtn) {
+          const item = list.find(x => x.id === editBtn.getAttribute('data-coop-edit'));
+          if (item && consultModal) {
+            activeConsultDraft = item;
+            renderConsultForm(activeConsultDraft);
+            scheduleModal.classList.remove('open');
+            consultModal.classList.add('open');
+          }
+        } else if (printBtn) {
+          const item = list.find(x => x.id === printBtn.getAttribute('data-coop-print'));
+          if (item) global.CoopPlanner.printConsultation(item);
+        } else if (delBtn) {
+          global.CoopPlanner.deleteScheduleEntry(delBtn.getAttribute('data-coop-del'));
+          renderCoopScheduleModal();
+          showToast('일정이 삭제되었습니다.');
+        }
+      });
+    }
+
     document.getElementById('toggle-editable').addEventListener('change', e => {
       STATE.editableMode = e.target.checked;
       regenerateAll();
@@ -3927,22 +5053,51 @@
     });
 
     document.getElementById('btn-print-all').addEventListener('click', () => {
-      if (!requireTeacherVerification('전체 인쇄 및 PDF 저장')) return;
+      if (!requireTeacherVerification('인쇄 및 PDF 저장')) return;
+      syncExportSelection();
+      const sel = STATE.exportSelection;
+      if (!sel.lesson && !sel.reading && !sel.worksheet) {
+        showToast('⚠️ 인쇄할 항목(지도안·읽기 자료·활동지)을 1개 이상 선택해 주세요.');
+        return;
+      }
+      if (!confirmIfReadingTemplateUnfilled('인쇄/PDF 저장')) return;
       document.body.classList.add('print-all-mode');
+      document.body.classList.toggle('print-hide-plan', !sel.lesson);
+      document.body.classList.toggle('print-hide-text', !sel.reading);
+      document.body.classList.toggle('print-hide-worksheet', !sel.worksheet);
       window.print();
-      setTimeout(() => document.body.classList.remove('print-all-mode'), 500);
+      setTimeout(() => {
+        document.body.classList.remove('print-all-mode', 'print-hide-plan', 'print-hide-text', 'print-hide-worksheet');
+      }, 500);
     });
 
     document.getElementById('btn-export-hwp').addEventListener('click', () => {
       if (!requireTeacherVerification('한글/워드(.doc) 다운로드')) return;
-      const html = toHwpCompatibleHtml('#all-print-bundle', `${CURRENT_PLAN.grade}학년_${CURRENT_PLAN.subjectShort}_${CURRENT_PLAN.topic}`);
+      syncExportSelection();
+      const sel = STATE.exportSelection;
+      if (!sel.lesson && !sel.reading && !sel.worksheet) {
+        showToast('⚠️ 저장할 항목(지도안·읽기 자료·활동지)을 1개 이상 선택해 주세요.');
+        return;
+      }
+      if (!confirmIfReadingTemplateUnfilled('한글/워드(.doc) 저장')) return;
+      const html = toHwpCompatibleHtml('#all-print-bundle', `${CURRENT_PLAN.grade}학년_${CURRENT_PLAN.subjectShort}_${CURRENT_PLAN.topic}`, {
+        ...sel,
+        worksheetMode: (STATE.worksheetOptions && STATE.worksheetOptions.mode) || 'student',
+      });
       downloadFile(`${CURRENT_PLAN.grade}학년_${CURRENT_PLAN.subjectShort}_${CURRENT_PLAN.topic}_수업패키지.doc`, html, 'application/msword;charset=utf-8');
       showToast('한글(HWP)·MS 워드 호환 문서(.doc)가 다운로드되었습니다.');
     });
 
     document.getElementById('btn-export-md').addEventListener('click', () => {
       if (!requireTeacherVerification('Markdown(.md) 다운로드')) return;
-      const md = toMarkdown(CURRENT_PLAN, CURRENT_TEXT, CURRENT_WORKSHEETS);
+      syncExportSelection();
+      const sel = STATE.exportSelection;
+      if (!sel.lesson && !sel.reading && !sel.worksheet) {
+        showToast('⚠️ 저장할 항목(지도안·읽기 자료·활동지)을 1개 이상 선택해 주세요.');
+        return;
+      }
+      if (!confirmIfReadingTemplateUnfilled('Markdown(.md) 저장')) return;
+      const md = toMarkdown(CURRENT_PLAN, CURRENT_TEXT, CURRENT_WORKSHEETS, sel);
       downloadFile(`${CURRENT_PLAN.grade}학년_${CURRENT_PLAN.subjectShort}_${CURRENT_PLAN.topic}_지도안.md`, md, 'text/markdown;charset=utf-8');
       showToast('Markdown(.md) 파일이 다운로드되었습니다.');
     });
@@ -4019,6 +5174,16 @@
     const initProfile = getEntryCodeProfile();
     if (initProfile === 'LIB') STATE.track = 'C';
     else if (initProfile === 'DD') STATE.track = 'B';
+    // Prompt 6-8: 마지막으로 사용한 학년·교과 기억 복원
+    const lastPrefs = loadLastPrefs();
+    if (lastPrefs) {
+      if (lastPrefs.grade >= 1 && lastPrefs.grade <= 6) STATE.grade = +lastPrefs.grade;
+      if (lastPrefs.subjectKey && KB.subjectByKey[lastPrefs.subjectKey]) {
+        const sObj = KB.subjectByKey[lastPrefs.subjectKey];
+        if (sObj.grades.includes(+STATE.grade)) STATE.subjectKey = lastPrefs.subjectKey;
+      }
+    }
+    renderRecentLessonsBox();
     renderQuickSampleBar();
     normalizeState(true);
     bindEvents();

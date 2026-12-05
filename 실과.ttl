@@ -46,7 +46,7 @@ ex:ProcessSkill owl:disjointWith ex:ValueAttitude .
 ex:PracticalArts a ex:Subject ;
     rdfs:label "실과"@ko ;
     ex:description "가정과 기술, 디지털 정보 사회에서의 실생활 능력을 기르고 자립적인 삶과 창의적 메이커 능력을 함양하는 교과"@ko ;
-    ex:hasArea ex:HumanDevelopmentLiving, ex:LifeResourcesLivingEnvironment, ex:TechnologyWorldMaking, ex:DigitalInformationTechnology .
+    ex:hasArea ex:HumanDevelopmentLiving, ex:LifeResourcesLivingEnvironment, ex:TechnologyWorldMaking, ex:SustainableTechConvergence, ex:DigitalInformationTechnology .
 
 # --- 교과 역량 인스턴스 ---
 ex:Comp_1 a ex:Competency ;
@@ -73,7 +73,7 @@ ex:PracticalArts ex:developsCompetency ex:Comp_5 .
 # --- 내용 영역 및 핵심 아이디어, 내용 요소 ---
 # [영역] 인간 발달과 가족
 ex:HumanDevelopmentLiving a ex:LearningArea ;
-    rdfs:label "인간 발달과 가족"@ko .
+    rdfs:label "인간 발달과 주도적 삶"@ko .
 ex:HumanDevelopmentLiving_CoreIdea_1 a ex:CoreIdea ;
     rdfs:label "인간 발달과 가족 핵심 아이디어 1"@ko ;
     ex:description "인간은 생애주기에 따라 발달하며 가족은 상호존중과 돌봄의 공간이다."@ko .
@@ -101,11 +101,11 @@ ex:HumanDevelopmentLiving ex:hasContentElement ex:HumanDevelopmentLiving_Elem_2_
 ex:HumanDevelopmentLiving_Elem_2_2 a ex:KnowledgeUnderstanding ;
     rdfs:label "간단한 조리 실습"@ko ;
     ex:gradeBand "초등"@ko .
-ex:HumanDevelopmentLiving ex:hasContentElement ex:HumanDevelopmentLiving_Elem_2_2 .
+ex:LifeResourcesLivingEnvironment ex:hasContentElement ex:HumanDevelopmentLiving_Elem_2_2 .
 ex:HumanDevelopmentLiving_Elem_2_3 a ex:KnowledgeUnderstanding ;
     rdfs:label "옷 관리와 바느질"@ko ;
     ex:gradeBand "초등"@ko .
-ex:HumanDevelopmentLiving ex:hasContentElement ex:HumanDevelopmentLiving_Elem_2_3 .
+ex:LifeResourcesLivingEnvironment ex:hasContentElement ex:HumanDevelopmentLiving_Elem_2_3 .
 ex:HumanDevelopmentLiving_Skill_1 a ex:ProcessSkill ;
     rdfs:label "영양소 분석 및 식단 계획하기"@ko ;
     ex:gradeBand "초등"@ko .
@@ -113,15 +113,15 @@ ex:HumanDevelopmentLiving ex:hasContentElement ex:HumanDevelopmentLiving_Skill_1
 ex:HumanDevelopmentLiving_Skill_2 a ex:ProcessSkill ;
     rdfs:label "간단한 조리 도구 다루기"@ko ;
     ex:gradeBand "초등"@ko .
-ex:HumanDevelopmentLiving ex:hasContentElement ex:HumanDevelopmentLiving_Skill_2 .
+ex:LifeResourcesLivingEnvironment ex:hasContentElement ex:HumanDevelopmentLiving_Skill_2 .
 ex:HumanDevelopmentLiving_Skill_3 a ex:ProcessSkill ;
     rdfs:label "손바느질 및 의복 수선하기"@ko ;
     ex:gradeBand "초등"@ko .
-ex:HumanDevelopmentLiving ex:hasContentElement ex:HumanDevelopmentLiving_Skill_3 .
+ex:LifeResourcesLivingEnvironment ex:hasContentElement ex:HumanDevelopmentLiving_Skill_3 .
 
 # [영역] 생활 자원과 생활환경
 ex:LifeResourcesLivingEnvironment a ex:LearningArea ;
-    rdfs:label "생활 자원과 생활환경"@ko .
+    rdfs:label "생활환경과 지속가능한 선택"@ko .
 ex:LifeResourcesLivingEnvironment_CoreIdea_1 a ex:CoreIdea ;
     rdfs:label "생활 자원과 생활환경 핵심 아이디어 1"@ko ;
     ex:description "시간과 용돈 등 생활 자원을 계획적으로 관리하여 합리적인 소비를 실천한다."@ko .
@@ -169,7 +169,7 @@ ex:LifeResourcesLivingEnvironment ex:hasContentElement ex:LifeResourcesLivingEnv
 
 # [영역] 기술의 세계와 메이킹
 ex:TechnologyWorldMaking a ex:LearningArea ;
-    rdfs:label "기술의 세계와 메이킹"@ko .
+    rdfs:label "기술적 문제해결과 혁신"@ko .
 ex:TechnologyWorldMaking_CoreIdea_1 a ex:CoreIdea ;
     rdfs:label "기술의 세계와 메이킹 핵심 아이디어 1"@ko ;
     ex:description "기술은 인간 생활의 문제를 해결하고 편익을 증진하는 창의적 산물이다."@ko .
@@ -193,15 +193,15 @@ ex:TechnologyWorldMaking ex:hasCoreIdea ex:TechnologyWorldMaking_CoreIdea_2 .
 ex:TechnologyWorldMaking_Elem_2_1 a ex:KnowledgeUnderstanding ;
     rdfs:label "식물 가꾸기"@ko ;
     ex:gradeBand "초등"@ko .
-ex:TechnologyWorldMaking ex:hasContentElement ex:TechnologyWorldMaking_Elem_2_1 .
+ex:SustainableTechConvergence ex:hasContentElement ex:TechnologyWorldMaking_Elem_2_1 .
 ex:TechnologyWorldMaking_Elem_2_2 a ex:KnowledgeUnderstanding ;
     rdfs:label "동물 돌보기"@ko ;
     ex:gradeBand "초등"@ko .
-ex:TechnologyWorldMaking ex:hasContentElement ex:TechnologyWorldMaking_Elem_2_2 .
+ex:SustainableTechConvergence ex:hasContentElement ex:TechnologyWorldMaking_Elem_2_2 .
 ex:TechnologyWorldMaking_Elem_2_3 a ex:KnowledgeUnderstanding ;
     rdfs:label "생명 자원의 이용"@ko ;
     ex:gradeBand "초등"@ko .
-ex:TechnologyWorldMaking ex:hasContentElement ex:TechnologyWorldMaking_Elem_2_3 .
+ex:SustainableTechConvergence ex:hasContentElement ex:TechnologyWorldMaking_Elem_2_3 .
 ex:TechnologyWorldMaking_Skill_1 a ex:ProcessSkill ;
     rdfs:label "아이디어 스케치하기"@ko ;
     ex:gradeBand "초등"@ko .
@@ -213,11 +213,11 @@ ex:TechnologyWorldMaking ex:hasContentElement ex:TechnologyWorldMaking_Skill_2 .
 ex:TechnologyWorldMaking_Skill_3 a ex:ProcessSkill ;
     rdfs:label "재배 및 사육 일지 작성하기"@ko ;
     ex:gradeBand "초등"@ko .
-ex:TechnologyWorldMaking ex:hasContentElement ex:TechnologyWorldMaking_Skill_3 .
+ex:SustainableTechConvergence ex:hasContentElement ex:TechnologyWorldMaking_Skill_3 .
 
 # [영역] 디지털과 정보 기술
 ex:DigitalInformationTechnology a ex:LearningArea ;
-    rdfs:label "디지털과 정보 기술"@ko .
+    rdfs:label "디지털 사회와 인공지능"@ko .
 ex:DigitalInformationTechnology_CoreIdea_1 a ex:CoreIdea ;
     rdfs:label "디지털과 정보 기술 핵심 아이디어 1"@ko ;
     ex:description "소프트웨어와 인공지능은 데이터와 알고리즘을 기반으로 복잡한 문제를 자동화한다."@ko .
@@ -262,3 +262,27 @@ ex:DigitalInformationTechnology_Skill_3 a ex:ProcessSkill ;
     rdfs:label "디지털 콘텐츠 제작하기"@ko ;
     ex:gradeBand "초등"@ko .
 ex:DigitalInformationTechnology ex:hasContentElement ex:DigitalInformationTechnology_Skill_3 .
+
+# [영역] 지속가능한 기술과 융합
+ex:SustainableTechConvergence a ex:LearningArea ;
+    rdfs:label "지속가능한 기술과 융합"@ko .
+ex:SustainableTechConvergence_CoreIdea_1 a ex:CoreIdea ;
+    rdfs:label "지속가능한 기술과 융합 핵심 아이디어 1"@ko ;
+    ex:description "건설, 로봇, 생명 기술은 지속가능한 생활을 위해 서로 융합하며 발전한다."@ko .
+ex:SustainableTechConvergence ex:hasCoreIdea ex:SustainableTechConvergence_CoreIdea_1 .
+ex:SustainableTechConvergence_Elem_1_1 a ex:KnowledgeUnderstanding ;
+    rdfs:label "친환경 건설 구조물"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SustainableTechConvergence ex:hasContentElement ex:SustainableTechConvergence_Elem_1_1 .
+ex:SustainableTechConvergence_Elem_1_2 a ex:KnowledgeUnderstanding ;
+    rdfs:label "로봇의 구조와 작동"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SustainableTechConvergence ex:hasContentElement ex:SustainableTechConvergence_Elem_1_2 .
+ex:SustainableTechConvergence_Skill_1 a ex:ProcessSkill ;
+    rdfs:label "간단한 로봇 만들고 동작시키기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SustainableTechConvergence ex:hasContentElement ex:SustainableTechConvergence_Skill_1 .
+ex:SustainableTechConvergence_Skill_2 a ex:ProcessSkill ;
+    rdfs:label "동식물 기르고 가꾸기"@ko ;
+    ex:gradeBand "초등"@ko .
+ex:SustainableTechConvergence ex:hasContentElement ex:SustainableTechConvergence_Skill_2 .

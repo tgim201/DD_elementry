@@ -69,7 +69,7 @@ ex:IntegratedSubjects ex:developsCompetency ex:Comp_4 .
 # --- 내용 영역 및 핵심 아이디어, 내용 요소 ---
 # [영역] 학교와 나
 ex:SchoolAndI a ex:LearningArea ;
-    rdfs:label "학교와 나"@ko .
+    rdfs:label "우리는 누구로 살아갈까"@ko .
 ex:SchoolAndI_CoreIdea_1 a ex:CoreIdea ;
     rdfs:label "학교와 나 핵심 아이디어 1"@ko ;
     ex:description "학교는 다양한 친구들과 선생님이 함께 생활하며 배우고 성장하는 배움터이다."@ko .
@@ -117,7 +117,7 @@ ex:SchoolAndI ex:hasContentElement ex:SchoolAndI_Skill_3 .
 
 # [영역] 사람과 마을
 ex:PeopleAndVillage a ex:LearningArea ;
-    rdfs:label "사람과 마을"@ko .
+    rdfs:label "우리는 어디서 살아갈까"@ko .
 ex:PeopleAndVillage_CoreIdea_1 a ex:CoreIdea ;
     rdfs:label "사람과 마을 핵심 아이디어 1"@ko ;
     ex:description "마을은 다양한 사람들의 삶의 터전이며 서로 도우며 살아가는 공동체이다."@ko .
@@ -165,7 +165,7 @@ ex:PeopleAndVillage ex:hasContentElement ex:PeopleAndVillage_Skill_3 .
 
 # [영역] 자연과 계절(봄·여름·가을·겨울)
 ex:NatureAndSeasons a ex:LearningArea ;
-    rdfs:label "자연과 계절(봄·여름·가을·겨울)"@ko .
+    rdfs:label "우리는 지금 어떻게 살아갈까"@ko .
 ex:NatureAndSeasons_CoreIdea_1 a ex:CoreIdea ;
     rdfs:label "자연과 계절(봄·여름·가을·겨울) 핵심 아이디어 1"@ko ;
     ex:description "자연은 계절의 흐름에 따라 변화하며 생명들이 저마다의 모습으로 살아간다."@ko .
@@ -213,7 +213,7 @@ ex:NatureAndSeasons ex:hasContentElement ex:NatureAndSeasons_Skill_3 .
 
 # [영역] 세계와 미래
 ex:WorldAndFuture a ex:LearningArea ;
-    rdfs:label "세계와 미래"@ko .
+    rdfs:label "우리는 무엇을 하며 살아갈까"@ko .
 ex:WorldAndFuture_CoreIdea_1 a ex:CoreIdea ;
     rdfs:label "세계와 미래 핵심 아이디어 1"@ko ;
     ex:description "세상에는 다양한 나라와 문화가 존재하며 우리는 서로 연결되어 있다."@ko .
@@ -221,7 +221,7 @@ ex:WorldAndFuture ex:hasCoreIdea ex:WorldAndFuture_CoreIdea_1 .
 ex:WorldAndFuture_Elem_1_1 a ex:KnowledgeUnderstanding ;
     rdfs:label "다양한 나라의 문화와 놀이"@ko ;
     ex:gradeBand "초등"@ko .
-ex:WorldAndFuture ex:hasContentElement ex:WorldAndFuture_Elem_1_1 .
+ex:PeopleAndVillage ex:hasContentElement ex:WorldAndFuture_Elem_1_1 .
 ex:WorldAndFuture_Elem_1_2 a ex:KnowledgeUnderstanding ;
     rdfs:label "미래의 모습 상상하기"@ko ;
     ex:gradeBand "초등"@ko .
@@ -241,15 +241,15 @@ ex:WorldAndFuture ex:hasContentElement ex:WorldAndFuture_Elem_2_1 .
 ex:WorldAndFuture_Elem_2_2 a ex:KnowledgeUnderstanding ;
     rdfs:label "세계 전통 놀이 체험"@ko ;
     ex:gradeBand "초등"@ko .
-ex:WorldAndFuture ex:hasContentElement ex:WorldAndFuture_Elem_2_2 .
+ex:PeopleAndVillage ex:hasContentElement ex:WorldAndFuture_Elem_2_2 .
 ex:WorldAndFuture_Elem_2_3 a ex:KnowledgeUnderstanding ;
     rdfs:label "지구촌 친구들에게 인사하기"@ko ;
     ex:gradeBand "초등"@ko .
-ex:WorldAndFuture ex:hasContentElement ex:WorldAndFuture_Elem_2_3 .
+ex:PeopleAndVillage ex:hasContentElement ex:WorldAndFuture_Elem_2_3 .
 ex:WorldAndFuture_Skill_1 a ex:ProcessSkill ;
     rdfs:label "세계 여러 나라 전통의상 꾸미기"@ko ;
     ex:gradeBand "초등"@ko .
-ex:WorldAndFuture ex:hasContentElement ex:WorldAndFuture_Skill_1 .
+ex:PeopleAndVillage ex:hasContentElement ex:WorldAndFuture_Skill_1 .
 ex:WorldAndFuture_Skill_2 a ex:ProcessSkill ;
     rdfs:label "미래 마을 상상화 그리기"@ko ;
     ex:gradeBand "초등"@ko .
@@ -257,4 +257,4 @@ ex:WorldAndFuture ex:hasContentElement ex:WorldAndFuture_Skill_2 .
 ex:WorldAndFuture_Skill_3 a ex:ProcessSkill ;
     rdfs:label "다문화 놀이하기"@ko ;
     ex:gradeBand "초등"@ko .
-ex:WorldAndFuture ex:hasContentElement ex:WorldAndFuture_Skill_3 .
+ex:PeopleAndVillage ex:hasContentElement ex:WorldAndFuture_Skill_3 .
