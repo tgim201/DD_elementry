@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>초등 수업·텍스트·활동지 자동 설계 스튜디오</title>
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/style.css?v=20260418">
 </head>
 <body>
 
@@ -90,6 +90,10 @@
     </div>
     <div class="header-right">
       <button type="button" class="btn-header btn-home-nav" id="btn-go-home" title="1단계 처음 화면으로 돌아가기">🏠 홈</button>
+      <button type="button" class="btn-header btn-lib-cat-nav" id="btn-open-lib-catalog-modal" title="우리 학교도서관 장서 목록(CSV)을 연결해 소장 도서와 청구기호를 지도안에 자동 반영합니다">
+        📚 학교도서관 장서 연결 <span class="tab-badge" id="header-lib-count-badge">0</span>
+      </button>
+      <button type="button" class="btn-header" id="btn-header-coop-schedule" title="학기별 협력수업 일정표 및 도서관 예약 중복 확인">📅 협력수업 일정표</button>
       <span class="kb-pill" id="kb-status-pill">온톨로지 준비 중...</span>
 
       <!-- 비회원(인증코드 입장) 상태 표시 바 -->
@@ -323,9 +327,9 @@
           <div id="kdc-recommend-box" class="kdc-box" style="margin-top:12px"></div>
           <!-- 교과·단원 연계 도서관 탐구활동 및 디지털·도서관 도구 자동 결합 영역 -->
           <div id="coop-entity-binding-box" class="coop-binding-panel" style="margin-top:14px"></div>
-          <!-- Prompt 6-3: 학교도서관 소장 장서 CSV 연결 (브라우저 로컬 전용) -->
-          <details class="advanced-details lib-catalog-panel" id="lib-catalog-details" style="margin-top:14px">
-            <summary>📚 우리 학교도서관 장서 목록(CSV) 연결하기 — 소장 도서 청구기호 자동 매칭 (선택사항 · 브라우저 로컬 전용)</summary>
+          <!-- Prompt 6-3: 학교도서관 소장 장서 CSV 연결 (브라우저 로컬 전용 · 기본 펼침) -->
+          <details class="advanced-details lib-catalog-panel" id="lib-catalog-details" open style="margin-top:14px">
+            <summary>📚 우리 학교도서관 장서 목록(CSV) 연결하기 — 소장 도서 청구기호 자동 매칭 (브라우저 로컬 전용)</summary>
             <div class="advanced-body">
               <div class="lib-privacy-note">
                 🔒 업로드한 CSV 파일은 <strong>선생님 브라우저 안에서만 처리</strong>되며 서버나 외부로 전송되지 않습니다. 대출자 이름·학번 등 개인정보 열은 자동으로 제외됩니다. (UTF-8 · EUC-KR 자동 인식)
@@ -645,6 +649,7 @@
           <label class="switch-label" title="체크하면 화면의 지도안·텍스트·활동지 문구를 마우스로 클릭해 바로 고칠 수 있습니다">
             <input type="checkbox" id="toggle-editable"> <span>✏️ 문서 직접 편집</span>
           </label>
+          <button type="button" class="btn-secondary" id="btn-step5-open-lib-catalog" title="우리 학교도서관 장서 목록(CSV)을 연결해 소장 도서를 지도안과 활동지에 추가합니다">📚 학교도서관 장서 연결</button>
           <button type="button" class="btn-secondary" id="btn-open-coop-consult" style="display:none" title="교과×사서교사 협력수업 A4 1장 사전 협의표 작성 및 인쇄">🤝 사전 협의표</button>
           <button type="button" class="btn-secondary" id="btn-open-coop-schedule" style="display:none" title="학기별 협력수업 일정표 및 도서관 예약 중복 확인">📅 협력수업 일정표</button>
           <button type="button" class="btn-secondary btn-gemini-cta" id="btn-open-gemini" title="내 Gemini API 키를 연결해 우리 반 맞춤 지문과 지도안을 AI로 새로 작성합니다">✨ Gemini AI 맞춤 생성</button>
@@ -1042,6 +1047,36 @@
     </div>
   </div>
 
+  <!-- ================= 📚 학교도서관 장서 목록(CSV) 연결 모달 (Prompt 6-3) ================= -->
+  <div class="modal-backdrop" id="lib-catalog-modal">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <div>
+          <span class="help-modal-tag">📚 사서교사 · 학교도서관 소장 도서 연동</span>
+          <h3 style="margin:4px 0 0;color:#1e3a8a">우리 학교도서관 장서 목록(CSV) 연결</h3>
+        </div>
+        <button type="button" class="btn-secondary" id="btn-close-lib-catalog-modal">닫기 ✕</button>
+      </div>
+      <div class="lib-privacy-note" style="margin-top:12px">
+        🔒 업로드한 CSV 파일은 <strong>선생님 브라우저 안에서만 처리</strong>되며 서버나 외부로 전송되지 않습니다. 대출자 이름·학번 등 개인정보 열은 자동으로 제외됩니다. (UTF-8 · EUC-KR 자동 인식 · 5,000권 이상 지원)
+      </div>
+      <div class="lib-upload-row">
+        <input type="file" id="modal-lib-catalog-file-input" accept=".csv,text/csv" class="lib-file-input">
+        <button type="button" class="btn-secondary btn-xs" id="btn-modal-clear-lib-catalog" style="display:none;color:#b91c1c;border-color:#fecaca">🗑️ 장서 목록 지우기</button>
+      </div>
+      <div id="modal-lib-catalog-status" class="lib-catalog-status"></div>
+      <div id="modal-lib-catalog-mapping-box" style="display:none"></div>
+      <div id="modal-lib-search-row" style="display:none;margin:10px 0">
+        <label class="field-label" for="modal-lib-catalog-query">🔎 소장 도서 검색어 (비워 두면 현재 수업 주제·추천 KDC로 자동 매칭)</label>
+        <input type="search" id="modal-lib-catalog-query" class="text-input" placeholder="예: 문화유산, 생태계, 분수, 도서관...">
+      </div>
+      <div id="modal-lib-catalog-matches-box"></div>
+      <div class="cloud-btn-bar" style="justify-content:flex-end;margin-top:14px">
+        <button type="button" class="btn-primary" id="btn-ok-lib-catalog-modal">✅ 선택한 도서 지도안에 반영하고 닫기</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= 🤝 협력수업 사전 협의표 모달 (Prompt 6-4) ================= -->
   <div class="modal-backdrop" id="coop-consult-modal">
     <div class="modal-card modal-lg">
@@ -1104,24 +1139,24 @@
   <!-- 알림 토스트 -->
   <div id="toast-msg" class="toast"></div>
 
-  <!-- 스크립트 로드 -->
-  <script src="data/ontology-bundle.js"></script>
-  <script src="data/standards-2022.js"></script>
-  <script src="assets/js/ttl-parser.js"></script>
-  <script src="assets/js/ontology.js"></script>
-  <script src="assets/js/util.js"></script>
-  <script src="assets/js/strategies.js"></script>
-  <script src="assets/js/recommender.js"></script>
-  <script src="assets/js/cooperation-engine.js"></script>
-  <script src="assets/js/reading-corpus.js"></script>
-  <script src="assets/js/library-catalog.js"></script>
-  <script src="assets/js/coop-planner.js"></script>
-  <script src="assets/js/generators.js"></script>
-  <script src="assets/js/worksheets.js"></script>
-  <script src="assets/js/exporters.js"></script>
-  <script src="assets/js/firebase-config.js"></script>
-  <script src="assets/js/cloud-sync.js"></script>
-  <script src="assets/js/gemini-ai.js"></script>
-  <script src="assets/js/app.js"></script>
+  <!-- 스크립트 로드 (캐시 갱신 버전 표기) -->
+  <script src="data/ontology-bundle.js?v=20260418"></script>
+  <script src="data/standards-2022.js?v=20260418"></script>
+  <script src="assets/js/ttl-parser.js?v=20260418"></script>
+  <script src="assets/js/ontology.js?v=20260418"></script>
+  <script src="assets/js/util.js?v=20260418"></script>
+  <script src="assets/js/strategies.js?v=20260418"></script>
+  <script src="assets/js/recommender.js?v=20260418"></script>
+  <script src="assets/js/cooperation-engine.js?v=20260418"></script>
+  <script src="assets/js/reading-corpus.js?v=20260418"></script>
+  <script src="assets/js/library-catalog.js?v=20260418"></script>
+  <script src="assets/js/coop-planner.js?v=20260418"></script>
+  <script src="assets/js/generators.js?v=20260418"></script>
+  <script src="assets/js/worksheets.js?v=20260418"></script>
+  <script src="assets/js/exporters.js?v=20260418"></script>
+  <script src="assets/js/firebase-config.js?v=20260418"></script>
+  <script src="assets/js/cloud-sync.js?v=20260418"></script>
+  <script src="assets/js/gemini-ai.js?v=20260418"></script>
+  <script src="assets/js/app.js?v=20260418"></script>
 </body>
 </html>

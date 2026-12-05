@@ -2281,6 +2281,15 @@ html, body {
 }
 
 /* Prompt 6-3: 학교도서관 장서 CSV 로컬 연결 */
+.btn-lib-cat-nav {
+  background: rgba(16, 185, 129, 0.22) !important;
+  border: 1.5px solid rgba(110, 231, 183, 0.7) !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+}
+.btn-lib-cat-nav:hover {
+  background: rgba(16, 185, 129, 0.36) !important;
+}
 .lib-privacy-note {
   background: #ecfdf5;
   border: 1px solid #a7f3d0;

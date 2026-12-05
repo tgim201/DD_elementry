@@ -1145,21 +1145,26 @@
 
   /* =====================================================================
    *  Prompt 6-3: 학교도서관 장서 목록 CSV 열 연결 & 소장 도서 매칭 렌더러
+   *  - Step 2 카드 및 상단 헤더/5단계 모달(#lib-catalog-modal) 동시 동기화
    * ===================================================================== */
-  function renderLibraryCatalogMatches() {
-    const statusEl = document.getElementById('lib-catalog-status');
-    const mapBox = document.getElementById('lib-catalog-mapping-box');
-    const matchBox = document.getElementById('lib-catalog-matches-box');
-    const clearBtn = document.getElementById('btn-clear-lib-catalog');
+  function renderLibraryCatalogInto(prefix, customQuery) {
+    const statusEl = document.getElementById(`${prefix}lib-catalog-status`);
+    const mapBox = document.getElementById(`${prefix}lib-catalog-mapping-box`);
+    const matchBox = document.getElementById(`${prefix}lib-catalog-matches-box`);
+    const clearBtn = document.getElementById(prefix ? 'btn-modal-clear-lib-catalog' : 'btn-clear-lib-catalog');
+    const searchRow = prefix ? document.getElementById('modal-lib-search-row') : null;
     if (!global.LibraryCatalog || !matchBox) return;
 
     const summary = global.LibraryCatalog.getSummary();
     if (clearBtn) clearBtn.style.display = summary.loaded ? 'inline-flex' : 'none';
+    if (searchRow) searchRow.style.display = summary.loaded ? 'block' : 'none';
 
     if (!summary.loaded) {
       if (statusEl) statusEl.innerHTML = '';
       if (mapBox) { mapBox.style.display = 'none'; mapBox.innerHTML = ''; }
-      matchBox.innerHTML = '';
+      matchBox.innerHTML = prefix
+        ? `<div class="lib-no-match-box">📂 위 <strong>[파일 선택]</strong>에서 학교도서관 장서 목록 <strong>CSV 파일</strong>을 올리면, 현재 수업 주제에 맞는 소장 도서와 청구기호를 자동으로 찾아 드립니다.</div>`
+        : '';
       return;
     }
 
@@ -1180,11 +1185,14 @@
 
     const subj = KB && KB.subjectByKey ? KB.subjectByKey[STATE.subjectKey] : null;
     const area = subj ? (subj.areas.find(a => a.id === STATE.areaId) || subj.areas[0]) : null;
+    const effectiveQuery = (customQuery !== undefined && String(customQuery).trim())
+      ? String(customQuery).trim()
+      : (STATE.topic || (STATE.knowledge && STATE.knowledge[0]) || '');
     const result = global.LibraryCatalog.searchMatchingBooks(
-      STATE.topic || (STATE.knowledge && STATE.knowledge[0]) || '',
+      effectiveQuery,
       STATE.subjectKey,
       area ? area.name : '',
-      STATE.knowledge || [],
+      customQuery ? [] : (STATE.knowledge || []),
       10
     );
 
@@ -1224,6 +1232,19 @@
             </label>`;
         }).join('')}
       </div>`;
+  }
+
+  function renderLibraryCatalogMatches() {
+    if (!global.LibraryCatalog) return;
+    const summary = global.LibraryCatalog.getSummary();
+    const headerBadge = document.getElementById('header-lib-count-badge');
+    if (headerBadge) {
+      const selCnt = (STATE.selectedLibraryBooks || []).length;
+      headerBadge.textContent = summary.loaded ? (selCnt > 0 ? `${selCnt}권 선택` : `${summary.totalBooks.toLocaleString()}권`) : '0';
+    }
+    const modalQEl = document.getElementById('modal-lib-catalog-query');
+    renderLibraryCatalogInto('', undefined);
+    renderLibraryCatalogInto('modal-', modalQEl ? modalQEl.value : undefined);
   }
 
   function renderCoopEntityBindingBox() {
@@ -4105,75 +4126,109 @@
       showToast('📂 제안된 단원 영역과 성취기준으로 변경했습니다.');
     });
 
-    // Prompt 6-3: 학교도서관 장서 CSV 파일 업로드 · 열 연결 · 도서 체크 · 삭제
-    const libFileInput = document.getElementById('lib-catalog-file-input');
-    if (libFileInput && global.LibraryCatalog) {
-      libFileInput.addEventListener('change', async e => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        try {
-          const info = await global.LibraryCatalog.loadFromFile(file);
-          STATE.selectedLibraryBooks = [];
-          renderLibraryCatalogMatches();
-          regenerateAll();
-          showToast(`📚 장서 목록 ${info.totalBooks.toLocaleString()}권을 브라우저에 불러왔습니다 (${info.encoding}).`);
-        } catch (err) {
-          showToast(`⚠️ CSV 파일을 읽지 못했습니다: ${err.message || err}`);
-        }
-      });
-    }
-    const libMapBox = document.getElementById('lib-catalog-mapping-box');
-    if (libMapBox && global.LibraryCatalog) {
-      libMapBox.addEventListener('change', e => {
-        const sel = e.target.closest('.lib-map-select');
-        if (!sel) return;
-        const key = sel.getAttribute('data-map-key');
-        const colIdx = parseInt(sel.value, 10);
-        global.LibraryCatalog.updateMapping({ [key]: isNaN(colIdx) ? -1 : colIdx });
+    // Prompt 6-3: 학교도서관 장서 CSV 파일 업로드 · 열 연결 · 도서 체크 · 삭제 (Step 2 + 상단/5단계 모달 공용)
+    const handleLibFileLoad = async file => {
+      if (!file || !global.LibraryCatalog) return;
+      try {
+        const info = await global.LibraryCatalog.loadFromFile(file);
         STATE.selectedLibraryBooks = [];
         renderLibraryCatalogMatches();
         regenerateAll();
-      });
-    }
-    const libMatchesBox = document.getElementById('lib-catalog-matches-box');
-    if (libMatchesBox && global.LibraryCatalog) {
-      libMatchesBox.addEventListener('change', e => {
-        const chk = e.target.closest('.chk-lib-book');
-        if (!chk) return;
-        const bookId = chk.getAttribute('data-lib-book-id');
-        const subj = KB && KB.subjectByKey ? KB.subjectByKey[STATE.subjectKey] : null;
-        const area = subj ? (subj.areas.find(a => a.id === STATE.areaId) || subj.areas[0]) : null;
-        const res = global.LibraryCatalog.searchMatchingBooks(
-          STATE.topic || (STATE.knowledge && STATE.knowledge[0]) || '',
-          STATE.subjectKey, area ? area.name : '', STATE.knowledge || [], 10
-        );
-        const found = res.matches.find(b => b.id === bookId);
-        const cur = Array.isArray(STATE.selectedLibraryBooks) ? [...STATE.selectedLibraryBooks] : [];
-        if (chk.checked && found) {
-          if (!cur.some(b => b.id === found.id)) cur.push(found);
-        } else {
-          STATE.selectedLibraryBooks = cur.filter(b => b.id !== bookId);
-          renderLibraryCatalogMatches();
-          regenerateAll();
-          return;
-        }
+        showToast(`📚 장서 목록 ${info.totalBooks.toLocaleString()}권을 브라우저에 불러왔습니다 (${info.encoding}).`);
+      } catch (err) {
+        showToast(`⚠️ CSV 파일을 읽지 못했습니다: ${err.message || err}`);
+      }
+    };
+    const handleLibMappingChange = e => {
+      const sel = e.target.closest('.lib-map-select');
+      if (!sel || !global.LibraryCatalog) return;
+      const key = sel.getAttribute('data-map-key');
+      const colIdx = parseInt(sel.value, 10);
+      global.LibraryCatalog.updateMapping({ [key]: isNaN(colIdx) ? -1 : colIdx });
+      STATE.selectedLibraryBooks = [];
+      renderLibraryCatalogMatches();
+      regenerateAll();
+    };
+    const handleLibBookCheck = (e, customQuery) => {
+      const chk = e.target.closest('.chk-lib-book');
+      if (!chk || !global.LibraryCatalog) return;
+      const bookId = chk.getAttribute('data-lib-book-id');
+      const subj = KB && KB.subjectByKey ? KB.subjectByKey[STATE.subjectKey] : null;
+      const area = subj ? (subj.areas.find(a => a.id === STATE.areaId) || subj.areas[0]) : null;
+      const qStr = (customQuery !== undefined && String(customQuery).trim())
+        ? String(customQuery).trim()
+        : (STATE.topic || (STATE.knowledge && STATE.knowledge[0]) || '');
+      const res = global.LibraryCatalog.searchMatchingBooks(
+        qStr, STATE.subjectKey, area ? area.name : '', customQuery ? [] : (STATE.knowledge || []), 10
+      );
+      const found = res.matches.find(b => b.id === bookId);
+      const cur = Array.isArray(STATE.selectedLibraryBooks) ? [...STATE.selectedLibraryBooks] : [];
+      if (chk.checked && found) {
+        if (!cur.some(b => b.id === found.id)) cur.push(found);
         STATE.selectedLibraryBooks = cur;
-        renderLibraryCatalogMatches();
-        regenerateAll();
-        showToast(`📚 「${found ? found.title : '도서'}」이(가) 지도안·활동지에 반영되었습니다.`);
+        showToast(`📚 「${found.title}」이(가) 지도안·활동지에 반영되었습니다.`);
+      } else {
+        STATE.selectedLibraryBooks = cur.filter(b => b.id !== bookId);
+      }
+      renderLibraryCatalogMatches();
+      regenerateAll();
+    };
+    const handleLibClear = () => {
+      if (!global.LibraryCatalog) return;
+      global.LibraryCatalog.clearCatalog();
+      STATE.selectedLibraryBooks = [];
+      const f1 = document.getElementById('lib-catalog-file-input');
+      const f2 = document.getElementById('modal-lib-catalog-file-input');
+      if (f1) f1.value = '';
+      if (f2) f2.value = '';
+      renderLibraryCatalogMatches();
+      regenerateAll();
+      showToast('🗑️ 업로드된 학교도서관 장서 목록을 지웠습니다.');
+    };
+
+    ['lib-catalog-file-input', 'modal-lib-catalog-file-input'].forEach(id => {
+      const inp = document.getElementById(id);
+      if (inp) inp.addEventListener('change', e => handleLibFileLoad(e.target.files && e.target.files[0]));
+    });
+    ['lib-catalog-mapping-box', 'modal-lib-catalog-mapping-box'].forEach(id => {
+      const box = document.getElementById(id);
+      if (box) box.addEventListener('change', handleLibMappingChange);
+    });
+    const libMatchesBox = document.getElementById('lib-catalog-matches-box');
+    if (libMatchesBox) libMatchesBox.addEventListener('change', e => handleLibBookCheck(e, undefined));
+    const modalLibMatchesBox = document.getElementById('modal-lib-catalog-matches-box');
+    if (modalLibMatchesBox) {
+      modalLibMatchesBox.addEventListener('change', e => {
+        const mq = document.getElementById('modal-lib-catalog-query');
+        handleLibBookCheck(e, mq ? mq.value : undefined);
       });
     }
-    const clearLibCatBtn = document.getElementById('btn-clear-lib-catalog');
-    if (clearLibCatBtn && global.LibraryCatalog) {
-      clearLibCatBtn.addEventListener('click', () => {
-        global.LibraryCatalog.clearCatalog();
-        STATE.selectedLibraryBooks = [];
-        if (libFileInput) libFileInput.value = '';
-        renderLibraryCatalogMatches();
-        regenerateAll();
-        showToast('🗑️ 업로드된 학교도서관 장서 목록을 지웠습니다.');
+    const modalLibQueryInput = document.getElementById('modal-lib-catalog-query');
+    if (modalLibQueryInput) {
+      modalLibQueryInput.addEventListener('input', e => {
+        renderLibraryCatalogInto('modal-', e.target.value);
       });
     }
+    ['btn-clear-lib-catalog', 'btn-modal-clear-lib-catalog'].forEach(id => {
+      const btn = document.getElementById(id);
+      if (btn) btn.addEventListener('click', handleLibClear);
+    });
+
+    // 상단 헤더 & 5단계 툴바 → 학교도서관 장서 연결 모달 열기/닫기
+    const libCatModal = document.getElementById('lib-catalog-modal');
+    const openLibCatalogModal = () => {
+      if (!libCatModal) return;
+      renderLibraryCatalogMatches();
+      libCatModal.classList.add('open');
+    };
+    const headerLibBtn = document.getElementById('btn-open-lib-catalog-modal');
+    if (headerLibBtn) headerLibBtn.addEventListener('click', openLibCatalogModal);
+    const step5LibBtn = document.getElementById('btn-step5-open-lib-catalog');
+    if (step5LibBtn) step5LibBtn.addEventListener('click', openLibCatalogModal);
+    const closeLibCatBtn = document.getElementById('btn-close-lib-catalog-modal');
+    if (closeLibCatBtn && libCatModal) closeLibCatBtn.onclick = () => libCatModal.classList.remove('open');
+    const okLibCatBtn = document.getElementById('btn-ok-lib-catalog-modal');
+    if (okLibCatBtn && libCatModal) okLibCatBtn.onclick = () => libCatModal.classList.remove('open');
 
     // Prompt 6-8: Step 1 최근 수업 열기 · 복제 · 모두 지우기
     const recentListEl = document.getElementById('recent-lessons-list');
@@ -4951,6 +5006,13 @@
     }
     if (openSchedBtn && scheduleModal && global.CoopPlanner) {
       openSchedBtn.addEventListener('click', () => {
+        renderCoopScheduleModal();
+        scheduleModal.classList.add('open');
+      });
+    }
+    const headerSchedBtn = document.getElementById('btn-header-coop-schedule');
+    if (headerSchedBtn && scheduleModal && global.CoopPlanner) {
+      headerSchedBtn.addEventListener('click', () => {
         renderCoopScheduleModal();
         scheduleModal.classList.add('open');
       });
