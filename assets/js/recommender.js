@@ -791,11 +791,18 @@
     scaffolding_reading: ['underline', 'summary', 'lead_vocab', 'preview', 'ychart', 'stw', 'handdraw'],
   };
 
+  function isStep4InfoOrReadingStrategy(strat) {
+    if (!strat) return false;
+    return strat.sourceTtl === 'instruction_strategy' || strat.sourceTtl === 'readstrategy';
+  }
+
   /**
    * 현재 수업 설정(2단계 학년·교과·영역·성취기준·과정기능)에 대해
-   * StrategyCatalog 의 모든 전략에 추천 점수, 학년 적합 여부, 맞춤형 추천 사유를 부여
+   * StrategyCatalog 의 전략에 추천 점수, 학년 적합 여부, 맞춤형 추천 사유를 부여
+   * options.onlyStep4Ttls = true 시 instruction_strategy.ttl + readstrategy.ttl(67종)만 대상
    */
-  function scoreStrategies(kb, state) {
+  function scoreStrategies(kb, state, options) {
+    const onlyStep4 = !!(options && options.onlyStep4Ttls);
     const grade = +state.grade || 4;
     const band = gradeBandOf(grade);
     const track = state.track || 'A';
@@ -833,7 +840,11 @@
       libStd ? libStd.text : '',
     ].join(' ');
 
-    return global.StrategyCatalog.list.map(strat => {
+    const sourceList = onlyStep4
+      ? global.StrategyCatalog.list.filter(isStep4InfoOrReadingStrategy)
+      : global.StrategyCatalog.list;
+
+    return sourceList.map(strat => {
       let score = 45;
       const reasons = [];
       const suitable = bandMatches(strat.bands, grade);
@@ -944,7 +955,7 @@
    */
   function recommendStrategySet(kb, state, mode) {
     const g = +state.grade || 4;
-    const scored = scoreStrategies(kb, state);
+    const scored = scoreStrategies(kb, state, { onlyStep4Ttls: true });
     const pool = scored.filter(s => s.isGradeSuitable);
     const safePool = pool.length ? pool : scored;
 
@@ -952,82 +963,43 @@
       const found = safePool.find(filterFn);
       if (found) return found;
       const fb = global.StrategyCatalog.byId[fallbackId];
-      if (fb && bandMatches(fb.bands, g)) return fb;
+      if (fb && isStep4InfoOrReadingStrategy(fb) && bandMatches(fb.bands, g)) return fb;
       return safePool[0];
     };
 
-    // 1) 교사가 '심화 전략 1개 단독 추천'을 요청한 경우
     if (mode === 'single_deep' || state.strategyCountMode === 'single_deep') {
-      const fallbackDeep = g <= 2 ? 'minibook' : (g >= 5 && state.track === 'C' ? 'trustcheck' : 'casestudy');
+      const fallbackDeep = g <= 2 ? 'minibook' : (g >= 5 ? 'sq3r' : 'fourcorners');
       const topDeep = pick(s => s.depth === 'deep', fallbackDeep);
       return [topDeep.id];
     }
 
-    // 2) 1~2학년군(저학년): 활동 부담을 줄이기 위해 1~2학년 적합 전략 중 2가지만 제시
     if (g <= 2) {
-      const s1 = pick(s => (s.phases.includes(1) || s.phases.includes(2) || s.phases.includes(3)) && s.depth !== 'deep', 'stw');
-      const s2 = pick(s => (s.phases.includes(4) || s.phases.includes(5) || s.phases.includes(6)) && s.id !== s1.id && s.depth !== 'deep', 'ychart');
+      const s1 = pick(s => s.sourceTtl === 'readstrategy' && s.depth !== 'deep', 'preview');
+      const s2 = pick(s => s.sourceTtl === 'instruction_strategy' && s.id !== s1.id && s.depth !== 'deep', 'ychart');
       return uniq([s1.id, s2.id]);
     }
 
-    // 3) 2종 핵심 집중 모드 ('compact_2')
     if (mode === 'compact_2') {
-      const first = pick(s => s.phases.includes(2) || s.phases.includes(3), 'underline');
-      const second = pick(s => (s.phases.includes(4) || s.phases.includes(5) || s.phases.includes(6)) && s.id !== first.id, 'web');
+      const first = pick(s => s.sourceTtl === 'readstrategy', 'underline');
+      const second = pick(s => s.sourceTtl === 'instruction_strategy' && s.id !== first.id, 'web');
       return uniq([first.id, second.id]);
     }
 
-    // 4) 도서관·독서 연계 특화 2종 모드 ('reading_lib')
     if (mode === 'reading_lib') {
-      const libOrRead = pick(s => (s.cat === '정보활용' || s.cat === '독서전략') && (s.phases.includes(2) || s.phases.includes(3)), g <= 2 ? 'preview' : 'kdc');
-      const orgOrWrap = pick(s => (s.cat === '독서전략' || s.cat === '그래픽조직자' || s.cat === '정보활용') && (s.phases.includes(4) || s.phases.includes(5) || s.phases.includes(6)) && s.id !== libOrRead.id, g <= 2 ? 'readinglog' : 'summary');
-      return uniq([libOrRead.id, orgOrWrap.id]);
+      const infoS = pick(s => s.sourceTtl === 'instruction_strategy', g <= 2 ? 'kwl' : 'infobasket');
+      const readS = pick(s => s.sourceTtl === 'readstrategy' && s.id !== infoS.id, g <= 2 ? 'retell' : 'summary');
+      return uniq([infoS.id, readS.id]);
     }
 
-    // 5) 최상위 매칭 전략이 호흡이 매우 긴 심화 전략이고 점수가 매우 높을 때
-    const topCand = safePool[0];
-    if (topCand && topCand.depth === 'deep' && topCand.score >= 98 && mode === 'auto_adaptive') {
-      return [topCand.id];
-    }
-
-    // 6) 사서교사 단독수업 (Track C): 도서관 정보탐색 + 정보판별/독해 (+ 심화 아닐 시 출처/자기평가)
-    if (state.track === 'C') {
-      const seek = pick(s => ['kdc', 'keyword', 'infobasket', 'textfeatures', 'preview'].includes(s.id), 'kdc');
-      const use = pick(s => s.id !== seek.id && (s.cat === '정보활용' || s.cat === '독서전략' || s.phases.includes(4)), g <= 4 ? 'factopinion' : 'trustcheck');
-      if (seek.depth === 'deep' || use.depth === 'deep') {
-        return uniq([seek.id, use.id]);
-      }
-      const wrap = pick(s => ![seek.id, use.id].includes(s.id) && (s.phases.includes(6) || s.id === 'citation' || s.id === 'selfcheck'), 'citation');
-      return uniq([seek.id, use.id, wrap.id]);
-    }
-
-    // 7) 도서관×교과 협력수업 (Track A)
-    if (state.track === 'A') {
-      const step1 = pick(s => (s.cat === '정보활용' || s.cat === '독서전략' || s.phases.includes(2) || s.phases.includes(3)), 'kdc');
-      const step2 = pick(s => s.id !== step1.id && (s.phases.includes(4) || s.phases.includes(2) || s.phases.includes(5)), 'web');
-      if (step1.depth === 'deep' || step2.depth === 'deep') {
-        return uniq([step1.id, step2.id]);
-      }
-      const step3 = pick(s => ![step1.id, step2.id].includes(s.id) && (s.phases.includes(5) || s.phases.includes(6)) && s.depth !== 'deep', 'generalization');
-      return uniq([step1.id, step2.id, step3.id]);
-    }
-
-    // 8) 교과교사 단독수업 (Track B)
-    const inv = pick(s => s.phases.includes(1) || s.phases.includes(2) || s.phases.includes(3), 'frayer');
-    const org = pick(s => s.id !== inv.id && (s.phases.includes(4) || s.phases.includes(5)), 'web');
-    if (inv.depth === 'deep' || org.depth === 'deep') {
-      return uniq([inv.id, org.id]);
-    }
-    const wrap = pick(s => ![inv.id, org.id].includes(s.id) && (s.phases.includes(5) || s.phases.includes(6)) && s.depth !== 'deep', 'generalization');
-    return uniq([inv.id, org.id, wrap.id]);
+    const first = pick(s => s.sourceTtl === 'instruction_strategy', 'kwl');
+    const second = pick(s => s.sourceTtl === 'readstrategy' && s.id !== first.id, 'underline');
+    return uniq([first.id, second.id]);
   }
-
-  // Step 4(정보활용·독서 전략)에서 우선 추천할 카테고리 필터
-  const INFO_READING_CATS = new Set(['정보활용', '독서전략', '수업전략', '그래픽조직자']);
 
   /**
    * 4단계 [정보활용·독서 전략 선택]에 표시할
-   * 맞춤형 전략 코스(4종) 및 상위 개별 추천 전략 TOP 6 생성 (현재 학년 적합 전략만)
+   * 맞춤형 전략 코스(4종) 및 상위 개별 추천 전략 TOP 6 생성
+   * - strictly instruction_strategy.ttl (27종) + readstrategy.ttl (40종) 에서만 추출!
    */
   function buildStep2TailoredRecommendations(kb, state) {
     const g = +state.grade || 4;
@@ -1045,46 +1017,40 @@
     const areaLabel = state.track === 'C' ? (libStd ? libStd.areaName : '정보활용') : (area ? area.name : '');
     const skillsLabel = (state.skills && state.skills.length) ? state.skills.join(' · ') : (area && area.skills ? area.skills.slice(0, 2).join(' · ') : '탐색·구조화');
 
-    const scoredAll = scoreStrategies(kb, state).filter(s => s.isGradeSuitable);
-    const infoReadPool = scoredAll.filter(s => INFO_READING_CATS.has(s.cat));
-    const safePool = infoReadPool.length >= 4 ? infoReadPool : scoredAll;
-
+    const safePool = scoreStrategies(kb, state, { onlyStep4Ttls: true }).filter(s => s.isGradeSuitable);
     const pickFrom = (fn, fbId) => {
       const hit = safePool.find(fn);
       if (hit) return hit;
       const fb = global.StrategyCatalog.byId[fbId];
-      if (fb && bandMatches(fb.bands, g)) return fb;
+      if (fb && isStep4InfoOrReadingStrategy(fb) && bandMatches(fb.bands, g)) return fb;
       return safePool[0];
     };
 
-    const s1 = pickFrom(s => s.cat === '정보활용' || s.cat === '독서전략', g <= 2 ? 'preview' : 'kdc');
-    const s2 = pickFrom(s => s.id !== s1.id && (s.cat === '독서전략' || s.cat === '그래픽조직자' || s.cat === '수업전략'), g <= 2 ? 'ychart' : 'web');
-    const sDeep = pickFrom(s => s.depth === 'deep', g <= 2 ? 'minibook' : (g >= 5 ? 'trustcheck' : 'sq3r'));
-    const sLib1 = pickFrom(s => s.cat === '정보활용', g <= 2 ? 'readinglog' : 'kdc');
-    const sLib2 = pickFrom(s => s.id !== sLib1.id && (s.cat === '독서전략' || s.cat === '정보활용'), g <= 2 ? 'retell' : 'factopinion');
+    const sInfo1 = pickFrom(s => s.sourceTtl === 'instruction_strategy', g <= 2 ? 'kwl' : 'infobasket');
+    const sRead1 = pickFrom(s => s.sourceTtl === 'readstrategy' && s.id !== sInfo1.id, g <= 2 ? 'preview' : 'underline');
+    const sRead2 = pickFrom(s => s.sourceTtl === 'readstrategy' && s.id !== sRead1.id, g <= 2 ? 'retell' : 'summary');
+    const sInfo2 = pickFrom(s => s.sourceTtl === 'instruction_strategy' && s.id !== sInfo1.id, g <= 2 ? 'ychart' : 'web');
+    const sDeep = pickFrom(s => s.depth === 'deep', g <= 2 ? 'minibook' : (g >= 5 ? 'sq3r' : 'fourcorners'));
 
-    const standardIds = uniq([s1.id, s2.id]);
-    const compact2Ids = uniq([
-      pickFrom(s => s.cat === '독서전략', 'underline').id,
-      pickFrom(s => s.cat === '그래픽조직자' && s.id !== 'underline', 'venn').id,
-    ]);
+    const standardIds = uniq([sInfo1.id, sRead1.id]);
+    const readingFocusIds = uniq([sRead1.id, sRead2.id]);
     const singleDeepIds = [sDeep.id];
-    const readingLibIds = uniq([sLib1.id, sLib2.id]);
+    const infoFocusIds = uniq([sInfo1.id, sInfo2.id]);
 
     const packages = [
       {
         id: 'step2_auto_standard',
         badge: '',
-        name: `${g}학년 ${subjectShort} · 표준 추천 구성`,
-        desc: `『${areaLabel}』 영역과 ${g}학년 수준에 맞춘 기본 정보활용·독서 전략 조합입니다.`,
+        name: `${g}학년 ${subjectShort} · 정보·독서 균형 구성`,
+        desc: `정보활용·수업전략 1종과 독서전략 1종을 연결해 『${areaLabel}』 수업을 균형 있게 구성합니다.`,
         ids: standardIds,
       },
       {
         id: 'step2_compact_2',
         badge: '',
-        name: `${g}학년 ${subjectShort} · 읽기·정리 집중 구성`,
-        desc: `읽기 전략 1종과 그래픽 조직자 1종으로 수업 호흡을 여유 있게 구성합니다.`,
-        ids: compact2Ids,
+        name: `${g}학년 ${subjectShort} · 독서전략 집중 구성`,
+        desc: `독서전략(readstrategy.ttl) 2종으로 읽기 텍스트의 핵심 내용을 깊이 파악합니다.`,
+        ids: readingFocusIds,
       },
       {
         id: 'step2_single_deep',
@@ -1097,9 +1063,9 @@
       {
         id: 'step2_reading_lib',
         badge: '',
-        name: `${g}학년 ${subjectShort} · 도서관 자료·독해 연계`,
-        desc: `도서관 정보탐색과 독서 전략을 연결해 자료를 찾고 읽는 데 집중합니다.`,
-        ids: readingLibIds,
+        name: `${g}학년 ${subjectShort} · 정보활용·수업전략 집중`,
+        desc: `정보활용·수업전략(instruction_strategy.ttl) 2종으로 자료 탐색과 정리에 집중합니다.`,
+        ids: infoFocusIds,
       },
     ];
 
@@ -1123,18 +1089,18 @@
     };
   }
 
-  /** 원클릭 전략 프리셋 (2026-12-01 온톨로지 전략 & 적합 학년군 명시) */
+  /** 원클릭 전략 프리셋 (4단계 전용: 오직 instruction_strategy.ttl + readstrategy.ttl 전략만 사용!) */
   const STRATEGY_PRESETS = [
-    { id: 'library_coteach', badge: '3종 표준 · 3~6학년', name: '도서관+교과 협력 알짜 (3종)', desc: 'KDC 서가 탐색 미션 → 사실과 의견 구분하기 → 생각 그물망 구조화', ids: ['kdc', 'factopinion', 'web'] },
-    { id: 'concept_inquiry', badge: '3종 표준 · 3~6학년', name: '개념기반 탐구 정석 (3종)', desc: '보고-생각하고-궁금해하기 → 프레이어 모델 → 일반화 문장 틀 쓰기', ids: ['stw', 'frayer', 'generalization'] },
-    { id: 'reading_deep', badge: '2종 핵심 · 3~6학년', name: '비문학 핵심 독해 (2종)', desc: '밑줄 긋기 → 자석 요약하기', ids: ['underline', 'magnetsummary'] },
-    { id: 'compare_inquiry', badge: '2종 핵심 · 전학년', name: '비교·대조 및 탐구 정리 (2종)', desc: '벤다이어그램 → KWLS', ids: ['venn', 'kwl'] },
-    { id: 'story_empathy', badge: '2종 핵심 · 1~4학년', name: '이야기책 공감·표현 (2종)', desc: '이야기 지도 그리기 → 다시 이야기하기', ids: ['storymap', 'retell'] },
-    { id: 'low_grade_play', badge: '2종 저학년 · 1~4학년', name: '저학년(1~2학년) 눈높이 (2종)', desc: '보고-생각하고-궁금해하기 → Y차트 확장', ids: ['stw', 'ychart'] },
-    { id: 'deep_single_trustcheck', badge: '🔥 심화 1종 · 5~6학년', isSingleDeep: true, name: '[1종 심화] 믿을 만한 자료 확인하기', desc: '5~6학년 고학년 대상 자료의 출처·시기·근거·목적 4가지 점검 활동지 1장으로 40분 수업을 깊이 있게 완성합니다.', ids: ['trustcheck'] },
-    { id: 'deep_single_casestudy', badge: '🔥 심화 1종 · 3~6학년', isSingleDeep: true, name: '[1종 심화] 여러 사례 조사하기', desc: '모둠별로 서로 다른 사례를 같은 기준으로 비교 조사해 공통 규칙을 발견하는 탐구 활동 1개에 집중합니다.', ids: ['casestudy'] },
-    { id: 'deep_single_grasps', badge: '🔥 심화 1종 · 5~6학년', isSingleDeep: true, name: '[1종 심화] 역할 수행 과제 (GRASPS)', desc: '5~6학년 고학년 대상 실제 역할과 청중이 있는 참과제 프로젝트 1개로 배운 원리를 전이합니다.', ids: ['grasps'] },
-    { id: 'deep_single_qclass', badge: '🔥 심화 1종 · 5~6학년', isSingleDeep: true, name: '[1종 심화] 질문 분류하기 (사실·개념·토론)', desc: '5~6학년 고학년 대상 학생 질문을 사실·개념·토론 질문으로 분류하고 핵심 탐구 질문을 선정합니다.', ids: ['question_classify'] },
+    { id: 'info_read_balance', badge: '2종 · 3~6학년', name: '정보 탐색 × 비문학 요약 (2종)', desc: '정보 장바구니 → 자석 요약하기', ids: ['infobasket', 'magnetsummary'] },
+    { id: 'source_verify', badge: '2종 · 3~6학년', name: '출처 추적 × 사실·오류 점검 (2종)', desc: '출처 추적 → 오류 찾기', ids: ['sourcetrace', 'errorfind'] },
+    { id: 'reading_deep', badge: '2종 · 3~6학년', name: '비문학 핵심 독해 (2종)', desc: '밑줄 긋기 → 중심생각 수레바퀴', ids: ['underline', 'wheel'] },
+    { id: 'compare_inquiry', badge: '2종 · 전학년', name: '비교·대조 및 탐구 정리 (2종)', desc: '벤다이어그램 → KWLS', ids: ['venn', 'kwl'] },
+    { id: 'concept_struct', badge: '2종 · 3~6학년', name: '개념 정리 × 생각 그물망 (2종)', desc: '프레이어 모델 → 생각 그물망', ids: ['frayer', 'web'] },
+    { id: 'story_empathy', badge: '2종 · 1~4학년', name: '문학·이야기책 공감 표현 (2종)', desc: '이야기 지도 그리기 → 다시 이야기하기', ids: ['storymap', 'retell'] },
+    { id: 'low_grade_play', badge: '2종 · 1~2학년', name: '저학년(1~2학년) 눈높이 읽기 (2종)', desc: '미리보기 → Y차트 확장', ids: ['preview', 'ychart'] },
+    { id: 'deep_single_sq3r', badge: '심화 1종 · 5~6학년', isSingleDeep: true, name: '[1종 심화] SQ3R 5단계 정독', desc: '5~6학년 고학년 대상 훑어보기→질문→읽기→되새기기→복습 5단계로 비문학을 깊이 있게 읽습니다.', ids: ['sq3r'] },
+    { id: 'deep_single_raft', badge: '심화 1종 · 5~6학년', isSingleDeep: true, name: '[1종 심화] RAFT 역할 글쓰기', desc: '5~6학년 고학년 대상 역할·독자·형식·주제를 정해 탐구 결과를 창의적인 글로 완성합니다.', ids: ['raft'] },
+    { id: 'deep_single_minibook', badge: '심화 1종 · 전학년', isSingleDeep: true, name: '[1종 심화] 미니북 제작', desc: '전학년 대상 조사하고 읽은 내용을 나만의 8쪽 미니북으로 정리·표현합니다.', ids: ['minibook'] },
   ];
 
   global.Recommender = {

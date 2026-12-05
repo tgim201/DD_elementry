@@ -127,26 +127,29 @@
 
   function buildInquiry(g) {
     const phases = g.ofType('InquiryPhase').map(p => {
-      const strat = g.all(p, 'hasStrategy').map(o => {
-        const iri = o.v;
-        const level = g.text(iri, 'targetSchoolLevel');
-        const strategyType = g.text(iri, 'strategyType');
-        const desc = g.text(iri, 'strategyDescription') || g.text(iri, 'comment');
-        return {
-          iri,
-          id: localName(iri),
-          name: g.label(iri),
-          desc,
-          strategyType,
-          routine: strategyType === '사고 루틴' || g.isA(iri, 'ThinkingRoutine'),
-          activitySteps: g.text(iri, 'activitySteps'),
-          teacherPrompt: g.text(iri, 'teacherPrompt'),
-          expectedProduct: g.text(iri, 'expectedProduct'),
-          level,
-          bands: parseSchoolLevelToBands(level),
-          verbs: g.all(iri, 'relatedSkillVerb').map(v => g.label(v.v)),
-        };
-      });
+      // 3단계 개념기반 탐구에서는 concept_inquiry.ttl 자체에 정의된 ci:InquiryStrategy(20종)만 노출
+      const strat = g.all(p, 'hasStrategy')
+        .filter(o => g.isA(o.v, 'InquiryStrategy'))
+        .map(o => {
+          const iri = o.v;
+          const level = g.text(iri, 'targetSchoolLevel');
+          const strategyType = g.text(iri, 'strategyType');
+          const desc = g.text(iri, 'strategyDescription') || g.text(iri, 'comment');
+          return {
+            iri,
+            id: localName(iri),
+            name: g.label(iri),
+            desc,
+            strategyType,
+            routine: strategyType === '사고 루틴' || g.isA(iri, 'ThinkingRoutine'),
+            activitySteps: g.text(iri, 'activitySteps'),
+            teacherPrompt: g.text(iri, 'teacherPrompt'),
+            expectedProduct: g.text(iri, 'expectedProduct'),
+            level,
+            bands: parseSchoolLevelToBands(level),
+            verbs: g.all(iri, 'relatedSkillVerb').map(v => g.label(v.v)),
+          };
+        });
       return {
         id: localName(p),
         seq: +g.one(p, 'sequenceNumber') || 0,

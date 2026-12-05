@@ -32,8 +32,8 @@
         genre: 'expository',
         genres: ['expository'],
         scheduleModel: 'fixed_40',
-        selectedInquiryStrategies: [],
-        selectedStrategies: ['kdc', 'web'],
+        selectedInquiryStrategies: ['observation_log'],
+        selectedStrategies: ['infobasket', 'web'],
       },
     },
     {
@@ -51,8 +51,8 @@
         genre: 'news',
         genres: ['news'],
         scheduleModel: 'split_2session',
-        selectedInquiryStrategies: [],
-        selectedStrategies: ['venn', 'kdc'],
+        selectedInquiryStrategies: ['data_card'],
+        selectedStrategies: ['venn'],
       },
     },
     {
@@ -70,7 +70,7 @@
         genres: ['argument'],
         inquiryMode: 'compact40',
         selectedInquiryStrategies: [],
-        selectedStrategies: ['factopinion', 'kwl'],
+        selectedStrategies: ['truefalse', 'kwl'],
       },
     },
     {
@@ -94,31 +94,31 @@
     {
       id: 'sample_lib_34',
       badge: '도서관과 정보생활 · 3~4학년',
-      title: '3학년 도서관 단독: KDC 서가 보물찾기와 책 차례 살펴보기 (2종)',
+      title: '3학년 도서관 단독: 책 차례 살펴보기와 정보 장바구니 탐색 (2종)',
       state: {
         track: 'C', grade: 3, subjectKey: 'korean', areaId: 'Reading',
         libStdCode: '[4도정02-01]',
-        topic: '한국십진분류표(KDC)와 책등 번호로 원하는 책 찾기',
+        topic: '도서관에서 필요한 정보를 찾고 정보 장바구니에 정리하기',
         concept1: '분류 체계', concept2: '자료 찾기',
         genre: 'expository',
         genres: ['expository'],
         selectedInquiryStrategies: [],
-        selectedStrategies: ['kdc', 'textfeatures'],
+        selectedStrategies: ['infobasket', 'textfeatures'],
       },
     },
     {
       id: 'sample_lib_56',
       badge: '도서관과 정보생활 · 5~6학년 (비교 읽기)',
-      title: '6학년 도서관 단독: 다양한 자료 비교·선택과 믿을 만한 자료 확인 (1종)',
+      title: '6학년 도서관 단독: 출처 추적과 다양한 자료 비교 읽기 (2종)',
       state: {
         track: 'C', grade: 6, subjectKey: 'practical', areaId: 'DigitalInformationTechnology',
         libStdCode: '[6도정02-02]',
-        topic: '믿을 만한 자료 확인하기와 올바른 정보 가려내기',
+        topic: '출처 추적하기와 믿을 만한 자료 비교·선택하기',
         concept1: '정보 신뢰성', concept2: '비판적 읽기',
         genre: 'argument',
         genres: ['argument', 'news'],
         selectedInquiryStrategies: [],
-        selectedStrategies: ['trustcheck'],
+        selectedStrategies: ['sourcetrace', 'errorfind'],
       },
     },
   ];
@@ -989,23 +989,14 @@
     if (!phase) return [];
     const found = [];
     const seen = new Set();
+    // 3단계는 오직 concept_inquiry.ttl(sourceTtl === 'concept_inquiry') 전략(20종)만 노출!
     (phase.strategies || []).forEach(ps => {
       const catObj = global.StrategyCatalog.findByName(ps.name);
-      if (catObj && !seen.has(catObj.id)) {
+      if (catObj && catObj.sourceTtl === 'concept_inquiry' && !seen.has(catObj.id)) {
         seen.add(catObj.id);
         found.push(catObj);
       }
     });
-    if (!found.length) {
-      global.StrategyCatalog.list
-        .filter(s => Array.isArray(s.phases) && s.phases.includes(phase.seq))
-        .forEach(s => {
-          if (!seen.has(s.id)) {
-            seen.add(s.id);
-            found.push(s);
-          }
-        });
-    }
     return found;
   }
 
@@ -1217,7 +1208,7 @@
                   <span class="top6-ref-rank">${idx + 1}위</span>
                   <div style="min-width:0">
                     <div class="top6-ref-name">${esc(s.name)}${isPicked ? ' ✓' : ''}</div>
-                    <div class="top6-ref-meta">${esc(s.cat)} · ${esc(s.shortLevel || '전학년')}</div>
+                    <div class="top6-ref-meta">${s.sourceTtl === 'instruction_strategy' ? '정보활용·수업전략' : '독서전략'} · ${esc(s.shortLevel || '전학년')}</div>
                   </div>
                 </div>
                 <button type="button" class="btn-help-pop sm" data-strat-help="${esc(s.id)}" title="전략 설명·발문 보기">?</button>
@@ -1297,8 +1288,10 @@
       }
     }
 
-    // 5) 정보활용 · 독서 전략 도감 (모든 직접 선택·변경의 단일 창구)
-    const scored = scoreStrategies(KB, STATE);
+    // 5) 정보활용·수업전략(instruction_strategy.ttl 27종) + 독서전략(readstrategy.ttl 40종) 전용 도감
+    const scored = scoreStrategies(KB, STATE, { onlyStep4Ttls: true });
+    const instrCount = scored.filter(s => s.sourceTtl === 'instruction_strategy').length;
+    const readCount = scored.filter(s => s.sourceTtl === 'readstrategy').length;
     const suitableTotalCount = scored.filter(s => s.isGradeSuitable).length;
     const unsuitableTotalCount = scored.length - suitableTotalCount;
     const step2RecIds = new Set(step2Rec.topStrategies.slice(0, 12).map(s => s.id));
@@ -1307,9 +1300,9 @@
     if (gradeNoticeEl) {
       gradeNoticeEl.innerHTML = `
         🎓 <strong>현재 대상 학년: ${curGrade}학년 (${gradeBandOf(curGrade)}학년군)</strong> —
-        선택 가능 <strong>${suitableTotalCount}종</strong> ·
-        부적합 <strong style="color:#b91c1c">${unsuitableTotalCount}종</strong>(선택 불가) ·
-        선택된 전략은 <strong style="color:#2563eb">파란색</strong>, 미선택 전략은 흰색으로 표시됩니다.
+        정보활용·수업전략(<strong>${instrCount}종</strong>) · 독서전략(<strong>${readCount}종</strong>) 총 <strong>${scored.length}종</strong> 중
+        적합 <strong>${suitableTotalCount}종</strong> 선택 가능 ·
+        부적합 <strong style="color:#b91c1c">${unsuitableTotalCount}종</strong>(선택 불가)
       `;
     }
     const hideUnsuitLbl = document.getElementById('label-hide-unsuitable-grade');
@@ -1323,13 +1316,20 @@
       btn.classList.toggle('active', btn.getAttribute('data-phase') === STATE.strategyFilterPhase);
     });
 
-    const catOrder = ['all', '정보활용', '독서전략', '수업전략', '그래픽조직자', '사고루틴', '개념학습', '조사활동'];
-    const allCats = uniq([...catOrder, ...global.StrategyCatalog.list.map(s => s.cat)]).filter(c => c === 'all' || global.StrategyCatalog.list.some(s => s.cat === c));
+    // 4단계 출처(TTL) 기준 필터 버튼: 전체 / 정보활용·수업전략 / 독서전략
+    const sourceFilterDefs = [
+      { key: 'all', label: `전체 보기 (${scored.length}종)` },
+      { key: 'instruction_strategy', label: `정보활용·수업전략 (${instrCount}종)` },
+      { key: 'readstrategy', label: `독서전략 (${readCount}종)` },
+    ];
+    if (!sourceFilterDefs.some(d => d.key === STATE.strategyFilterCat)) {
+      STATE.strategyFilterCat = 'all';
+    }
     const catBar = document.getElementById('strategy-cat-bar');
     if (catBar) {
-      catBar.innerHTML = allCats.map(c => `
-        <button type="button" class="filter-pill ${STATE.strategyFilterCat === c ? 'active' : ''}" data-cat="${esc(c)}">
-          ${c === 'all' ? '전체 영역 (' + scored.length + ')' : esc(c)}
+      catBar.innerHTML = sourceFilterDefs.map(d => `
+        <button type="button" class="filter-pill ${STATE.strategyFilterCat === d.key ? 'active' : ''}" data-cat="${esc(d.key)}">
+          ${esc(d.label)}
         </button>`
       ).join('');
     }
@@ -1337,7 +1337,7 @@
     const q = (STATE.strategySearch || '').trim().toLowerCase();
     const filtered = scored.filter(s => {
       if (STATE.hideUnsuitableGrade && !s.isGradeSuitable) return false;
-      if (STATE.strategyFilterCat !== 'all' && s.cat !== STATE.strategyFilterCat) return false;
+      if (STATE.strategyFilterCat !== 'all' && s.sourceTtl !== STATE.strategyFilterCat) return false;
       if (STATE.strategyFilterPhase === 'step2_rec') {
         if (!step2RecIds.has(s.id)) return false;
       } else if (STATE.strategyFilterPhase === 'core') {
@@ -1356,6 +1356,7 @@
         const isSelected = selectedIdx >= 0;
         const isTopRec = step2RecIds.has(s.id);
         const isUnsuitable = !s.isGradeSuitable;
+        const sourceLabel = s.sourceTtl === 'instruction_strategy' ? '정보활용·수업전략' : '독서전략';
         const depthTag = s.depth === 'deep'
           ? '<span class="strat-depth-tag deep">🔥 심화</span>'
           : '';
@@ -1365,7 +1366,7 @@
         return `
           <div class="strat-card compact-strat-card ${isUnsuitable ? 'strat-grade-mismatch' : ''} ${isSelected ? 'selected' : ''}" data-strat-id="${esc(s.id)}" aria-disabled="${isUnsuitable ? 'true' : 'false'}">
             <div class="strat-card-top">
-              <span class="strat-cat-tag">${esc(s.cat)}</span>
+              <span class="strat-cat-tag">${esc(sourceLabel)}</span>
               ${gradeBadge}
               ${!isUnsuitable ? depthTag : ''}
               ${!isUnsuitable && isTopRec ? `<span class="strat-rec-star">추천</span>` : ''}
@@ -3968,11 +3969,12 @@
   function init() {
     KB = global.Ontology.buildKB(global.TTL_SOURCES || {}, global.INQUIRY_DATA || {});
     const parseBands = global.Ontology.parseSchoolLevelToBands;
-    const syncStrat = (name, desc, cat, phases, info, levelStr) => {
+    const syncStrat = (name, desc, cat, phases, info, levelStr, sourceTtl) => {
       if (!name) return;
       const bands = levelStr ? parseBands(levelStr) : ['1-2', '3-4', '5-6'];
       const existing = global.StrategyCatalog.findByName(name);
       if (existing) {
+        if (sourceTtl) existing.sourceTtl = sourceTtl;
         // TTL에 명시된 대상 학년군이 있으면 온톨로지 최신 값을 정본으로 동기화
         if (levelStr) {
           existing.bands = bands;
@@ -3984,6 +3986,7 @@
       const id = 'onto_' + global.StrategyCatalog.list.length;
       const item = {
         id, name, aliases: [name], cat: cat || '독서전략',
+        sourceTtl: sourceTtl || 'library_extra',
         phases: phases || [3, 4], info: info || [4], bands,
         levelLabel: global.StrategyCatalog.formatLevelLabel(bands),
         shortLevel: global.StrategyCatalog.formatShortLevel(bands),
@@ -3998,13 +4001,20 @@
       global.StrategyCatalog.list.push(item);
       global.StrategyCatalog.byId[id] = item;
     };
-    (KB.instructionStrategies || []).forEach(s => syncStrat(s.name, s.desc, '수업전략', [3, 4], [4], s.level));
-    (KB.inquiry.phases || []).forEach(p => (p.strategies || []).forEach(s => syncStrat(s.name, s.desc, s.routine ? '사고루틴' : '개념학습', [p.seq], [Math.min(6, p.seq)], s.level)));
-    (KB.readingStrategies || []).forEach(s => syncStrat(s.name, s.desc || `'${s.name}' 독서 전략을 적용합니다.`, '독서전략', [3, 4], [4], s.level));
+    // 3개 전략 TTL 파일별 출처(sourceTtl)를 엄격히 태깅:
+    // - Step 3: concept_inquiry.ttl (20종)
+    // - Step 4: instruction_strategy.ttl (27종) + readstrategy.ttl (40종)
+    global.StrategyCatalog.list.forEach(s => { if (!s.sourceTtl) s.sourceTtl = 'library_extra'; });
+    (KB.inquiry.phases || []).forEach(p => (p.strategies || []).forEach(s => syncStrat(s.name, s.desc, s.routine ? '사고루틴' : '개념학습', [p.seq], [Math.min(6, p.seq)], s.level, 'concept_inquiry')));
+    (KB.instructionStrategies || []).forEach(s => syncStrat(s.name, s.desc, '수업전략', [3, 4], [4], s.level, 'instruction_strategy'));
+    (KB.readingStrategies || []).forEach(s => syncStrat(s.name, s.desc || `'${s.name}' 독서 전략을 적용합니다.`, '독서전략', [3, 4], [4], s.level, 'readstrategy'));
 
+    const cntCi = global.StrategyCatalog.list.filter(s => s.sourceTtl === 'concept_inquiry').length;
+    const cntIs = global.StrategyCatalog.list.filter(s => s.sourceTtl === 'instruction_strategy').length;
+    const cntRd = global.StrategyCatalog.list.filter(s => s.sourceTtl === 'readstrategy').length;
     const statEl = document.getElementById('kb-status-pill');
     if (statEl) {
-      statEl.textContent = `온톨로지 ${KB.stats.files}종 · 전략 ${global.StrategyCatalog.list.length}종 연동`;
+      statEl.textContent = `온톨로지 ${KB.stats.files}종 · 개념탐구 ${cntCi} · 정보·수업 ${cntIs} · 독서 ${cntRd}`;
     }
     const initProfile = getEntryCodeProfile();
     if (initProfile === 'LIB') STATE.track = 'C';
