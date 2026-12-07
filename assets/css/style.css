@@ -2422,6 +2422,56 @@ html, body {
   font-size: 13px;
   line-height: 1.65;
 }
+.plan-lib-books-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+.plan-lib-mode-pill {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.plan-lib-mode-pill.mode-auto {
+  background: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+}
+.plan-lib-mode-pill.mode-selected {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+.plan-lib-reason {
+  font-size: 11.5px;
+  color: #0f766e;
+  font-weight: 500;
+}
+.plan-lib-empty-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: #475569;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.reading-school-lib-box {
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: #f0f9ff;
+  border: 1.5px solid #bae6fd;
+  border-radius: 10px;
+}
 
 /* Prompt 6-4: 협력수업 일정표 · 중복 알림 */
 .coop-sched-toolbar {

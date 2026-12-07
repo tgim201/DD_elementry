@@ -48,10 +48,14 @@
       lines.push(`- **핵심 이해 문장(원리)**: ${plan.conceptualFrame.generalization}`);
       lines.push(`- **적용 수업 전략**: ${plan.strategies.map(s => s.name).join(' → ')}`);
       if (Array.isArray(plan.selectedLibraryBooks) && plan.selectedLibraryBooks.length) {
-        lines.push(`- **수업용 도서 목록 (학교도서관 소장)**:`);
+        const modeTag = plan.libraryCatalogResult && plan.libraryCatalogResult.mode === 'auto' ? '장서 자동 추천' : '교사 선택';
+        lines.push(`- **수업용 도서 목록 (우리 학교도서관 장서 연동 · ${modeTag})**:`);
         plan.selectedLibraryBooks.forEach(b => {
-          lines.push(`  - ${b.title}${b.author ? ` / ${b.author}` : ''}${b.publisher ? ` (${b.publisher}${b.year ? `, ${b.year}` : ''})` : ''}${b.callNo ? ` [청구기호: ${b.callNo}]` : ''}`);
+          lines.push(`  - ${b.title}${b.author ? ` / ${b.author}` : ''}${b.publisher ? ` (${b.publisher}${b.year ? `, ${b.year}` : ''})` : ''}${b.callNo ? ` [청구기호: ${b.callNo}]` : ''}${b.matchReason ? ` — ${b.matchReason}` : ''}`);
         });
+      } else if (plan.libraryCatalogResult && plan.libraryCatalogResult.catalogLoaded && plan.libraryCatalogResult.mode === 'none') {
+        const topKdc = plan.kdcRecommendations && plan.kdcRecommendations[0];
+        lines.push(`- **수업용 도서 목록 (우리 학교도서관 장서 연동)**: 연결된 장서(${plan.libraryCatalogResult.totalBooks}권)에서 본 차시 주제와 직접 일치하는 도서를 찾지 못했습니다.${topKdc ? ` 추천 서가 KDC ${topKdc.code}(${topKdc.name})을 직접 확인해 주세요.` : ''}`);
       }
       if (plan.track === 'A' && plan.cooperationDesignMeta) {
         const cm = plan.cooperationDesignMeta;

@@ -789,6 +789,9 @@
           ],
           librarianTeacher: [
             `• [도서관 핵심 활동 1개 집중] 【${s2.name}】 활동과 ${toolName}을(를) 활용해 도서관 책에서 찾은 내용을 정리하고 ${isLowGrade ? '책 제목과 지은이를' : '사실·의견 구분 및 출처를'} 바르게 기록하도록 지도한다.`,
+            ...((Array.isArray(basePlan.selectedLibraryBooks) && basePlan.selectedLibraryBooks.length)
+              ? [`• [우리 학교 소장 교재 활용] 학교도서관 소장 도서 『${basePlan.selectedLibraryBooks[0].title}』${basePlan.selectedLibraryBooks[0].callNo ? ` [청구기호 ${basePlan.selectedLibraryBooks[0].callNo}]` : ''}${basePlan.selectedLibraryBooks.length > 1 ? ` 외 ${basePlan.selectedLibraryBooks.length - 1}권` : ''}을(를) 함께 펼치며 탐구 근거를 찾도록 안내한다.`]
+              : []),
             `• 발문: "${(s2.prompts && s2.prompts[0]) || '책에서 찾은 근거와 출처를 활동지에 바르게 정리했나요?'}"`,
             ...(formData.supportSlowLearners && formData.supportDeliveryMode !== 'pull_out'
               ? [`• [맞춤 배려] 모든 모둠에 그림책·시각 자료를 함께 비치하여 읽기 부담을 덜어 준다.`]
@@ -800,7 +803,13 @@
               : `• 주제 서가에서 찾은 책의 핵심 정보를 비교·정리하고 참고한 책의 출처를 적는다.`,
             `• ${s2.act || '활동지에 탐구 내용을 정리한다.'}`,
           ],
-          materials: [isLowGrade ? `주제 그림책 꾸러미` : `${kdcCodes} 주제 도서 꾸러미`, `활동지 ${wsNo(s2)} (${s2.name})`, toolName],
+          materials: [
+            ...((Array.isArray(basePlan.selectedLibraryBooks) && basePlan.selectedLibraryBooks.length)
+              ? basePlan.selectedLibraryBooks.slice(0, 2).map(b => `우리 학교 소장 도서『${b.title}』${b.callNo ? `(${b.callNo})` : ''}`)
+              : [isLowGrade ? `주제 그림책 꾸러미` : `${kdcCodes} 주제 도서 꾸러미`]),
+            `활동지 ${wsNo(s2)} (${s2.name})`,
+            toolName,
+          ],
           assessment: isLowGrade ? `주제 책 찾기 및 내용 정리 관찰` : `자료 탐색·정리 완성도 및 출처 표기 확인`,
         },
         {

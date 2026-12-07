@@ -610,6 +610,18 @@
       return s && global.StrategyCatalog.isGradeSuitable(s, g);
     });
     STATE.selectedInquiryStrategies = filterSuitable(STATE.selectedInquiryStrategies).slice(0, 3);
+    // 샘플·저장 수업의 4단계 선택 중 개념탐구로 옮긴 전략은 3단계 선택으로 이동 (3종을 넘는 것은 그대로 유지)
+    if (!autoPickStrategies) {
+      const keep = [];
+      filterSuitable(STATE.selectedStrategies).forEach(id => {
+        const inq = STATE.selectedInquiryStrategies;
+        if (global.StrategyCatalog.byId[id].sourceTtl !== 'concept_inquiry') keep.push(id);
+        else if (inq.includes(id)) return;
+        else if (inq.length < 3) inq.push(id);
+        else keep.push(id);
+      });
+      STATE.selectedStrategies = keep;
+    }
     if (autoPickStrategies) {
       // 맞춤형 추천 코스가 미리 눌려 있지 않도록 4단계 선택을 비워 두고, 교사가 직접 선택하도록 함 (미선택 시 5단계에서 자동 추천 적용)
       STATE.selectedStrategies = [];
@@ -1211,7 +1223,7 @@
     matchBox.innerHTML = `
       <div class="lib-match-head">
         <strong>📚 주제 연계 우리 학교도서관 소장 도서 추천 (상위 ${result.matches.length}권)</strong>
-        <span>체크한 책만 지도안과 활동지에 청구기호와 함께 들어갑니다</span>
+        <span>✨ 따로 체크하지 않아도 적합한 상위 3권이 최종 지도안에 자동 추천되며, 원하는 책만 직접 체크해 지정할 수도 있습니다</span>
       </div>
       <div class="lib-match-list">
         ${result.matches.map(book => {
@@ -1227,6 +1239,7 @@
                 </div>
                 <div class="lib-match-sub">
                   ${[book.author, book.publisher, book.year].filter(Boolean).map(esc).join(' · ') || '서지 세부정보 없음'}
+                  ${book.matchReason ? `<span class="plan-lib-reason"> · ${esc(book.matchReason)}</span>` : ''}
                 </div>
               </div>
             </label>`;
@@ -1396,7 +1409,7 @@
     if (!phase) return [];
     const found = [];
     const seen = new Set();
-    // 3단계는 오직 concept_inquiry.ttl(sourceTtl === 'concept_inquiry') 전략(20종)만 노출!
+    // 3단계는 오직 concept_inquiry.ttl(sourceTtl === 'concept_inquiry') 전략만 노출!
     (phase.strategies || []).forEach(ps => {
       const catObj = global.StrategyCatalog.findByName(ps.name);
       if (catObj && catObj.sourceTtl === 'concept_inquiry' && !seen.has(catObj.id)) {
@@ -1695,7 +1708,7 @@
       }
     }
 
-    // 5) 정보활용·수업전략(instruction_strategy.ttl 27종) + 독서전략(readstrategy.ttl 40종) 전용 도감
+    // 5) 정보활용·수업전략(instruction_strategy.ttl) + 독서전략(readstrategy.ttl) 전용 도감
     const scored = scoreStrategies(KB, STATE, { onlyStep4Ttls: true });
     const instrCount = scored.filter(s => s.sourceTtl === 'instruction_strategy').length;
     const readCount = scored.filter(s => s.sourceTtl === 'readstrategy').length;
@@ -1805,6 +1818,17 @@
 
     const rm = plan.reviewMeta || {};
     const selectedBooks = Array.isArray(plan.selectedLibraryBooks) ? plan.selectedLibraryBooks : [];
+    const libRes = plan.libraryCatalogResult || {
+      catalogLoaded: false,
+      totalBooks: 0,
+      mode: selectedBooks.length ? 'selected' : 'unloaded',
+      books: selectedBooks,
+      candidateCount: selectedBooks.length,
+      kdcRecommendations: plan.kdcRecommendations || [],
+    };
+    const showSchoolLibRow = selectedBooks.length > 0 || !!libRes.catalogLoaded;
+    const topKdcRec = (libRes.kdcRecommendations && libRes.kdcRecommendations[0])
+      || (plan.kdcRecommendations && plan.kdcRecommendations[0]) || null;
 
     return `
       <article class="doc-sheet" id="lesson-plan-sheet" ${STATE.editableMode ? 'contenteditable="true"' : ''}>
@@ -1859,13 +1883,31 @@
                 <div style="font-size:13px;color:#475569;margin-top:4px">• 해설: ${esc(plan.libraryStandard.desc)}${plan.kdcRecommendations && plan.kdcRecommendations.length ? ` | 추천 KDC 분류: <strong>${plan.kdcRecommendations.map(k => `KDC ${k.code}(${k.name})`).join(', ')}</strong>` : ''}</div>
               </td>
             </tr>` : ''}
-            ${selectedBooks.length ? `
+            ${showSchoolLibRow ? `
             <tr>
-              <th>수업용 도서 목록<br><small>(학교도서관 소장)</small></th>
+              <th>수업용 도서 자료<br><small>(학교도서관 장서 연동)</small></th>
               <td colspan="3">
-                <ul class="plan-lib-books-list">
-                  ${selectedBooks.map(b => `<li><strong>${esc(b.title)}</strong>${b.author ? ` · ${esc(b.author)}` : ''}${b.publisher ? ` (${esc(b.publisher)}${b.year ? `, ${esc(b.year)}` : ''})` : ''}${b.callNo ? ` — <strong style="color:#1e3a8a">[청구기호: ${esc(b.callNo)}]</strong>` : ''}${b.available ? ` <small>(${esc(b.available)})</small>` : ''}</li>`).join('')}
-                </ul>
+                ${selectedBooks.length ? `
+                  <div class="plan-lib-books-head">
+                    <span class="plan-lib-mode-pill ${libRes.mode === 'auto' ? 'mode-auto' : 'mode-selected'}">
+                      ${libRes.mode === 'auto'
+                        ? `✨ 장서 자동 추천 (연결된 ${libRes.totalBooks.toLocaleString()}권 중 적합 교재 ${selectedBooks.length}권)`
+                        : `✅ 교사 직접 선택 (${selectedBooks.length}권)`}
+                    </span>
+                    <button type="button" class="btn-secondary btn-xs no-print btn-plan-edit-lib-books" contenteditable="false">📚 도서 변경·직접 검색</button>
+                  </div>
+                  <ul class="plan-lib-books-list">
+                    ${selectedBooks.map(b => `<li><strong>${esc(b.title)}</strong>${b.author ? ` · ${esc(b.author)}` : ''}${b.publisher ? ` (${esc(b.publisher)}${b.year ? `, ${esc(b.year)}` : ''})` : ''}${b.callNo ? ` — <strong style="color:#1e3a8a">[청구기호: ${esc(b.callNo)}]</strong>` : ''}${b.available ? ` <small>(${esc(b.available)})</small>` : ''}${b.matchReason ? `<div class="plan-lib-reason">└ 적합 근거: ${esc(b.matchReason)}</div>` : ''}</li>`).join('')}
+                  </ul>
+                ` : `
+                  <div class="plan-lib-empty-note">
+                    <div>
+                      📭 <strong>연결된 학교도서관 장서 목록(${libRes.totalBooks.toLocaleString()}권)에서 본 차시 주제(‘${esc(plan.topic)}’)와 직접 일치하는 수업용 교재를 찾지 못했습니다.</strong>
+                      ${topKdcRec ? `<div style="margin-top:3px">📚 추천 서가 <strong>KDC ${esc(topKdcRec.code)} (${esc(topKdcRec.name)})</strong>에서 실물 도서를 직접 확인해 주세요.</div>` : ''}
+                    </div>
+                    <button type="button" class="btn-secondary btn-xs no-print btn-plan-edit-lib-books" contenteditable="false">📚 장서에서 직접 검색</button>
+                  </div>
+                `}
               </td>
             </tr>` : ''}
             <tr>
@@ -2342,6 +2384,29 @@
         </div>
       </div>` : '';
 
+    const schoolLibBooks = Array.isArray(plan.selectedLibraryBooks) ? plan.selectedLibraryBooks : [];
+    const schoolLibRes = plan.libraryCatalogResult || { catalogLoaded: false, totalBooks: 0, mode: schoolLibBooks.length ? 'selected' : 'unloaded', kdcRecommendations: plan.kdcRecommendations || [] };
+    const schoolLibTopKdc = (schoolLibRes.kdcRecommendations && schoolLibRes.kdcRecommendations[0]) || (plan.kdcRecommendations && plan.kdcRecommendations[0]) || null;
+    const schoolLibBooksBox = (schoolLibBooks.length || schoolLibRes.catalogLoaded) ? `
+      <div class="reading-school-lib-box" contenteditable="false">
+        <div class="plan-lib-books-head" style="margin-bottom:6px">
+          <div>
+            <strong>📚 우리 학교도서관 장서 연동 수업 교재</strong>
+            ${schoolLibBooks.length ? `<span class="plan-lib-mode-pill ${schoolLibRes.mode === 'auto' ? 'mode-auto' : 'mode-selected'}" style="margin-left:6px">${schoolLibRes.mode === 'auto' ? '✨ 장서 자동 추천' : '✅ 교사 직접 선택'}</span>` : ''}
+          </div>
+          <button type="button" class="btn-secondary btn-xs no-print btn-plan-edit-lib-books">📚 도서 변경·검색</button>
+        </div>
+        ${schoolLibBooks.length ? `
+          <ul class="plan-lib-books-list">
+            ${schoolLibBooks.map(b => `<li><strong>${esc(b.title)}</strong>${b.author ? ` · ${esc(b.author)}` : ''}${b.publisher ? ` (${esc(b.publisher)}${b.year ? `, ${esc(b.year)}` : ''})` : ''}${b.callNo ? ` — <strong style="color:#1e3a8a">[청구기호: ${esc(b.callNo)}]</strong>` : ''}${b.available ? ` <small>(${esc(b.available)})</small>` : ''}${b.matchReason ? ` <span class="plan-lib-reason">(${esc(b.matchReason)})</span>` : ''}</li>`).join('')}
+          </ul>
+        ` : `
+          <div style="font-size:13px;color:#475569">
+            📭 연결된 장서 목록(${schoolLibRes.totalBooks.toLocaleString()}권)에서 ‘${esc(plan.topic)}’ 주제와 직접 일치하는 도서를 찾지 못했습니다.${schoolLibTopKdc ? ` 추천 서가 <strong>KDC ${esc(schoolLibTopKdc.code)} (${esc(schoolLibTopKdc.name)})</strong>를 확인하거나 아래 외부 서점 검색을 활용해 보세요.` : ''}
+          </div>
+        `}
+      </div>` : '';
+
     return `
       <article class="doc-sheet reading-sheet" id="reading-text-sheet" ${STATE.editableMode ? 'contenteditable="true"' : ''}>
         <div class="reading-header">
@@ -2404,6 +2469,7 @@
           </div>
         </div>
 
+        ${schoolLibBooksBox}
         ${bookstoreSearchBox}
       </article>`;
   }
@@ -3861,6 +3927,7 @@
         customText: '', customTextTitle: '', teacherVerified: false,
         aiReadingText: null, aiLessonPlan: null, activeCourseId: '',
         scheduleModel: 'fixed_40', selectedInquiryStrategies: [], selectedStrategies: [],
+        selectedLibraryBooks: [],
         genres: ['expository'],
       }, JSON.parse(JSON.stringify(sample.state)));
       normalizeState(false);
@@ -3937,6 +4004,7 @@
       STATE.topic = '';
       STATE.concept1 = '';
       STATE.concept2 = '';
+      STATE.selectedLibraryBooks = [];
       saveLastPrefs();
       normalizeState(true);
       refreshUI();
@@ -3955,6 +4023,7 @@
       STATE.topic = '';
       STATE.concept1 = '';
       STATE.concept2 = '';
+      STATE.selectedLibraryBooks = [];
       normalizeState(true);
       refreshUI();
     });
@@ -4061,6 +4130,7 @@
         if (key === 'topic') {
           prevTopicVal = e.target.value;
           STATE.unitTitle = '';
+          STATE.selectedLibraryBooks = [];
           STATE.aiReadingText = null;
           STATE.aiLessonPlan = null;
           renderCurriculumControls();
@@ -4225,6 +4295,9 @@
     if (headerLibBtn) headerLibBtn.addEventListener('click', openLibCatalogModal);
     const step5LibBtn = document.getElementById('btn-step5-open-lib-catalog');
     if (step5LibBtn) step5LibBtn.addEventListener('click', openLibCatalogModal);
+    document.body.addEventListener('click', e => {
+      if (e.target.closest('.btn-plan-edit-lib-books')) openLibCatalogModal();
+    });
     const closeLibCatBtn = document.getElementById('btn-close-lib-catalog-modal');
     if (closeLibCatBtn && libCatModal) closeLibCatBtn.onclick = () => libCatModal.classList.remove('open');
     const okLibCatBtn = document.getElementById('btn-ok-lib-catalog-modal');
@@ -5186,7 +5259,7 @@
   function init() {
     KB = global.Ontology.buildKB(global.TTL_SOURCES || {}, global.INQUIRY_DATA || {});
     const parseBands = global.Ontology.parseSchoolLevelToBands;
-    const syncStrat = (name, desc, cat, phases, info, levelStr, sourceTtl) => {
+    const syncStrat = (name, desc, cat, phases, info, levelStr, sourceTtl, detail) => {
       if (!name) return;
       const bands = levelStr ? parseBands(levelStr) : ['1-2', '3-4', '5-6'];
       const existing = global.StrategyCatalog.findByName(name);
@@ -5200,7 +5273,11 @@
         }
         return;
       }
-      const id = 'onto_' + global.StrategyCatalog.list.length;
+      // TTL 전략은 URI 이름으로 ID를 고정해, 전략이 추가되어도 저장한 수업의 선택이 바뀌지 않게 함
+      const id = detail ? 'ci_' + detail.id : 'onto_' + global.StrategyCatalog.list.length;
+      const steps = String((detail && detail.activitySteps) || '').split(/[①②③④⑤⑥⑦⑧⑨]/).map(t => t.trim()).filter(Boolean);
+      const prompts = String((detail && detail.teacherPrompt) || '').split(/(?<=\?)\s+/).map(t => t.trim()).filter(Boolean);
+      const product = (detail && detail.expectedProduct) || '';
       const item = {
         id, name, aliases: [name], cat: cat || '독서전략',
         sourceTtl: sourceTtl || 'library_extra',
@@ -5208,9 +5285,11 @@
         levelLabel: global.StrategyCatalog.formatLevelLabel(bands),
         shortLevel: global.StrategyCatalog.formatShortLevel(bands),
         desc: desc || `${name} 전략을 활용하여 텍스트와 개념을 탐구합니다.`,
-        steps: ['핵심 주제를 확인한다', `${name} 절차에 따라 탐구한다`, '모둠과 결과를 공유한다'],
-        prompts: [`【${name}】 전략을 활용해 '{topic}'의 핵심을 정리해 볼까요?`],
-        act: `${name} 전략으로 자료를 분석하고 활동지에 정리한다.`,
+        steps: steps.length ? steps : ['핵심 주제를 확인한다', `${name} 절차에 따라 탐구한다`, '모둠과 결과를 공유한다'],
+        prompts: prompts.length ? prompts : [`【${name}】 전략을 활용해 '{topic}'의 핵심을 정리해 볼까요?`],
+        act: steps.length
+          ? `${steps.join(' → ')}.${product ? ` (산출물: ${product})` : ''}`
+          : `${name} 전략으로 자료를 분석하고 활동지에 정리한다.`,
         ws: 'generic',
         depth: 'normal',
         depthLabel: '일반 수업 전략',
@@ -5219,10 +5298,17 @@
       global.StrategyCatalog.byId[id] = item;
     };
     // 3개 전략 TTL 파일별 출처(sourceTtl)를 엄격히 태깅:
-    // - Step 3: concept_inquiry.ttl (20종)
-    // - Step 4: instruction_strategy.ttl (27종) + readstrategy.ttl (40종)
+    // - Step 3: concept_inquiry.ttl
+    // - Step 4: instruction_strategy.ttl + readstrategy.ttl
     global.StrategyCatalog.list.forEach(s => { if (!s.sourceTtl) s.sourceTtl = 'library_extra'; });
-    (KB.inquiry.phases || []).forEach(p => (p.strategies || []).forEach(s => syncStrat(s.name, s.desc, s.routine ? '사고루틴' : '개념학습', [p.seq], [Math.min(6, p.seq)], s.level, 'concept_inquiry')));
+    (KB.inquiry.phases || []).forEach(p => (p.strategies || []).forEach(s => syncStrat(s.name, s.desc, s.routine ? '사고루틴' : s.strategyType === '그래픽 조직자' ? '그래픽조직자' : s.strategyType === '조사 활동' ? '조사활동' : '개념학습', [p.seq], [Math.min(6, p.seq)], s.level, 'concept_inquiry', s)));
+    // 탐구 단계 표시는 TTL의 hasStrategy 를 기준으로 맞춤 (한 전략이 여러 단계에 연결될 수 있음)
+    const ttlPhases = new Map();
+    (KB.inquiry.phases || []).forEach(p => (p.strategies || []).forEach(s => {
+      const item = global.StrategyCatalog.findByName(s.name);
+      if (item) ttlPhases.set(item, uniq([...(ttlPhases.get(item) || []), p.seq]));
+    }));
+    ttlPhases.forEach((seqs, item) => { item.phases = seqs; });
     (KB.instructionStrategies || []).forEach(s => syncStrat(s.name, s.desc, '수업전략', [3, 4], [4], s.level, 'instruction_strategy'));
     (KB.readingStrategies || []).forEach(s => syncStrat(s.name, s.desc || `'${s.name}' 독서 전략을 적용합니다.`, '독서전략', [3, 4], [4], s.level, 'readstrategy'));
 

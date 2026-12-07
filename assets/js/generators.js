@@ -590,6 +590,33 @@
         : `[과정·태도] ${stratSummaryNames} 전략으로 자료를 비교·정리하고 저작권과 바른 출처 표기를 실천할 수 있다.`);
     }
 
+    /* ---------------- 학교도서관 장서 목록 연계 교재 평가 (자동 추천 · 교사 선택 반영) ---------------- */
+    const libCatalogResult = (global.LibraryCatalog && typeof global.LibraryCatalog.getBooksForLessonPlan === 'function')
+      ? global.LibraryCatalog.getBooksForLessonPlan({
+          topic,
+          subjectKey: state.subjectKey,
+          areaName: track === 'C' ? (libArea ? libArea.name : '') : (area ? area.name : ''),
+          knowledge: kList,
+          selectedBooks: state.selectedLibraryBooks,
+          maxAuto: 3,
+        })
+      : {
+          catalogLoaded: false,
+          fileName: '',
+          totalBooks: 0,
+          mode: (Array.isArray(state.selectedLibraryBooks) && state.selectedLibraryBooks.length) ? 'selected' : 'unloaded',
+          books: Array.isArray(state.selectedLibraryBooks) ? state.selectedLibraryBooks : [],
+          candidateCount: Array.isArray(state.selectedLibraryBooks) ? state.selectedLibraryBooks.length : 0,
+          kdcRecommendations: kdcList,
+        };
+    const lessonBooks = libCatalogResult.books || [];
+    const bookMaterialTags = lessonBooks.slice(0, 2).map(b =>
+      `우리 학교 소장 도서『${b.title}』${b.callNo ? `(${b.callNo})` : ''}`
+    );
+    const primaryBookRef = lessonBooks.length
+      ? `『${lessonBooks[0].title}』${lessonBooks[0].callNo ? ` [청구기호 ${lessonBooks[0].callNo}]` : ''}${lessonBooks.length > 1 ? ` 외 ${lessonBooks.length - 1}권` : ''}`
+      : '';
+
     /* ---------------- 트랙별 교수·학습 타임라인 구성 (학년군 눈높이 맞춤) ---------------- */
     let timeline = [];
     let trackTitle = '';
@@ -638,6 +665,7 @@
             isLowGrade
               ? `• [도서관 탐색] 도서관 그림책·주제 책 코너에서 주제와 어울리는 책의 표지·제목·그림을 살피며 고르는 방법을 시범 보인다.`
               : `• [도서관 탐색] KDC ${kdcList[0].code}번대(${kdcList[0].name}) 서가 위치와 책등 분류번호, 책의 차례·찾아보기로 필요한 내용을 찾는 법을 시범 보인다.`,
+            ...(primaryBookRef ? [`• [우리 학교 소장 교재 활용] 학교도서관 소장 도서 ${primaryBookRef}을(를) 함께 펼치며 본시 주제와 연결된 근거를 찾도록 안내한다.`] : []),
             `• 【${sDev1.name}】 활동으로 읽기 자료와 도서관 책에서 중요한 내용을 찾아 기록하도록 안내한다.`,
             `• 발문: "${sDev1.prompts[0] || '자료에서 가장 중요한 내용은 어디에 있나요?'}"`,
           ],
@@ -647,7 +675,11 @@
               : `• 수업용 읽기 자료(「${readingText.title}」)와 도서관 주제 도서를 읽으며 핵심 사실에 표시한다.`,
             `• ${sDev1.act}`,
           ],
-          materials: [`수업용 읽기 자료`, isLowGrade ? `주제 그림책·어린이 책 꾸러미` : `KDC ${kdcList[0].code} 주제 도서 꾸러미`, wsLabel(sDev1)],
+          materials: [
+            `수업용 읽기 자료`,
+            ...(bookMaterialTags.length ? bookMaterialTags : [isLowGrade ? `주제 그림책·어린이 책 꾸러미` : `KDC ${kdcList[0].code} 주제 도서 꾸러미`]),
+            wsLabel(sDev1),
+          ],
           assessment: isLowGrade ? `주제 책 찾기 및 핵심 내용 파악 관찰` : `핵심 정보 찾기 및 기록 확인`,
         },
         {
@@ -740,7 +772,10 @@
               p.no === 5 ? `• 모둠이 정리한 문장("${generalization}")을 짝·모둠과 함께 읽어 보며 다듬는다.`
                 : `• 짝·모둠과 생각을 나누며 탐구 활동지를 작성한다.`,
             ],
-            materials: [wsLabel(st), p.no === 3 ? `읽기 자료「${readingText.title}」` : `개념 카드·생각 기록판`],
+            materials: [
+              wsLabel(st),
+              ...(p.no === 3 ? [`읽기 자료「${readingText.title}」`, ...bookMaterialTags] : [`개념 카드·생각 기록판`]),
+            ],
             assessment: `${p.name.split(':')[1] || p.name} 단계 활동 관찰 및 활동지 확인`,
           };
         });
@@ -770,6 +805,7 @@
             strategy: sDev1,
             teacherActivity: [
               `• [조사하기] 수업용 읽기 자료(「${readingText.title}」)를 나누어 주고 낯선 낱말(${readingText.vocab.map(v => v.word).join(', ')})을 함께 살펴본다.`,
+              ...(primaryBookRef ? [`• [학교도서관 연계 교재] 우리 학교도서관 소장 도서 ${primaryBookRef}을(를) 참고 자료로 함께 제시해 사례를 넓힌다.`] : []),
               `• 【${sDev1.name}】 활동으로 글 속의 구체적인 사례와 사실 근거를 찾도록 안내한다.`,
               `• 발문: "${sDev1.prompts[0] || readingText.questions.factual}"`,
             ],
@@ -777,7 +813,7 @@
               `• 읽기 자료를 천천히 읽으며 '${kList.slice(0, 2).join(', ')}' 관련 중요한 사실에 표시한다.`,
               `• ${sDev1.act}`,
             ],
-            materials: [`수업용 읽기 자료「${readingText.title}」`, wsLabel(sDev1)],
+            materials: [`수업용 읽기 자료「${readingText.title}」`, ...bookMaterialTags, wsLabel(sDev1)],
             assessment: `글에서 핵심 사실과 근거 찾기 확인`,
           },
           {
@@ -851,6 +887,7 @@
             isLowGrade
               ? `• [책 찾기] 그림책·주제 책 서가에서 책 제목과 표지 그림을 살펴보며 내 궁금증에 맞는 책을 고르는 법을 시범 보인다.`
               : `• [자료 찾기] KDC ${kdcList[0].code}번대(${kdcList[0].name}) 서가에서 책등 분류번호를 보고 주제 책을 고른 뒤, 차례와 찾아보기로 필요한 쪽을 찾는 법을 시범 보인다.`,
+            ...(primaryBookRef ? [`• [우리 학교 소장 교재 활용] 학교도서관 소장 도서 ${primaryBookRef}을(를) 서가에서 직접 찾아 펼치는 활동을 안내한다.`] : []),
             `• 【${sDev1.name}】 활동으로 주제 책과 읽기 자료(「${readingText.title}」)의 주요 내용을 탐색하게 한다.`,
             `• 발문: "${sDev1.prompts[0] || (isLowGrade ? '책 표지와 그림을 보고 어떤 내용일지 맞혀 볼까요?' : `${topic} 관련 책은 어느 서가에서 어떻게 찾을 수 있나요?`)}"`,
           ],
@@ -861,8 +898,8 @@
             `• ${sDev1.act}`,
           ],
           materials: isLowGrade
-            ? [`그림책·주제 책 서가`, `수업용 읽기 자료`, wsLabel(sDev1)]
-            : [`KDC 주제 분류표 안내판`, `KDC ${kdcList[0].code}번대 서가 도서`, `수업용 읽기 자료`, wsLabel(sDev1)],
+            ? [`그림책·주제 책 서가`, ...bookMaterialTags, `수업용 읽기 자료`, wsLabel(sDev1)]
+            : [`KDC 주제 분류표 안내판`, ...(bookMaterialTags.length ? bookMaterialTags : [`KDC ${kdcList[0].code}번대 서가 도서`]), `수업용 읽기 자료`, wsLabel(sDev1)],
           assessment: isLowGrade ? `주제에 맞는 책 고르기 관찰` : `분류 번호 이해 및 서가 도서 탐색 확인`,
         },
         {
@@ -992,7 +1029,8 @@
         coreIdeaFromOntology: frame.coreIdeaFromOntology,
       },
       kdcRecommendations: kdcList,
-      selectedLibraryBooks: Array.isArray(state.selectedLibraryBooks) ? state.selectedLibraryBooks : [],
+      selectedLibraryBooks: lessonBooks,
+      libraryCatalogResult: libCatalogResult,
       worksheetOptions: state.worksheetOptions || { mode: 'student', fontSize: grade <= 2 ? 'large' : 'normal', boxHeight: 'normal' },
       reviewMeta: {
         planStatus: readingText.needsTeacherText ? '교사 작성 필요' : (readingText.isCustom ? '교사 수정' : '검토 전 초안'),

@@ -228,14 +228,55 @@
     state.books = [];
   }
 
-  /** 주제어 추출 */
+  const TOPIC_SYNONYMS = [
+    { re: /문화\s*유산|문화재/, terms: ['문화유산', '문화재', '유물', '유적'] },
+    { re: /우리\s*고장|지역\s*사회|마을/, terms: ['고장', '마을', '지역', '지도'] },
+    { re: /생태계|먹이\s*그물|먹이\s*사슬/, terms: ['생태계', '먹이', '생물', '자연'] },
+    { re: /기후\s*변화|환경\s*오염|지구\s*온난화|탄소/, terms: ['기후', '환경', '지구', '온난화', '탄소'] },
+    { re: /가짜\s*뉴스|허위\s*정보|미디어|매체|신뢰성/, terms: ['가짜뉴스', '뉴스', '미디어', '정보'] },
+    { re: /저작권|출처|인용/, terms: ['저작권', '출처', '정보윤리'] },
+    { re: /십진\s*분류|KDC|청구\s*기호|도서관/, terms: ['도서관', '분류', '책', '백과'] },
+    { re: /민주\s*주의|선거|인권|헌법/, terms: ['민주주의', '선거', '인권', '헌법', '시민'] },
+    { re: /사계절|계절|날씨/, terms: ['사계절', '계절', '봄', '여름', '가을', '겨울', '날씨'] },
+    { re: /분수|소수|도형|그래프/, terms: ['분수', '소수', '도형', '그래프', '수학'] },
+    { re: /인공지능|코딩|소프트웨어|로봇/, terms: ['인공지능', 'AI', '코딩', '로봇', '컴퓨터'] },
+  ];
+
+  const ELEM_FRIENDLY_RE = /(초등|어린이|그림책|동화|이야기|탐험|백과|만화|교과서|아동|키즈|와이|Why|질문)/i;
+  const UNAVAIL_STATUS_RE = /(불가|대출중|대출 중|분실|파손|폐기|제적|수리|예약중|연체)/i;
+  const AVAIL_STATUS_RE = /(가능|비치|서가|^Y$|^O$)/i;
+
+  /** 주제어 추출 (기본 주제어 + 확장 동의어 분리) */
   function extractQueryTerms(topic, areaName, extraKeywords) {
-    const raw = [topic || '', ...(extraKeywords || [])].join(' ');
-    const terms = raw
+    const cleanTokens = str => String(str || '')
       .split(/[\s,·⋅.()/'"?!:~\-]+/)
-      .map(w => w.replace(/(에서|으로|하기|하는|한|의|을|를|은|는|이|가|와|과|에|로|도)$/, '').trim())
-      .filter(w => w.length >= 2 && !/^(우리|방법|이해|탐구|활동|알기|여러|가지|다양|수업)$/.test(w));
-    return [...new Set(terms)];
+      .map(w => w.replace(/(에서|으로|에게|부터|까지|하기|하는|한|의|을|를|은|는|이|가|와|과|에|로|도)$/, '').trim())
+      .filter(w => w.length >= 2 && !/^(우리|방법|이해|탐구|활동|알기|여러|가지|다양|수업|단원|초등|학생|문제|해결|내용|특징|과정|결과|생활|모습|살펴보기|알아보기)$/.test(w));
+
+    const primary = cleanTokens(topic);
+    const secondary = cleanTokens([...(extraKeywords || []), areaName || ''].join(' '));
+    const topicText = String(topic || '');
+    const contextText = [...(extraKeywords || []), areaName || ''].join(' ');
+    const topicSynonyms = [];
+    const contextSynonyms = [];
+    TOPIC_SYNONYMS.forEach(rule => {
+      if (topicText && rule.re.test(topicText)) {
+        rule.terms.forEach(t => {
+          if (!primary.includes(t)) topicSynonyms.push(t);
+        });
+      } else if (contextText && rule.re.test(contextText)) {
+        rule.terms.forEach(t => {
+          if (!primary.includes(t) && !secondary.includes(t)) contextSynonyms.push(t);
+        });
+      }
+    });
+
+    return {
+      primary: [...new Set(primary)],
+      secondary: [...new Set(secondary.filter(t => !primary.includes(t)))],
+      topicSynonyms: [...new Set(topicSynonyms)],
+      contextSynonyms: [...new Set(contextSynonyms)],
+    };
   }
 
   /**
@@ -254,44 +295,95 @@
     const secondaryKdcs = kdcList.slice(1).map(k => k.code);
 
     const rawTopic = String(topic || '').trim().toLowerCase();
-    const terms = extractQueryTerms(topic, areaName, extraKeywords);
-    const termsLower = terms.map(t => t.toLowerCase());
+    const compactTopic = rawTopic.replace(/\s+/g, '');
+    const { primary, secondary, topicSynonyms, contextSynonyms } = extractQueryTerms(topic, areaName, extraKeywords);
+    const hasTopicText = rawTopic.length >= 2;
 
     const scored = [];
     for (let i = 0; i < state.books.length; i++) {
       const book = state.books[i];
-      let titleScore = 0;
+      const titleCompact = book.titleLower.replace(/\s+/g, '');
+      let topicDirectScore = 0;
+      let contextScore = 0;
       const matchedTerms = [];
 
-      if (rawTopic.length >= 2 && book.titleLower.includes(rawTopic)) {
-        titleScore += 30;
+      if (hasTopicText && (book.titleLower.includes(rawTopic) || (compactTopic.length >= 2 && titleCompact.includes(compactTopic)))) {
+        topicDirectScore += 32;
       }
-      for (let j = 0; j < termsLower.length; j++) {
-        const t = termsLower[j];
-        if (book.titleLower.includes(t)) {
-          titleScore += 16;
-          matchedTerms.push(terms[j]);
+      primary.forEach(term => {
+        const tl = term.toLowerCase();
+        if (book.titleLower.includes(tl) || titleCompact.includes(tl)) {
+          topicDirectScore += 18;
+          if (!matchedTerms.includes(term)) matchedTerms.push(term);
         }
-      }
+      });
+      topicSynonyms.forEach(term => {
+        const tl = term.toLowerCase();
+        if (book.titleLower.includes(tl) || titleCompact.includes(tl)) {
+          topicDirectScore += 12;
+          if (!matchedTerms.includes(term)) matchedTerms.push(term);
+        }
+      });
+      secondary.forEach(term => {
+        const tl = term.toLowerCase();
+        if (book.titleLower.includes(tl) || titleCompact.includes(tl)) {
+          contextScore += 8;
+          if (!matchedTerms.includes(term)) matchedTerms.push(term);
+        }
+      });
+      contextSynonyms.forEach(term => {
+        const tl = term.toLowerCase();
+        if (book.titleLower.includes(tl) || titleCompact.includes(tl)) {
+          contextScore += 6;
+          if (!matchedTerms.includes(term)) matchedTerms.push(term);
+        }
+      });
 
+      const titleScore = topicDirectScore + contextScore;
       let kdcScore = 0;
+      let kdcMatchedCode = '';
       if (book.kdcMajor && primaryKdc && book.kdcMajor === primaryKdc) {
         kdcScore = 8;
+        kdcMatchedCode = primaryKdc;
       } else if (book.kdcMajor && secondaryKdcs.includes(book.kdcMajor)) {
         kdcScore = 4;
+        kdcMatchedCode = book.kdcMajor;
       }
 
-      // 주제가 입력된 경우에는 서명 매칭이 있거나, 주제가 아주 짧을 때만 KDC 일치 포함
-      const totalScore = titleScore > 0 ? (titleScore + kdcScore) : (termsLower.length === 0 ? kdcScore : 0);
+      // 주제가 입력된 경우에는 '주제 자체의 핵심어(또는 주제 유사어)'가 서명과 일치해야만 적합 도서로 채택 (무관한 단원 도서 억지 매칭 방지)
+      const totalScore = hasTopicText
+        ? (topicDirectScore > 0 ? (titleScore + kdcScore) : 0)
+        : (titleScore > 0 ? (titleScore + kdcScore) : kdcScore);
       if (totalScore <= 0) continue;
 
-      const availBoost = /(가능|비치|^Y$|^O$)/i.test(book.available) && !/(불가|대출중|분실|파손)/i.test(book.available) ? 2 : 0;
+      const isAvailable = !book.available || !UNAVAIL_STATUS_RE.test(book.available);
+      const availBoost = (book.available && AVAIL_STATUS_RE.test(book.available) && isAvailable) ? 2 : (isAvailable ? 0 : -4);
+      const isElementaryFriendly = ELEM_FRIENDLY_RE.test(book.title) || /^[아유초J]/i.test(book.callNo || '');
+      const elemBoost = isElementaryFriendly ? 2 : 0;
+
+      const reasonParts = [];
+      if (matchedTerms.length) {
+        reasonParts.push(`주제어 '${matchedTerms.slice(0, 2).join('·')}' 서명 일치`);
+      } else if (titleScore > 0) {
+        reasonParts.push('수업 주제 서명 일치');
+      }
+      if (kdcMatchedCode) {
+        const kInfo = kdcList.find(k => k.code === kdcMatchedCode);
+        reasonParts.push(`추천 서가 KDC ${kdcMatchedCode}${kInfo ? `(${kInfo.name})` : ''} 일치`);
+      }
+      if (!isAvailable) {
+        reasonParts.push(`현재 ${book.available || '대출 불가'}`);
+      }
+
       scored.push({
         ...book,
-        score: totalScore + availBoost,
+        score: totalScore + availBoost + elemBoost,
         titleScore,
         kdcScore,
         matchedTerms,
+        isAvailable,
+        isElementaryFriendly,
+        matchReason: reasonParts.join(' · ') || '교과 영역 연계 도서',
       });
     }
 
@@ -302,6 +394,95 @@
       totalBooks: state.books.length,
       matches: scored.slice(0, maxCount),
       kdcRecommendations: kdcList,
+    };
+  }
+
+  /**
+   * 최종 지도안·활동지용 학교도서관 수업 교재 평가 및 자동 선정
+   * - 교사가 직접 체크한 도서가 있으면 그 목록을 우선 사용 (mode: 'selected')
+   * - 장서가 연결되어 있고 직접 체크하지 않았다면 주제 적합 소장 도서 상위 최대 3권 자동 제시 (mode: 'auto')
+   * - 장서가 연결되어 있으나 적합한 소장 도서가 없으면 빈 배열과 안내 상태 반환 (mode: 'none' · 절대 지어내지 않음)
+   */
+  function getBooksForLessonPlan(options) {
+    const opts = options || {};
+    const selectedBooks = Array.isArray(opts.selectedBooks) ? opts.selectedBooks : [];
+    const maxAuto = opts.maxAuto || 3;
+    const summary = getSummary();
+    const kdcList = global.Recommender
+      ? global.Recommender.recommendKDC(opts.subjectKey || 'korean', opts.areaName || '', opts.topic || '')
+      : [];
+
+    if (!summary.loaded) {
+      if (selectedBooks.length) {
+        return {
+          catalogLoaded: false,
+          fileName: '',
+          totalBooks: 0,
+          mode: 'selected',
+          books: selectedBooks,
+          candidateCount: selectedBooks.length,
+          kdcRecommendations: kdcList,
+        };
+      }
+      return {
+        catalogLoaded: false,
+        fileName: '',
+        totalBooks: 0,
+        mode: 'unloaded',
+        books: [],
+        candidateCount: 0,
+        kdcRecommendations: kdcList,
+      };
+    }
+
+    const searchRes = searchMatchingBooks(
+      opts.topic || '',
+      opts.subjectKey || 'korean',
+      opts.areaName || '',
+      opts.knowledge || [],
+      10
+    );
+
+    if (selectedBooks.length) {
+      const byId = new Map(searchRes.matches.map(m => [m.id, m]));
+      const enriched = selectedBooks.map(b => {
+        const hit = byId.get(b.id);
+        return hit ? { ...b, matchReason: b.matchReason || hit.matchReason, isAvailable: hit.isAvailable } : b;
+      });
+      return {
+        catalogLoaded: true,
+        fileName: summary.fileName,
+        totalBooks: summary.totalBooks,
+        mode: 'selected',
+        books: enriched,
+        candidateCount: searchRes.matches.length,
+        kdcRecommendations: searchRes.kdcRecommendations,
+      };
+    }
+
+    if (searchRes.matches.length) {
+      // 대출 가능한 도서를 우선 추천하되, 모두 대출중이면 상위 적합 도서 제시
+      const availMatches = searchRes.matches.filter(b => b.isAvailable !== false);
+      const picked = (availMatches.length ? availMatches : searchRes.matches).slice(0, maxAuto);
+      return {
+        catalogLoaded: true,
+        fileName: summary.fileName,
+        totalBooks: summary.totalBooks,
+        mode: 'auto',
+        books: picked,
+        candidateCount: searchRes.matches.length,
+        kdcRecommendations: searchRes.kdcRecommendations,
+      };
+    }
+
+    return {
+      catalogLoaded: true,
+      fileName: summary.fileName,
+      totalBooks: summary.totalBooks,
+      mode: 'none',
+      books: [],
+      candidateCount: 0,
+      kdcRecommendations: searchRes.kdcRecommendations,
     };
   }
 
@@ -343,6 +524,7 @@
     updateMapping,
     clearCatalog,
     searchMatchingBooks,
+    getBooksForLessonPlan,
     getSummary,
     renderMappingControlsHtml,
     extractKdcMajor,
