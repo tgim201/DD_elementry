@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>초등 수업·텍스트·활동지 자동 설계 스튜디오</title>
-  <link rel="stylesheet" href="assets/css/style.css?v=20261207b">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261207c">
 </head>
 <body>
 
@@ -85,83 +85,130 @@
     </div>
   </div>
 
-  <!-- ================= 상단 헤더 ================= -->
-  <header class="app-header">
-    <div class="brand-wrap brand-clickable" id="brand-home-trigger" role="button" tabindex="0" title="처음 화면(1단계)으로 돌아가기">
-      <div class="brand-logo">📚</div>
-      <div>
-        <h1 class="brand-title">초등 수업·텍스트·활동지 자동 설계 스튜디오</h1>
-        <p class="brand-sub">초등 11개 교과 × 도서관과 정보생활 | 협력수업 · 초등교사 단독 · 사서교사 단독 맞춤형 생성기</p>
+  <!-- ================= 좌측 접이식 아이콘 사이드바 레일 (아이스크림미디어 스타일) ================= -->
+  <div class="sidebar-backdrop no-print" id="sidebar-backdrop"></div>
+  <aside class="app-sidebar no-print" id="app-sidebar" aria-label="주 메뉴">
+    <div class="sidebar-head">
+      <button type="button" class="sidebar-collapse-btn" id="btn-close-sidebar" title="메뉴 접기">
+        <span class="sb-ico">←</span>
+        <span class="sb-label">메뉴 접기</span>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button type="button" class="sidebar-item active" id="btn-go-home" data-goto-step="1" title="홈 · 수업 형태 선택">
+        <span class="sb-ico sb-ico-home">🏠</span>
+        <span class="sb-label">홈 · 수업 형태</span>
+      </button>
+      <button type="button" class="sidebar-item" data-goto-step="2" title="2단계 · 학년·교과·주제">
+        <span class="sb-ico sb-ico-step2">📖</span>
+        <span class="sb-label">학년 · 교과 · 주제</span>
+      </button>
+      <button type="button" class="sidebar-item" data-goto-step="3" title="3단계 · 개념기반 탐구 전략">
+        <span class="sb-ico sb-ico-step3">💡</span>
+        <span class="sb-label">개념탐구 전략</span>
+      </button>
+      <button type="button" class="sidebar-item" data-goto-step="4" title="4단계 · 정보활용·독서 전략">
+        <span class="sb-ico sb-ico-step4">🎯</span>
+        <span class="sb-label">정보 · 독서 전략</span>
+      </button>
+      <button type="button" class="sidebar-item" data-goto-step="5" title="5단계 · 최종 지도안·활동지">
+        <span class="sb-ico sb-ico-step5">📋</span>
+        <span class="sb-label">최종 지도안 · 활동지</span>
+      </button>
+
+      <div class="sidebar-divider"></div>
+
+      <button type="button" class="sidebar-item" id="btn-open-lib-catalog-modal" title="우리 학교도서관 장서 목록(CSV) 연결">
+        <span class="sb-ico sb-ico-lib">📚</span>
+        <span class="sb-label">학교도서관 장서 <span class="sb-count-badge" id="header-lib-count-badge">0</span></span>
+      </button>
+      <button type="button" class="sidebar-item" id="btn-header-coop-schedule" title="학기별 협력수업 일정표">
+        <span class="sb-ico sb-ico-cal">📅</span>
+        <span class="sb-label">협력수업 일정표</span>
+      </button>
+      <button type="button" class="sidebar-item" id="btn-sidebar-guide" title="사용 안내">
+        <span class="sb-ico sb-ico-help">❓</span>
+        <span class="sb-label">사용 안내</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <span class="kb-pill sidebar-kb-pill" id="kb-status-pill">온톨로지 준비 중...</span>
+    </div>
+  </aside>
+
+  <!-- ================= 상단 화이트 헤더 (심플 · 교사 친화형) ================= -->
+  <header class="app-header no-print">
+    <div class="header-left">
+      <button type="button" class="btn-hamburger" id="btn-toggle-sidebar" aria-label="메뉴 열기" title="전체 메뉴 펼치기">☰</button>
+      <div class="brand-wrap brand-clickable" id="brand-home-trigger" role="button" tabindex="0" title="처음 화면(홈)으로 돌아가기">
+        <h1 class="brand-title">초등 수업 설계 스튜디오</h1>
+        <span class="header-context-chip" id="header-context-chip">4학년 · 사회</span>
       </div>
     </div>
     <div class="header-right">
-      <button type="button" class="btn-header btn-home-nav" id="btn-go-home" title="1단계 처음 화면으로 돌아가기">🏠 홈</button>
-      <button type="button" class="btn-header btn-lib-cat-nav" id="btn-open-lib-catalog-modal" title="우리 학교도서관 장서 목록(CSV)을 연결해 소장 도서와 청구기호를 지도안에 자동 반영합니다">
-        📚 학교도서관 장서 연결 <span class="tab-badge" id="header-lib-count-badge">0</span>
-      </button>
-      <button type="button" class="btn-header" id="btn-header-coop-schedule" title="학기별 협력수업 일정표 및 도서관 예약 중복 확인">📅 협력수업 일정표</button>
-      <span class="kb-pill" id="kb-status-pill">온톨로지 준비 중...</span>
-
       <!-- 비회원(인증코드 입장) 상태 표시 바 -->
       <div id="auth-logged-out-bar" class="auth-bar">
-        <span class="guest-badge" id="header-guest-badge">🔑 비회원 이용 중 (인증코드 확인됨)</span>
-        <button type="button" class="btn-header btn-login-cta" id="btn-open-auth">🔐 개인 회원 로그인 · 가입 (자료함 저장)</button>
-        <button type="button" class="btn-header" id="btn-guest-exit" title="초기 인증코드 입력 화면으로 돌아갑니다">입장화면</button>
+        <span class="guest-badge" id="header-guest-badge">비회원 이용 중</span>
+        <button type="button" class="btn-header btn-login-cta" id="btn-open-auth">로그인 · 자료함</button>
+        <button type="button" class="btn-header btn-header-subtle" id="btn-guest-exit" title="초기 인증코드 입력 화면으로 돌아갑니다">입장화면</button>
       </div>
 
       <!-- 정회원 로그인 완료 상태 표시 바 -->
       <div id="auth-logged-in-bar" class="auth-bar" style="display:none">
-        <span class="user-badge" id="header-user-badge">👩‍🏫 선생님</span>
+        <span class="user-badge" id="header-user-badge">선생님</span>
         <button type="button" class="btn-header btn-my-box" id="btn-open-my-lessons">
-          📁 내 수업 자료함 <span class="tab-badge" id="my-lesson-count-badge">0</span>
+          내 자료함 <span class="tab-badge" id="my-lesson-count-badge">0</span>
         </button>
-        <button type="button" class="btn-header" id="btn-logout">로그아웃</button>
+        <button type="button" class="btn-header btn-header-subtle" id="btn-logout">로그아웃</button>
       </div>
 
-      <button type="button" class="btn-header" id="btn-open-guide">❓ 사용 안내</button>
+      <button type="button" class="btn-icon-circle" id="btn-open-guide" title="사용 안내" aria-label="사용 안내">ⓘ</button>
     </div>
   </header>
 
-  <!-- ================= 상단 5단계 진행 스텝 바 (언제든 클릭 이동 가능) ================= -->
-  <nav class="wizard-stepper-wrap">
+  <div class="app-shell-main">
+  <!-- ================= 상단 5단계 진행 스텝 바 (심플 프로그레스 바) ================= -->
+  <nav class="wizard-stepper-wrap no-print">
     <div class="wizard-stepper wizard-stepper-5">
       <button type="button" class="wizard-step-tab active" data-goto-step="1">
         <span class="w-num">1</span>
         <div class="w-text">
-          <strong>수업 형태 선택</strong>
+          <strong>수업 형태</strong>
           <small id="summary-step-1">교과×사서교사 협력수업</small>
         </div>
       </button>
-      <span class="w-arrow">▸</span>
+      <span class="w-arrow">›</span>
       <button type="button" class="wizard-step-tab" data-goto-step="2">
         <span class="w-num">2</span>
         <div class="w-text">
-          <strong>학년·교과·주제 선택</strong>
+          <strong>학년·교과·주제</strong>
           <small id="summary-step-2">4학년 · 사회</small>
         </div>
       </button>
-      <span class="w-arrow">▸</span>
+      <span class="w-arrow">›</span>
       <button type="button" class="wizard-step-tab" data-goto-step="3">
         <span class="w-num">3</span>
         <div class="w-text">
-          <strong>개념기반 탐구 전략</strong>
-          <small id="summary-step-3">탐구 단계 선택 (선택사항)</small>
+          <strong>개념탐구 전략</strong>
+          <small id="summary-step-3">탐구 단계 선택 (선택)</small>
         </div>
       </button>
-      <span class="w-arrow">▸</span>
+      <span class="w-arrow">›</span>
       <button type="button" class="wizard-step-tab" data-goto-step="4">
         <span class="w-num">4</span>
         <div class="w-text">
-          <strong>정보활용·독서 전략</strong>
+          <strong>정보·독서 전략</strong>
           <small id="summary-step-4">전략 2종 선택됨</small>
         </div>
       </button>
-      <span class="w-arrow">▸</span>
+      <span class="w-arrow">›</span>
       <button type="button" class="wizard-step-tab highlight-result" data-goto-step="5">
         <span class="w-num">5</span>
         <div class="w-text">
           <strong>최종 지도안·활동지</strong>
-          <small>결과 확인 · 인쇄 · 저장</small>
+          <small>확인 · 인쇄 · 저장</small>
         </div>
       </button>
     </div>
@@ -171,73 +218,107 @@
   <main class="wizard-container">
 
     <!-- =================================================================
-         [STEP 1] 수업 형태 고르기 + 원클릭 샘플 체험
+         [STEP 1] 선생님 홈 대시보드 + 수업 형태 선택 + 원클릭 샘플 체험
          ================================================================= -->
     <section class="wizard-panel active" data-step-panel="1">
-      <div class="panel-hero compact-hero">
-        <div class="hero-top-row">
-          <span class="step-pill-label">STEP 1 · 수업 형태 선택</span>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-            <button type="button" class="btn-help-chip" id="btn-reopen-role-guide" style="display:none">💡 선생님 맞춤 활용 안내 다시 보기</button>
-            <button type="button" class="btn-help-chip" data-help-key="step1_overview">❓ 1단계 상세 안내</button>
+      <div class="home-dashboard-top">
+        <!-- 좌측: 선생님 환영 & 바로 시작 카드 (아이스크림미디어 스타일) -->
+        <div class="home-profile-card">
+          <div class="home-profile-head">
+            <div class="home-profile-emblem" id="home-profile-avatar">🏫</div>
+            <div class="home-profile-text">
+              <div class="home-hello">안녕하세요</div>
+              <div class="home-teacher-name" id="home-profile-name">선생님</div>
+              <div class="home-teacher-role" id="home-profile-role">초등교사 · 초등교사 단독수업</div>
+            </div>
+          </div>
+          <button type="button" class="btn-home-start" data-goto-step="2">수업 바로 시작하기</button>
+          <div class="home-profile-links">
+            <button type="button" class="home-text-link" id="btn-reopen-role-guide" style="display:none">💡 맞춤 활용 안내</button>
+            <button type="button" class="home-text-link" data-help-key="step1_overview">❓ 1단계 안내</button>
           </div>
         </div>
-        <h2>어떤 수업을 준비하시나요?</h2>
+
+        <!-- 우측: 수업 형태 선택 메인 카드 -->
+        <div class="home-tracks-card">
+          <div class="home-card-header">
+            <div>
+              <h2 class="home-card-title">어떤 수업을 준비하시나요?</h2>
+              <p class="home-card-sub">원하시는 수업 형태를 고르면 바로 2단계로 이어집니다.</p>
+            </div>
+            <button type="button" class="btn-pill-outline" id="btn-home-open-lib-catalog" title="우리 학교도서관 장서 목록 연결">📚 장서 연결</button>
+          </div>
+
+          <div id="step1-role-recommend-banner" class="home-recommend-note" style="display:none"></div>
+
+          <div class="track-grid-large" id="track-grid-large">
+            <div class="track-card active" data-track="A" role="button" tabindex="0">
+              <div class="track-priority-slot" data-priority-slot="A"></div>
+              <div class="track-card-top">
+                <span class="track-tag tag-indigo">협력수업</span>
+                <button type="button" class="btn-help-pop" data-help-key="track_A" title="교과×사서교사 협력수업 상세 안내">?</button>
+              </div>
+              <div class="track-icon-big">🤝</div>
+              <div class="track-name">교과×사서교사 협력수업</div>
+              <p class="track-short-summary">2열 코티칭 지도안 &amp; 도서관 탐구 활동지</p>
+              <span class="track-select-cta">선택하고 시작 →</span>
+            </div>
+
+            <div class="track-card" data-track="B" role="button" tabindex="0">
+              <div class="track-priority-slot" data-priority-slot="B"></div>
+              <div class="track-card-top">
+                <span class="track-tag tag-mint">교실수업</span>
+                <button type="button" class="btn-help-pop" data-help-key="track_B" title="초등교사 단독수업 상세 안내">?</button>
+              </div>
+              <div class="track-icon-big">🏫</div>
+              <div class="track-name">초등교사 단독수업</div>
+              <p class="track-short-summary">11개 교과 개념기반 탐구 지도안 &amp; 활동지</p>
+              <span class="track-select-cta">선택하고 시작 →</span>
+            </div>
+
+            <div class="track-card" data-track="C" role="button" tabindex="0">
+              <div class="track-priority-slot" data-priority-slot="C"></div>
+              <div class="track-card-top">
+                <span class="track-tag tag-amber">도서관과 정보생활</span>
+                <button type="button" class="btn-help-pop" data-help-key="track_C" title="사서교사 단독수업 상세 안내">?</button>
+              </div>
+              <div class="track-icon-big">📖</div>
+              <div class="track-name">사서교사 단독수업</div>
+              <p class="track-short-summary">Big6 정보활용 지도안 &amp; KDC 활동지</p>
+              <span class="track-select-cta">선택하고 시작 →</span>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <div id="step1-role-recommend-banner" style="margin-bottom:14px;display:none"></div>
-
-      <div class="track-grid-large" id="track-grid-large">
-        <div class="track-card active" data-track="A" role="button" tabindex="0">
-          <div class="track-priority-slot" data-priority-slot="A"></div>
-          <div class="track-card-top">
-            <span class="track-tag">함께하는 협력수업</span>
-            <button type="button" class="btn-help-pop" data-help-key="track_A" title="교과×사서교사 협력수업 상세 안내">?</button>
+      <!-- 학교도서관 장서 연동 상태 요약 바 (클릭 한 번으로 바로 연결) -->
+      <div class="home-status-strip">
+        <div class="home-status-left">
+          <span class="home-status-icon">📚</span>
+          <div>
+            <strong>우리 학교도서관 장서 연동</strong>
+            <span class="home-status-desc" id="home-lib-status-text">장서 목록(CSV)을 연결하면 수업 주제에 맞는 소장 도서와 청구기호가 최종 지도안에 자동 추천됩니다.</span>
           </div>
-          <div class="track-icon-big">🤝</div>
-          <div class="track-name">교과×사서교사 협력수업</div>
-          <p class="track-short-summary">교과교사·사서교사 2열 코티칭 지도안 &amp; 도서관 탐구 활동지</p>
-          <span class="track-select-cta">이 수업으로 시작하기 →</span>
         </div>
-
-        <div class="track-card" data-track="B" role="button" tabindex="0">
-          <div class="track-priority-slot" data-priority-slot="B"></div>
-          <div class="track-card-top">
-            <span class="track-tag" style="color:#059669;background:#ecfdf5">교실수업</span>
-            <button type="button" class="btn-help-pop" data-help-key="track_B" title="초등교사 단독수업 상세 안내">?</button>
-          </div>
-          <div class="track-icon-big">🏫</div>
-          <div class="track-name">초등교사 단독수업</div>
-          <p class="track-short-summary">11개 초등 교과 개념기반 탐구 지도안 &amp; 사고 촉진 활동지</p>
-          <span class="track-select-cta">이 수업으로 시작하기 →</span>
-        </div>
-
-        <div class="track-card" data-track="C" role="button" tabindex="0">
-          <div class="track-priority-slot" data-priority-slot="C"></div>
-          <div class="track-card-top">
-            <span class="track-tag" style="color:#b45309;background:#fef3c7">도서관과 정보생활</span>
-            <button type="button" class="btn-help-pop" data-help-key="track_C" title="사서교사 단독수업 상세 안내">?</button>
-          </div>
-          <div class="track-icon-big">📖</div>
-          <div class="track-name">사서교사 단독수업</div>
-          <p class="track-short-summary">도서관과 정보생활 Big6 지도안 &amp; KDC·정보판별 활동지</p>
-          <span class="track-select-cta">이 수업으로 시작하기 →</span>
-        </div>
+        <button type="button" class="btn-pill-outline" id="btn-home-lib-strip">장서 목록 연결</button>
       </div>
 
       <!-- 최근 수업 5개 다시 열기 · 복제 (Prompt 6-8) -->
       <div class="recent-lessons-box" id="recent-lessons-box" style="display:none">
         <div class="recent-lessons-head">
-          <strong>🕘 최근 작업한 수업 (최대 5개)</strong>
-          <button type="button" class="btn-secondary btn-xs" id="btn-clear-recent-lessons" style="color:#b91c1c;border-color:#fecaca">🗑️ 이 기기의 기록 모두 지우기</button>
+          <strong>🕘 최근 작업한 수업</strong>
+          <button type="button" class="btn-pill-subtle-danger" id="btn-clear-recent-lessons">기록 지우기</button>
         </div>
         <div class="recent-lessons-list" id="recent-lessons-list"></div>
       </div>
 
       <!-- 원클릭 예시 수업 박스 -->
       <div class="quick-sample-box">
-        <div class="quick-sample-head" style="justify-content:space-between">
-          <strong>⚡ 원클릭 대표 수업 예시 (클릭 시 5단계 완성본 바로 보기)</strong>
+        <div class="quick-sample-head">
+          <div>
+            <strong>⚡ 대표 수업 예시 바로 보기</strong>
+            <span class="home-sample-sub">클릭하면 5단계 완성 지도안·읽기 자료·활동지를 바로 살펴볼 수 있습니다.</span>
+          </div>
           <button type="button" class="btn-help-pop" data-help-key="step1_samples" title="대표 수업 예시 활용 안내">?</button>
         </div>
         <div class="sample-list" id="quick-sample-bar"></div>
@@ -720,6 +801,7 @@
     </section>
 
   </main>
+  </div> <!-- /.app-shell-main -->
 
   <!-- ================= 🔐 교사 개별 로그인 & 관리자 인증코드 회원가입 모달 ================= -->
   <div class="modal-backdrop" id="auth-modal">
@@ -1163,6 +1245,6 @@
   <script src="assets/js/firebase-config.js?v=20261207"></script>
   <script src="assets/js/cloud-sync.js?v=20261207"></script>
   <script src="assets/js/gemini-ai.js?v=20261207"></script>
-  <script src="assets/js/app.js?v=20261207b"></script>
+  <script src="assets/js/app.js?v=20261207c"></script>
 </body>
 </html>

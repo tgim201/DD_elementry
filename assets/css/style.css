@@ -2980,10 +2980,861 @@ button, input, select, textarea {
   }
 }
 
+/* =====================================================================
+ *  교사 친화형 심플·클린 UI 테마 (아이스크림미디어 AI 보조교사 스타일)
+ *  - 밝은 화이트 상단 바 + 좌측 접이식 아이콘 사이드바 레일
+ *  - 부드러운 연회색 배경(#f5f7fa) + 보더리스 화이트 카드 + 차분한 인디고(#5266f4)
+ *  - 파스텔 배지 & 넉넉한 여백으로 일반 교사도 첫눈에 편안한 화면 구성
+ * ===================================================================== */
+:root {
+  --bg: #f5f7fa;
+  --surface: #ffffff;
+  --surface-soft: #f7f8fb;
+  --border: #e5e9f2;
+  --border-light: #edf0f5;
+  --text: #182032;
+  --text-sub: #64748b;
+  --primary: #5266f4;
+  --primary-dark: #4053df;
+  --primary-soft: #eef1ff;
+  --shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+}
+
+/* 밝고 친근한 첫 입장 화면 */
+.entry-gate-overlay {
+  background: linear-gradient(135deg, #eef2fb 0%, #e5ecf9 100%);
+}
+.entry-gate-card {
+  border-radius: 22px;
+  border: 1px solid #e6ebf5;
+  box-shadow: 0 20px 54px rgba(30, 41, 59, 0.11);
+}
+.entry-gate-logo {
+  background: #eef1ff;
+  color: #5266f4;
+  box-shadow: none;
+}
+.guest-mode-box {
+  background: #ffffff;
+  border: 1.5px solid #e5e9f2;
+}
+.member-mode-box {
+  background: #f7f9ff;
+  border: 1.5px solid #dbe3ff;
+}
+.invite-code-highlight {
+  background: #fffbeb;
+  border: 1.5px solid #fde68a;
+  border-radius: 12px;
+}
+.btn-member-gate.primary {
+  background: #5266f4;
+  border-color: #5266f4;
+}
+.btn-member-gate.primary:hover {
+  background: #4053df;
+}
+
+/* 상단 화이트 헤더 (심플 58px) */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 120;
+  height: 58px;
+  padding: 0 20px;
+  background: #ffffff;
+  color: #182032;
+  border-bottom: 1px solid #eaedf3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: nowrap;
+}
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.btn-hamburger {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: #182032;
+  font-size: 20px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+.btn-hamburger:hover { background: #f1f4f9; }
+.brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.brand-clickable:hover { background: #f5f7fb; }
+.brand-title {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 800;
+  color: #182032;
+  letter-spacing: -0.3px;
+  white-space: nowrap;
+}
+.header-context-chip {
+  display: inline-flex;
+  align-items: center;
+  background: #eef1ff;
+  color: #4658e0;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.app-header .guest-badge {
+  background: #f3f5f9;
+  border: none;
+  color: #475569;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.app-header .user-badge {
+  background: #e6f7ee;
+  border: none;
+  color: #18794e;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.app-header .btn-header {
+  background: #ffffff;
+  color: #334155;
+  border: 1px solid #dce2ec;
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.app-header .btn-header:hover {
+  background: #f5f7fb;
+  border-color: #cbd5e1;
+}
+.app-header .btn-login-cta {
+  background: #eef1ff;
+  border: 1px solid #c7d2fe;
+  color: #4658e0;
+  box-shadow: none;
+}
+.app-header .btn-login-cta:hover {
+  background: #e0e7ff;
+}
+.app-header .btn-my-box {
+  background: #5266f4;
+  border-color: #5266f4;
+  color: #ffffff;
+}
+.app-header .btn-my-box:hover {
+  background: #4053df;
+}
+.app-header .btn-header-subtle {
+  border-color: transparent;
+  background: transparent;
+  color: #64748b;
+  padding: 6px 9px;
+}
+.app-header .btn-header-subtle:hover {
+  background: #f1f4f9;
+  color: #182032;
+}
+.btn-icon-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid #e2e7f0;
+  background: #ffffff;
+  color: #475569;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+.btn-icon-circle:hover {
+  background: #f5f7fb;
+  color: #182032;
+  border-color: #cbd5e1;
+}
+
+/* 좌측 접이식 아이콘 사이드바 레일 (66px 접힘 ↔ 244px 펼침) */
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.34);
+  z-index: 300;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.sidebar-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.app-sidebar {
+  position: fixed;
+  top: 58px;
+  left: 0;
+  bottom: 0;
+  width: 66px;
+  background: #ffffff;
+  border-right: 1px solid #eaedf3;
+  z-index: 110;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 10px;
+  transition: width 0.22s ease, box-shadow 0.22s ease;
+  overflow: hidden;
+}
+.app-sidebar.open {
+  top: 0;
+  width: 248px;
+  z-index: 310;
+  padding: 0 0 14px;
+  box-shadow: 10px 0 36px rgba(15, 23, 42, 0.14);
+}
+.sidebar-head {
+  display: none;
+  height: 58px;
+  padding: 0 16px;
+  background: #f0f6ff;
+  border-bottom: 1px solid #e3ecfc;
+  align-items: center;
+}
+.app-sidebar.open .sidebar-head {
+  display: flex;
+}
+.sidebar-collapse-btn {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: #182032;
+  font-size: 14.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 4px;
+  text-align: left;
+}
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  overflow-y: auto;
+}
+.app-sidebar.open .sidebar-nav {
+  padding: 14px 12px;
+}
+.sidebar-item {
+  width: 100%;
+  min-height: 44px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  border-radius: 12px;
+  padding: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 700;
+  transition: all 0.14s;
+  text-align: left;
+  position: relative;
+}
+.app-sidebar.open .sidebar-item {
+  justify-content: flex-start;
+  padding: 9px 12px;
+}
+.sidebar-item:hover {
+  background: #f5f7fb;
+  color: #182032;
+}
+.sidebar-item.active {
+  background: #eef1ff;
+  border-color: #c7d2fe;
+  color: #4053df;
+}
+.sb-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.sb-label {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.app-sidebar.open .sb-label {
+  display: inline-flex;
+}
+.sb-count-badge {
+  background: #eef1ff;
+  color: #4658e0;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+.sidebar-divider {
+  height: 1px;
+  background: #edf0f5;
+  margin: 6px 4px;
+}
+.sidebar-foot {
+  display: none;
+  padding: 10px 14px 0;
+  border-top: 1px solid #edf0f5;
+}
+.app-sidebar.open .sidebar-foot {
+  display: block;
+}
+.app-sidebar { overflow-x: hidden; }
+.sidebar-kb-pill {
+  display: block;
+  min-width: 214px;
+  background: #f5f7fb;
+  border: 1px solid #e5e9f2;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 8px;
+  white-space: normal;
+  line-height: 1.45;
+}
+
+/* 메인 쉘 여백 (사이드바 레일 66px 확보) */
+.app-shell-main {
+  margin-left: 66px;
+  min-height: calc(100vh - 58px);
+}
+.wizard-container {
+  max-width: 1140px;
+  padding: 18px 24px 72px;
+}
+
+/* 심플 상단 진행 스텝 바 (부드러운 화이트 필) */
+.wizard-stepper-wrap {
+  position: static;
+  background: transparent;
+  border-bottom: none;
+  box-shadow: none;
+  padding: 16px 24px 0;
+}
+.wizard-stepper {
+  max-width: 1140px;
+  gap: 6px;
+}
+.wizard-step-tab {
+  border: 1px solid #e8ecf3;
+  border-radius: 13px;
+  background: #ffffff;
+  padding: 9px 12px;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.025);
+}
+.wizard-step-tab:hover {
+  border-color: #c7d2fe;
+  background: #fafbff;
+}
+.wizard-step-tab.active,
+.wizard-step-tab.highlight-result.active {
+  border-color: #5266f4;
+  background: #ffffff;
+  box-shadow: 0 3px 12px rgba(82, 102, 244, 0.14);
+}
+.wizard-step-tab.done {
+  border-color: #d1fae5;
+  background: #ffffff;
+}
+.w-num {
+  width: 24px;
+  height: 24px;
+  background: #eef1f6;
+  color: #64748b;
+  font-size: 12px;
+}
+.wizard-step-tab.active .w-num { background: #5266f4; color: #fff; }
+.wizard-step-tab.done .w-num { background: #e6f7ee; color: #18794e; }
+.w-text strong { font-size: 13px; color: #182032; }
+.w-text small { font-size: 11px; color: #64748b; }
+.w-arrow { color: #cbd5e1; font-size: 15px; }
+
+/* Step 1: 아이스크림미디어 스타일 선생님 대시보드 홈 */
+.home-dashboard-top {
+  display: grid;
+  grid-template-columns: 288px 1fr;
+  gap: 18px;
+  align-items: stretch;
+}
+.home-profile-card {
+  background: #ffffff;
+  border: 1px solid #edf0f5;
+  border-radius: 20px;
+  padding: 24px 22px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+.home-profile-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.home-profile-emblem {
+  width: 68px;
+  height: 68px;
+  border-radius: 18px;
+  background: #f3f5fa;
+  border: 1px solid #e8ecf4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  flex-shrink: 0;
+}
+.home-hello { font-size: 13px; color: #64748b; font-weight: 600; }
+.home-teacher-name { font-size: 19px; font-weight: 800; color: #182032; line-height: 1.3; margin-top: 2px; }
+.home-teacher-role { font-size: 12.5px; color: #64748b; margin-top: 4px; line-height: 1.4; }
+.btn-home-start {
+  width: 100%;
+  padding: 13px 16px;
+  border: none;
+  border-radius: 11px;
+  background: #5266f4;
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.12s;
+}
+.btn-home-start:hover { background: #4053df; transform: translateY(-1px); }
+.home-profile-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.home-text-link {
+  background: transparent;
+  border: none;
+  color: #64748b;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.home-text-link:hover { color: #5266f4; }
+
+.home-tracks-card {
+  background: #ffffff;
+  border: 1px solid #edf0f5;
+  border-radius: 20px;
+  padding: 22px 24px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.home-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.home-card-title { margin: 0; font-size: 17.5px; font-weight: 800; color: #182032; letter-spacing: -0.3px; }
+.home-card-sub { margin: 3px 0 0; font-size: 13px; color: #64748b; }
+.btn-pill-outline {
+  background: #ffffff;
+  border: 1.5px solid #9aa8ff;
+  color: #4c63f6;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s;
+}
+.btn-pill-outline:hover { background: #eef1ff; }
+.btn-pill-subtle-danger {
+  background: #ffffff;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.home-recommend-note,
+.home-recommend-note .role-guide-banner,
+#step1-role-recommend-banner .role-banner-card,
+#step1-role-recommend-banner > div {
+  background: #f5f7ff !important;
+  border: 1px solid #dce3ff !important;
+  border-radius: 11px !important;
+  padding: 9px 14px !important;
+  font-size: 12.5px !important;
+  color: #36459e !important;
+  box-shadow: none !important;
+}
+#step1-role-recommend-banner {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+}
+
+/* Step 1 내부 3트랙 카드 — 차분한 연회색 타일 */
+.home-tracks-card .track-grid-large {
+  gap: 12px;
+}
+.home-tracks-card .track-card {
+  background: #f7f8fb;
+  border: 1.5px solid transparent;
+  border-radius: 15px;
+  padding: 16px 16px 14px;
+  box-shadow: none;
+}
+.home-tracks-card .track-card:hover {
+  background: #ffffff;
+  border-color: #c7d2fe;
+  box-shadow: 0 4px 14px rgba(82, 102, 244, 0.08);
+}
+.home-tracks-card .track-card.active[data-track="A"],
+.home-tracks-card .track-card.active[data-track="B"],
+.home-tracks-card .track-card.active[data-track="C"] {
+  background: #f4f6ff;
+  border-color: #5266f4;
+  box-shadow: 0 4px 16px rgba(82, 102, 244, 0.12);
+}
+.home-tracks-card .track-icon-big { font-size: 28px; margin-bottom: 8px; }
+.home-tracks-card .track-name { font-size: 16px; margin-bottom: 6px; color: #182032; }
+.home-tracks-card .track-short-summary { font-size: 13px; color: #64748b; line-height: 1.5; margin: 0 0 12px; }
+.home-tracks-card .track-select-cta {
+  font-size: 12.5px;
+  color: #5266f4;
+  padding-top: 10px;
+  border-top: 1px solid #e6eaf2;
+}
+.track-tag.tag-indigo { background: #e9efff; color: #3b5bdb; }
+.track-tag.tag-mint { background: #e6f7ee; color: #18794e; }
+.track-tag.tag-amber { background: #fff3e4; color: #b85d0a; }
+.track-card.role-priority-primary,
+.track-card.role-priority-secondary {
+  border-width: 1.5px !important;
+  box-shadow: none !important;
+}
+.role-priority-pill,
+.track-star-ribbon {
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  padding: 4px 10px !important;
+  border-radius: 999px !important;
+  margin: 0 0 10px !important;
+  text-align: center !important;
+  box-shadow: none !important;
+  line-height: 1.35 !important;
+}
+.track-star-ribbon.primary {
+  background: #5266f4 !important;
+  color: #ffffff !important;
+  border: none !important;
+}
+.track-star-ribbon.secondary {
+  background: #eef1ff !important;
+  color: #4053df !important;
+  border: 1px solid #d4ddff !important;
+}
+.track-star-ribbon.lib-primary {
+  background: #d97706 !important;
+  color: #ffffff !important;
+  border: none !important;
+}
+
+/* 학교도서관 장서 연동 상태 요약 바 */
+.home-status-strip {
+  margin-top: 16px;
+  background: #ffffff;
+  border: 1px solid #edf0f5;
+  border-radius: 16px;
+  padding: 15px 22px;
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.home-status-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+.home-status-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: #eef1ff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  flex-shrink: 0;
+}
+.home-status-left strong { display: block; font-size: 14px; color: #182032; }
+.home-status-desc { display: block; font-size: 12.5px; color: #64748b; margin-top: 2px; }
+
+/* 원클릭 대표 수업 예시 & 최근 수업 카드 */
+.quick-sample-box,
+.recent-lessons-box {
+  margin-top: 16px;
+  background: #ffffff;
+  border: 1px solid #edf0f5;
+  border-radius: 18px;
+  padding: 20px 24px;
+  box-shadow: var(--shadow);
+}
+.quick-sample-head strong { font-size: 15.5px; color: #182032; }
+.home-sample-sub { display: block; font-size: 12.5px; color: #64748b; margin-top: 2px; }
+.sample-pill {
+  background: #f7f8fb;
+  border: 1.5px solid transparent;
+  border-radius: 13px;
+  padding: 13px 16px;
+}
+.sample-pill:hover {
+  background: #f2f5ff;
+  border-color: #c7d2fe;
+}
+.sample-pill.sample-role-priority {
+  background: #f4f6ff !important;
+  border-color: #c7d2fe !important;
+}
+.sample-badge {
+  background: #e9efff;
+  color: #3b5bdb;
+  font-size: 11px;
+}
+.sample-pill.sample-role-priority .sample-badge {
+  background: #5266f4 !important;
+  color: #ffffff !important;
+}
+
+/* Step 2~5: 차분한 섹션 카드 & 페이지 헤더 */
+.panel-hero.compact-hero {
+  text-align: left;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 6px 2px 14px;
+  margin-bottom: 10px;
+}
+.panel-hero.compact-hero h2 {
+  font-size: 21px;
+  color: #182032;
+  margin: 6px 0 0;
+}
+.step-pill-label {
+  background: #eef1ff;
+  color: #4658e0;
+  font-size: 11.5px;
+  padding: 3px 11px;
+}
+.step-section-card,
+.simple-form-card {
+  background: #ffffff;
+  border: 1px solid #edf0f5;
+  border-radius: 18px;
+  padding: 24px 26px;
+  box-shadow: var(--shadow);
+}
+.section-card-head {
+  border-bottom: 1px solid #f0f2f7;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+}
+.sec-num-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: #eef1ff !important;
+  color: #4658e0 !important;
+  font-size: 14px;
+}
+.sec-card-title { font-size: 17px; color: #182032; }
+
+/* 학년·교과·성취기준·전략 타일 통일 (연회색 기본 → 인디고 선택) */
+.grade-btn,
+.subj-btn,
+.lib-std-item,
+.strat-card,
+.preset-card,
+.genre-card,
+.inquiry-phase-tab {
+  background: #f7f8fb;
+  border: 1.5px solid transparent;
+  border-radius: 13px;
+}
+.grade-btn:hover,
+.subj-btn:hover,
+.lib-std-item:hover,
+.strat-card:hover,
+.preset-card:hover,
+.genre-card:hover,
+.inquiry-phase-tab:hover {
+  background: #ffffff;
+  border-color: #c7d2fe;
+}
+.grade-btn.active,
+.inquiry-phase-tab.active {
+  background: #5266f4;
+  border-color: #5266f4;
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(82, 102, 244, 0.22);
+}
+.subj-btn.active,
+.lib-std-item.active,
+.strat-card.selected,
+.preset-card.active,
+.genre-card.active {
+  background: #f2f5ff;
+  border-color: #5266f4;
+  box-shadow: 0 2px 10px rgba(82, 102, 244, 0.1);
+}
+.btn-next-step,
+.btn-primary {
+  background: #5266f4;
+  border-color: #5266f4;
+  border-radius: 11px;
+  box-shadow: none;
+}
+.btn-next-step:hover,
+.btn-primary:hover {
+  background: #4053df;
+  border-color: #4053df;
+}
+.btn-next-step.primary-cta {
+  background: #5266f4;
+}
+.btn-secondary {
+  background: #ffffff;
+  border: 1px solid #dce2ec;
+  color: #334155;
+  border-radius: 10px;
+}
+.btn-secondary:hover {
+  background: #f5f7fb;
+  border-color: #cbd5e1;
+}
+
+/* Step 5: 결과물 탭 & 검수 배너 차분하게 정돈 */
+.teacher-verify-banner.compact-verify-banner {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 14px;
+  box-shadow: none;
+}
+.output-doc-tabs-bar {
+  gap: 10px;
+}
+.output-tab-btn {
+  background: #ffffff;
+  border: 1.5px solid #e8ecf3;
+  border-radius: 14px;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
+}
+.output-tab-btn.active {
+  background: #5266f4;
+  border-color: #5266f4;
+  box-shadow: 0 4px 14px rgba(82, 102, 244, 0.22);
+}
+.output-toolbar {
+  background: #ffffff;
+  border: 1px solid #edf0f5;
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+
+@media (max-width: 960px) {
+  .home-dashboard-top {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 820px) {
+  .app-sidebar {
+    transform: translateX(-100%);
+    width: 248px;
+    top: 0;
+    z-index: 310;
+    padding: 0 0 14px;
+    transition: transform 0.22s ease;
+  }
+  .app-sidebar.open {
+    transform: translateX(0);
+  }
+  .app-sidebar .sidebar-head { display: flex; }
+  .app-sidebar .sidebar-nav { padding: 14px 12px; }
+  .app-sidebar .sidebar-item { justify-content: flex-start; padding: 9px 12px; }
+  .app-sidebar .sb-label { display: inline-flex; }
+  .app-sidebar .sidebar-foot { display: block; }
+  .app-shell-main {
+    margin-left: 0;
+  }
+  .header-context-chip { display: none; }
+}
+
 @media print {
-  .app-header, .wizard-stepper-wrap, .output-doc-tabs-bar, .output-toolbar, .wizard-nav-bar, .teacher-verify-banner, .toast, .modal-backdrop, .entry-gate-overlay, .no-print, .ws-control-bar, .ws-overflow-alert, .reading-inline-editor {
+  .app-sidebar, .sidebar-backdrop, .app-header, .wizard-stepper-wrap, .output-doc-tabs-bar, .output-toolbar, .wizard-nav-bar, .teacher-verify-banner, .toast, .modal-backdrop, .entry-gate-overlay, .no-print, .ws-control-bar, .ws-overflow-alert, .reading-inline-editor {
     display: none !important;
   }
+  .app-shell-main { margin-left: 0 !important; }
   .print-only-block { display: block !important; }
   .wizard-container { max-width: none; padding: 0; margin: 0; }
   body.print-all-mode .output-pane { display: none !important; }

@@ -475,11 +475,15 @@
     }
 
     CURRENT_STEP = targetStep;
-    document.querySelectorAll('.wizard-step-tab').forEach(tab => {
+    document.querySelectorAll('.wizard-step-tab, .sidebar-item[data-goto-step]').forEach(tab => {
       const s = +tab.getAttribute('data-goto-step');
       tab.classList.toggle('active', s === CURRENT_STEP);
       tab.classList.toggle('done', s < CURRENT_STEP);
     });
+    const sb = document.getElementById('app-sidebar');
+    const sbBg = document.getElementById('sidebar-backdrop');
+    if (sb) sb.classList.remove('open');
+    if (sbBg) sbBg.classList.remove('open');
     document.querySelectorAll('.wizard-panel').forEach(panel => {
       panel.classList.toggle('active', +panel.getAttribute('data-step-panel') === CURRENT_STEP);
     });
@@ -513,8 +517,18 @@
     const s2 = document.getElementById('summary-step-2');
     const s3 = document.getElementById('summary-step-3');
     const s4 = document.getElementById('summary-step-4');
-    if (s1) s1.textContent = trackNames[STATE.track] || '협력수업';
-    if (s2) s2.textContent = `${STATE.grade}학년 · ${STATE.track === 'C' ? '도서관과 정보생활' : (subj ? subj.short : '')}`;
+    const s1Text = trackNames[STATE.track] || '협력수업';
+    const s2Text = `${STATE.grade}학년 · ${STATE.track === 'C' ? '도서관과 정보생활' : (subj ? subj.short : '')}`;
+    if (s1) s1.textContent = s1Text;
+    if (s2) s2.textContent = s2Text;
+    const hdrChip = document.getElementById('header-context-chip');
+    if (hdrChip) hdrChip.textContent = s2Text;
+    const homeRoleEl = document.getElementById('home-profile-role');
+    if (homeRoleEl) {
+      const u = Auth && Auth.getCurrentUser ? Auth.getCurrentUser() : null;
+      const rolePrefix = (u && u.role) ? `${u.role} · ` : '';
+      homeRoleEl.textContent = `${rolePrefix}${s1Text}`;
+    }
     const inqCnt = (STATE.selectedInquiryStrategies || []).length;
     const infoCnt = (STATE.selectedStrategies || []).length;
     if (s3) s3.textContent = inqCnt ? `개념탐구 ${inqCnt}종 선택됨` : '탐구 단계 선택 (선택사항)';
@@ -1257,7 +1271,13 @@
     const headerBadge = document.getElementById('header-lib-count-badge');
     if (headerBadge) {
       const selCnt = (STATE.selectedLibraryBooks || []).length;
-      headerBadge.textContent = summary.loaded ? (selCnt > 0 ? `${selCnt}권 선택` : `${summary.totalBooks.toLocaleString()}권`) : '0';
+      headerBadge.textContent = summary.loaded ? (selCnt > 0 ? `${selCnt}권` : `${summary.totalBooks.toLocaleString()}`) : '0';
+    }
+    const homeLibTxt = document.getElementById('home-lib-status-text');
+    if (homeLibTxt) {
+      homeLibTxt.textContent = summary.loaded
+        ? `연결 완료: ${summary.fileName} (총 ${summary.totalBooks.toLocaleString()}권) — 최종 지도안에 적합 도서가 자동 추천됩니다.`
+        : '장서 목록(CSV)을 연결하면 수업 주제에 맞는 소장 도서와 청구기호가 최종 지도안에 자동 추천됩니다.';
     }
     const modalQEl = document.getElementById('modal-lib-catalog-query');
     renderLibraryCatalogInto('', undefined);
@@ -2672,20 +2692,34 @@
     const guestBadge = document.getElementById('header-guest-badge');
     const countBadge = document.getElementById('my-lesson-count-badge');
 
+    const homeNameEl = document.getElementById('home-profile-name');
+    const homeRoleEl = document.getElementById('home-profile-role');
+    const homeAvatarEl = document.getElementById('home-profile-avatar');
+    const trackNames = { A: '교과×사서교사 협력수업', B: '초등교사 단독수업', C: '사서교사 단독수업' };
+
     if (Auth.isAuthorized() && user) {
       if (gateOverlay) gateOverlay.classList.add('hidden');
+      const isLibRole = user.role === '사서교사';
+      if (homeAvatarEl) homeAvatarEl.textContent = isLibRole ? '📖' : '🏫';
       if (user.isGuest) {
         if (outBar) outBar.style.display = 'flex';
         if (inBar) inBar.style.display = 'none';
         if (guestBadge) {
-          guestBadge.textContent = `🔑 비회원 이용 중 (${user.role} · 인증코드 확인됨)`;
+          guestBadge.textContent = `비회원 · ${user.role}`;
         }
+        if (homeNameEl) {
+          const cleanName = (user.name && !/^비회원/.test(user.name)) ? user.name : (user.role || '선생님');
+          homeNameEl.textContent = cleanName.endsWith('선생님') ? cleanName : `${cleanName} 선생님`;
+        }
+        if (homeRoleEl) homeRoleEl.textContent = `${user.role} · ${trackNames[STATE.track] || ''}`;
         if (countBadge) countBadge.textContent = '0';
       } else {
         if (outBar) outBar.style.display = 'none';
         if (inBar) inBar.style.display = 'flex';
         const schoolTxt = user.school ? ` · ${user.school}` : '';
-        if (badge) badge.textContent = `👩‍🏫 ${user.name} 선생님 (${user.role}${schoolTxt})`;
+        if (badge) badge.textContent = `${user.name} 선생님`;
+        if (homeNameEl) homeNameEl.textContent = `${user.name} 선생님`;
+        if (homeRoleEl) homeRoleEl.textContent = `${user.role}${schoolTxt}`;
         const lessons = await Auth.getMyLessons();
         if (countBadge) countBadge.textContent = lessons.length;
       }
@@ -4324,6 +4358,38 @@
     };
     const headerLibBtn = document.getElementById('btn-open-lib-catalog-modal');
     if (headerLibBtn) headerLibBtn.addEventListener('click', openLibCatalogModal);
+    ['btn-home-open-lib-catalog', 'btn-home-lib-strip'].forEach(id => {
+      const b = document.getElementById(id);
+      if (b) b.addEventListener('click', openLibCatalogModal);
+    });
+    const sidebarEl = document.getElementById('app-sidebar');
+    const sidebarBg = document.getElementById('sidebar-backdrop');
+    const toggleSidebar = forceOpen => {
+      if (!sidebarEl) return;
+      const next = typeof forceOpen === 'boolean' ? forceOpen : !sidebarEl.classList.contains('open');
+      sidebarEl.classList.toggle('open', next);
+      if (sidebarBg) sidebarBg.classList.toggle('open', next);
+    };
+    const btnToggleSb = document.getElementById('btn-toggle-sidebar');
+    const btnCloseSb = document.getElementById('btn-close-sidebar');
+    if (btnToggleSb) btnToggleSb.addEventListener('click', () => toggleSidebar(true));
+    if (btnCloseSb) btnCloseSb.addEventListener('click', () => toggleSidebar(false));
+    if (sidebarBg) sidebarBg.addEventListener('click', () => toggleSidebar(false));
+    const btnSbGuide = document.getElementById('btn-sidebar-guide');
+    if (btnSbGuide) {
+      btnSbGuide.addEventListener('click', () => {
+        toggleSidebar(false);
+        const guideBtn = document.getElementById('btn-open-guide');
+        if (guideBtn) guideBtn.click();
+      });
+    }
+    if (sidebarEl) {
+      sidebarEl.addEventListener('click', e => {
+        if (e.target.closest('#btn-open-lib-catalog-modal, #btn-header-coop-schedule')) {
+          toggleSidebar(false);
+        }
+      });
+    }
     const step5LibBtn = document.getElementById('btn-step5-open-lib-catalog');
     if (step5LibBtn) step5LibBtn.addEventListener('click', openLibCatalogModal);
     document.body.addEventListener('click', e => {
