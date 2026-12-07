@@ -664,8 +664,8 @@
         `
           <div class="help-pop-section">
             <div class="help-pop-highlight">
-              반갑습니다, 선생님! <strong>사서교사 전용 모드</strong>로 입장하셨습니다.<br>
-              이 안내 창을 닫으면 1단계 화면에서 사서교사 선생님이 가장 많이 활용하시는 수업 형태에 <strong>별표(⭐⭐)와 굵은 강조 테두리</strong>가 표시됩니다.
+              <div style="margin-bottom:4px">반갑습니다, 선생님! <strong>사서교사 전용 모드</strong>로 입장하셨습니다.</div>
+              <div>이 안내 창을 닫으면 1단계 화면에서 사서교사 선생님이 가장 많이 활용하시는 수업 형태에 <strong>별표(⭐⭐)와 굵은 강조 테두리</strong>가 표시됩니다.</div>
             </div>
           </div>
 
@@ -697,8 +697,8 @@
         `
           <div class="help-pop-section">
             <div class="help-pop-highlight">
-              반갑습니다, 선생님! <strong>초등 교과교사 전용 모드</strong>로 입장하셨습니다.<br>
-              이 안내 창을 닫으면 1단계 화면에서 교과교사 선생님이 가장 많이 활용하시는 수업 형태에 <strong>별표(⭐⭐)와 굵은 강조 테두리</strong>가 표시됩니다.
+              <div style="margin-bottom:4px">반갑습니다, 선생님! <strong>초등 교과교사 전용 모드</strong>로 입장하셨습니다.</div>
+              <div>이 안내 창을 닫으면 1단계 화면에서 교과교사 선생님이 가장 많이 활용하시는 수업 형태에 <strong>별표(⭐⭐)와 굵은 강조 테두리</strong>가 표시됩니다.</div>
             </div>
           </div>
 
@@ -985,11 +985,13 @@
             <input type="radio" name="subjStd" value="${esc(std.code)}" ${on ? 'checked' : ''}>
             <div class="lib-std-body">
               <div class="lib-std-head">
-                <span class="lib-code" style="background:#0f766e;color:#fff;padding:2px 7px;border-radius:6px">${esc(std.code)}</span>
-                <span class="lib-area-tag">${esc(subj.short)} · ${esc(std.areaName)}</span>
-                ${std.isRecommended ? '<span class="lib-rec-badge">★ 추천</span>' : ''}
-                ${on ? '<span class="lib-selected-badge">✓ 선택됨</span>' : ''}
-                ${renderReviewBadge(std.reviewed ? '원문 확인' : '검토 전 초안', std.source, std.reviewedAt, { reviewed: std.reviewed === true })}
+                <div class="lib-std-badges">
+                  <span class="lib-code" style="background:#0f766e;color:#fff;padding:2px 7px;border-radius:6px">${esc(std.code)}</span>
+                  <span class="lib-area-tag">${esc(subj.short)} · ${esc(std.areaName)}</span>
+                  ${std.isRecommended ? '<span class="lib-rec-badge">★ 추천</span>' : ''}
+                  ${on ? '<span class="lib-selected-badge">✓ 선택됨</span>' : ''}
+                  ${renderReviewBadge(std.reviewed ? '원문 확인' : '검토 전 초안', std.source, std.reviewedAt, { reviewed: std.reviewed === true })}
+                </div>
                 <button type="button" class="btn-help-mini" data-std-help="subj:${esc(std.code)}" title="성취기준 해설 보기">? 해설</button>
               </div>
               <div class="lib-std-text">${esc(std.text)}</div>
@@ -1009,11 +1011,13 @@
             <input type="radio" name="libStd" value="${esc(std.code)}" ${on ? 'checked' : ''}>
             <div class="lib-std-body">
               <div class="lib-std-head">
-                <span class="lib-code">${esc(std.code)}</span>
-                <span class="lib-area-tag">${esc(std.areaName)}</span>
-                ${std.isRecommended ? '<span class="lib-rec-badge">★ 추천</span>' : ''}
-                ${on ? '<span class="lib-selected-badge">✓ 선택됨</span>' : ''}
-                ${renderReviewBadge(std.reviewed ? '원문 확인' : '검토 전 초안', std.source || '도서관과 정보생활 교육과정 TTL (원문 대조 전)', std.reviewedAt, { reviewed: std.reviewed === true })}
+                <div class="lib-std-badges">
+                  <span class="lib-code">${esc(std.code)}</span>
+                  <span class="lib-area-tag">${esc(std.areaName)}</span>
+                  ${std.isRecommended ? '<span class="lib-rec-badge">★ 추천</span>' : ''}
+                  ${on ? '<span class="lib-selected-badge">✓ 선택됨</span>' : ''}
+                  ${renderReviewBadge(std.reviewed ? '원문 확인' : '검토 전 초안', std.source || '도서관과 정보생활 교육과정 TTL (원문 대조 전)', std.reviewedAt, { reviewed: std.reviewed === true })}
+                </div>
                 <button type="button" class="btn-help-mini" data-std-help="lib:${esc(std.code)}" title="성취기준 해설 보기">? 해설</button>
               </div>
               <div class="lib-std-text">${esc(std.text)}</div>
@@ -1786,16 +1790,19 @@
         return `
           <div class="strat-card compact-strat-card ${isUnsuitable ? 'strat-grade-mismatch' : ''} ${isSelected ? 'selected' : ''}" data-strat-id="${esc(s.id)}" aria-disabled="${isUnsuitable ? 'true' : 'false'}">
             <div class="strat-card-top">
-              <span class="strat-cat-tag">${esc(sourceLabel)}</span>
-              ${gradeBadge}
-              ${!isUnsuitable ? depthTag : ''}
-              ${!isUnsuitable && isTopRec ? `<span class="strat-rec-star">추천</span>` : ''}
-              <button type="button" class="btn-help-pop sm" style="margin-left:auto" data-strat-help="${esc(s.id)}" title="전략 상세 안내 · 발문 보기">?</button>
+              <div class="strat-card-badges">
+                <span class="strat-cat-tag">${esc(sourceLabel)}</span>
+                ${gradeBadge}
+                ${!isUnsuitable ? depthTag : ''}
+                ${!isUnsuitable && isTopRec ? `<span class="strat-rec-star">추천</span>` : ''}
+              </div>
+              <button type="button" class="btn-help-pop sm" data-strat-help="${esc(s.id)}" title="전략 상세 안내 · 발문 보기">?</button>
             </div>
-            <div class="strat-card-title" style="margin:6px 0 8px">
+            <div class="strat-card-title" style="margin:6px 0 6px">
               ${isSelected ? `<span class="strat-order-badge">${selectedIdx + 1}</span>` : ''}
               <strong>${esc(s.name)}</strong>
             </div>
+            ${s.desc ? `<p class="strat-card-desc">${esc(s.desc)}</p>` : ''}
             <div class="strat-card-foot">
               ${isUnsuitable
                 ? `<span class="strat-mismatch-lock">🔒 ${esc(s.levelLabel)} 적합 (현재 ${curGrade}학년 선택 불가)</span>`
@@ -1869,18 +1876,24 @@
             <tr>
               <th>${esc(plan.subjectShort)} 교과<br>성취기준 (2022 개정)</th>
               <td colspan="3">
-                <strong style="color:#0f766e;font-size:15px">${esc(plan.subjectStandard.code)}</strong> <strong>${esc(plan.subjectStandard.text)}</strong>
-                ${renderReviewBadge(rm.subjectStdStatus || '검토 전 초안', rm.subjectStdSource, rm.subjectStdReviewedAt, { reviewed: rm.subjectStdReviewed === true, printOnTeacher: true })}
-                <div style="font-size:13px;color:#475569;margin-top:4px">• 해설: ${esc(plan.subjectStandard.desc)} | 영역: <strong>${esc(plan.subjectStandard.areaName)}</strong></div>
+                <div>
+                  <strong style="color:#0f766e;font-size:15px">${esc(plan.subjectStandard.code)}</strong> <strong>${esc(plan.subjectStandard.text)}</strong>
+                  ${renderReviewBadge(rm.subjectStdStatus || '검토 전 초안', rm.subjectStdSource, rm.subjectStdReviewedAt, { reviewed: rm.subjectStdReviewed === true, printOnTeacher: true })}
+                </div>
+                <div class="doc-sub-line">• 해설: ${esc(plan.subjectStandard.desc)}</div>
+                <div class="doc-sub-line">• 영역: <strong>${esc(plan.subjectStandard.areaName)}</strong></div>
               </td>
             </tr>` : ''}
             ${plan.libraryStandard ? `
             <tr>
               <th>2022 도서관과 정보생활<br>${plan.track === 'A' ? '연계 성취기준' : '성취기준'}</th>
               <td colspan="3">
-                <strong style="color:#1d4ed8;font-size:15px">${esc(plan.libraryStandard.code)}</strong> <strong>${esc(plan.libraryStandard.text)}</strong>
-                ${renderReviewBadge(rm.libraryStdStatus || '검토 전 초안', rm.libraryStdSource, rm.libraryStdReviewedAt, { reviewed: rm.libraryStdReviewed === true, printOnTeacher: true })}
-                <div style="font-size:13px;color:#475569;margin-top:4px">• 해설: ${esc(plan.libraryStandard.desc)}${plan.kdcRecommendations && plan.kdcRecommendations.length ? ` | 추천 KDC 분류: <strong>${plan.kdcRecommendations.map(k => `KDC ${k.code}(${k.name})`).join(', ')}</strong>` : ''}</div>
+                <div>
+                  <strong style="color:#1d4ed8;font-size:15px">${esc(plan.libraryStandard.code)}</strong> <strong>${esc(plan.libraryStandard.text)}</strong>
+                  ${renderReviewBadge(rm.libraryStdStatus || '검토 전 초안', rm.libraryStdSource, rm.libraryStdReviewedAt, { reviewed: rm.libraryStdReviewed === true, printOnTeacher: true })}
+                </div>
+                <div class="doc-sub-line">• 해설: ${esc(plan.libraryStandard.desc)}</div>
+                ${plan.kdcRecommendations && plan.kdcRecommendations.length ? `<div class="doc-sub-line">• 추천 KDC 분류: <strong>${plan.kdcRecommendations.map(k => `KDC ${k.code}(${k.name})`).join(', ')}</strong></div>` : ''}
               </td>
             </tr>` : ''}
             ${showSchoolLibRow ? `
@@ -1913,9 +1926,11 @@
             <tr>
               <th>2022 내용 요소<br><small>(원문 대조 확인)</small></th>
               <td colspan="3">
-                <strong>[지식·이해]</strong> ${esc(ce.knowledge.join(', '))} &nbsp;|&nbsp;
-                <strong>[과정·기능]</strong> ${esc(ce.skills.join(', '))} &nbsp;|&nbsp;
-                <strong>[가치·태도]</strong> ${esc(ce.attitudes.join(', '))}
+                <div class="doc-content-rows">
+                  <div class="doc-content-row"><span class="doc-content-label">지식·이해</span>${esc(ce.knowledge.join(', '))}</div>
+                  <div class="doc-content-row"><span class="doc-content-label">과정·기능</span>${esc(ce.skills.join(', '))}</div>
+                  <div class="doc-content-row"><span class="doc-content-label">가치·태도</span>${esc(ce.attitudes.join(', '))}</div>
+                </div>
               </td>
             </tr>
             <tr>
@@ -1954,33 +1969,43 @@
             <tr>
               <th>교과교사 핵심 역할</th>
               <td>
-                ${plan.cooperationDesignMeta.roleBalance.subjectTeacherRoles.map(r => `<div style="margin-bottom:3px">• ${esc(r)}</div>`).join('')}
+                ${plan.cooperationDesignMeta.roleBalance.subjectTeacherRoles.map(r => `<div class="doc-bullet-item">• ${esc(r)}</div>`).join('')}
               </td>
               <th>사서교사 핵심 역할</th>
               <td>
-                ${plan.cooperationDesignMeta.roleBalance.librarianTeacherRoles.map(r => `<div style="margin-bottom:3px">• ${esc(r)}</div>`).join('')}
+                ${plan.cooperationDesignMeta.roleBalance.librarianTeacherRoles.map(r => `<div class="doc-bullet-item">• ${esc(r)}</div>`).join('')}
               </td>
             </tr>
             <tr>
               <th>도서관 · 디지털<br>도구 활용</th>
               <td colspan="3">
-                <strong>${esc(plan.cooperationDesignMeta.picratIntegration.surfaceLabel)}</strong>
-                — 활용 도구: <strong>${esc(plan.cooperationDesignMeta.picratIntegration.toolExamples.join(', '))}</strong>
-                <div style="font-size:12.5px;color:#475569;margin-top:2px">• 기대 효과: ${esc(plan.cooperationDesignMeta.picratIntegration.pedagogicalEffect)}</div>
+                <div><strong>${esc(plan.cooperationDesignMeta.picratIntegration.surfaceLabel)}</strong></div>
+                <div class="doc-sub-line">• 활용 도구: <strong>${esc(plan.cooperationDesignMeta.picratIntegration.toolExamples.join(', '))}</strong></div>
+                <div class="doc-sub-line">• 기대 효과: ${esc(plan.cooperationDesignMeta.picratIntegration.pedagogicalEffect)}</div>
               </td>
             </tr>
             <tr>
               <th>학생 맞춤형 배려<br><small>(학습격차 완화)</small></th>
               <td colspan="3">
-                <strong>${esc(plan.cooperationDesignMeta.inclusiveSupportPlan.modeLabel)}</strong>
-                <div style="font-size:12.5px;color:#475569;margin-top:2px">• 운영 가이드: ${esc(plan.cooperationDesignMeta.inclusiveSupportPlan.scaffoldingNote)}</div>
+                <div><strong>${esc(plan.cooperationDesignMeta.inclusiveSupportPlan.modeLabel)}</strong></div>
+                <div class="doc-sub-line">• 운영 가이드: ${esc(plan.cooperationDesignMeta.inclusiveSupportPlan.scaffoldingNote)}</div>
               </td>
             </tr>
             <tr>
               <th>교과×사서교사<br>5분 핵심 협의</th>
               <td colspan="3">
-                <div style="margin-bottom:4px"><strong>[수업 전 3분 핵심 체크]</strong> ${plan.cooperationDesignMeta.quickConsultationChecklist.preLesson3Min.map(c => `□ ${esc(c)}`).join(' &nbsp;|&nbsp; ')}</div>
-                <div><strong>[수업 후 2분 핵심 성찰]</strong> ${plan.cooperationDesignMeta.quickConsultationChecklist.postLesson2Min.map(c => `□ ${esc(c)}`).join(' &nbsp;|&nbsp; ')}</div>
+                <div class="doc-check-group">
+                  <div class="doc-check-group-title">[수업 전 3분 핵심 체크]</div>
+                  <ul class="doc-check-list">
+                    ${plan.cooperationDesignMeta.quickConsultationChecklist.preLesson3Min.map(c => `<li>□ ${esc(c)}</li>`).join('')}
+                  </ul>
+                </div>
+                <div class="doc-check-group">
+                  <div class="doc-check-group-title">[수업 후 2분 핵심 성찰]</div>
+                  <ul class="doc-check-list">
+                    ${plan.cooperationDesignMeta.quickConsultationChecklist.postLesson2Min.map(c => `<li>□ ${esc(c)}</li>`).join('')}
+                  </ul>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -2007,15 +2032,15 @@
             <tr>
               <th>단계별 탐구 질문</th>
               <td colspan="3">
-                <div>• <strong>[사실 질문]</strong> ${esc(cf.factualQ)}</div>
-                <div>• <strong>[개념 질문]</strong> ${esc(cf.conceptualQ)}</div>
-                <div>• <strong>[토론 질문]</strong> ${esc(cf.debatableQ)}</div>
+                <div class="doc-bullet-item">• <strong>[사실 질문]</strong> ${esc(cf.factualQ)}</div>
+                <div class="doc-bullet-item">• <strong>[개념 질문]</strong> ${esc(cf.conceptualQ)}</div>
+                <div class="doc-bullet-item">• <strong>[토론 질문]</strong> ${esc(cf.debatableQ)}</div>
               </td>
             </tr>
             <tr>
               <th>차시 학습목표</th>
               <td colspan="3">
-                ${plan.objectives.map(o => `<div>✓ ${esc(o)}</div>`).join('')}
+                ${plan.objectives.map(o => `<div class="doc-bullet-item">✓ ${esc(o)}</div>`).join('')}
               </td>
             </tr>
           </tbody>
@@ -2054,8 +2079,11 @@
               <td class="td-librarian">${row.librarianTeacher.map(line => `<p>${esc(line)}</p>`).join('')}</td>
               <td>${row.studentActivity.map(line => `<p>${esc(line)}</p>`).join('')}</td>
               <td class="td-meta">
-                <div><strong>[자료]</strong> ${esc(row.materials.join(', '))}</div>
-                <div style="margin-top:4px"><strong>[★평가]</strong> ${esc(row.assessment)}</div>
+                <div>
+                  <strong>[자료]</strong>
+                  <ul class="doc-mat-list">${row.materials.map(m => `<li>${esc(m)}</li>`).join('')}</ul>
+                </div>
+                <div style="margin-top:8px"><strong>[★평가]</strong><div style="margin-top:2px">${esc(row.assessment)}</div></div>
               </td>
             </tr>` : `
             <tr>
@@ -2068,8 +2096,11 @@
               <td>${row.teacherActivity.map(line => `<p>${esc(line)}</p>`).join('')}</td>
               <td>${row.studentActivity.map(line => `<p>${esc(line)}</p>`).join('')}</td>
               <td class="td-meta">
-                <div><strong>[자료]</strong> ${esc(row.materials.join(', '))}</div>
-                <div style="margin-top:4px"><strong>[★평가]</strong> ${esc(row.assessment)}</div>
+                <div>
+                  <strong>[자료]</strong>
+                  <ul class="doc-mat-list">${row.materials.map(m => `<li>${esc(m)}</li>`).join('')}</ul>
+                </div>
+                <div style="margin-top:8px"><strong>[★평가]</strong><div style="margin-top:2px">${esc(row.assessment)}</div></div>
               </td>
             </tr>`).join('')}
           </tbody>

@@ -96,8 +96,8 @@
           </table>
         </div>
         <div class="ws-guide-strip">
-          <strong>활동 안내:</strong> ${esc(strat.desc)}
-          ${strat.steps && strat.steps.length ? `<span class="ws-step-pills">${strat.steps.map((s, i) => `<em>${i + 1}</em> ${esc(s)}`).join(' → ')}</span>` : ''}
+          <div class="ws-guide-desc"><strong>활동 안내:</strong> ${esc(strat.desc)}</div>
+          ${strat.steps && strat.steps.length ? `<div class="ws-step-pills">${strat.steps.map((s, i) => `<span class="ws-step-item"><em>${i + 1}</em><span>${esc(s)}</span></span>`).join('<span class="ws-step-arrow">→</span>')}</div>` : ''}
         </div>
       </div>`;
   }
