@@ -3830,6 +3830,214 @@ button, input, select, textarea {
   .header-context-chip { display: none; }
 }
 
+/* 초슬림 단일 줄 진행 바 (부제목 숨김으로 텍스트 노출 최소화) */
+.wizard-stepper-wrap {
+  padding: 12px 24px 0;
+}
+.wizard-step-tab {
+  padding: 7px 12px;
+  gap: 8px;
+}
+.wizard-step-tab .w-text small {
+  display: none;
+}
+
+/* Step 1: 간결한 카드·장서 배지·대표 예시 */
+.pill-mini-cnt {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: #f1f4f9;
+  color: #64748b;
+}
+.pill-mini-cnt.connected {
+  background: #e6f7ee;
+  color: #18794e;
+}
+.home-tracks-card .track-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.home-tracks-card .track-priority-slot { margin: 0; }
+.home-tracks-card .track-star-ribbon {
+  display: inline-block !important;
+  margin: 0 !important;
+  padding: 3px 9px !important;
+  font-size: 11px !important;
+}
+.home-tracks-card .track-tag { margin: 0 !important; font-size: 11px; padding: 3px 9px; }
+.home-tracks-card .track-short-summary { margin: 0 !important; }
+.hero-opt-tag {
+  font-size: 12px;
+  font-weight: 700;
+  color: #64748b;
+  background: #eef1f6;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-left: 4px;
+  vertical-align: 2px;
+}
+
+/* Step 2: 1줄 간결 읽기 글 종류 칩 */
+.genre-chip-bar {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+}
+.genre-chip.compact-pill {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  padding: 8px 15px !important;
+  border-radius: 999px !important;
+  background: #f7f8fb !important;
+  border: 1.5px solid #e5e9f2 !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  color: #334155 !important;
+  cursor: pointer;
+}
+.genre-chip.compact-pill:hover {
+  background: #ffffff !important;
+  border-color: #c7d2fe !important;
+}
+.genre-chip.compact-pill.active {
+  background: #eef1ff !important;
+  border-color: #5266f4 !important;
+  color: #4053df !important;
+}
+
+/* Step 3: 탐구 단계 요약 + 접이식 상세 */
+.inquiry-goal-line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: #182032;
+}
+.inquiry-goal-line strong {
+  color: #4053df;
+  white-space: nowrap;
+}
+.inquiry-more-details {
+  margin-top: 8px;
+}
+.inquiry-more-details summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #64748b;
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.inquiry-more-details summary:hover { color: #5266f4; }
+.inquiry-more-details summary::-webkit-details-marker { display: none; }
+.inquiry-more-details summary::after { content: ' ▾'; }
+.inquiry-more-details[open] summary::after { content: ' ▴'; }
+
+/* Step 3 & 4: 전략 카드 1줄 요약으로 밀도 대폭 축소 */
+.compact-strat-card {
+  padding: 12px 14px !important;
+}
+.compact-strat-card .strat-card-desc.clamp-1 {
+  -webkit-line-clamp: 1;
+  margin: 0 !important;
+  font-size: 12.5px;
+  color: #64748b;
+}
+.compact-strat-card .strat-card-foot {
+  margin-top: 8px;
+  padding-top: 0;
+  border-top: none;
+}
+
+/* Step 4: 필터 1줄 정돈 & TOP 6 콤팩트 칩 */
+.strategy-filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.strategy-filter-row .phase-filter-bar,
+.strategy-filter-row .cat-filter-bar {
+  margin: 0 !important;
+}
+.compact-switch {
+  white-space: nowrap;
+  padding: 7px 12px;
+  background: #ffffff;
+  border: 1px solid #dce2ec;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.top6-readonly-grid.compact-top6 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.top6-readonly-grid.compact-top6 .top6-ref-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #f7f8fb;
+  border: 1px solid #e5e9f2;
+}
+.top6-readonly-grid.compact-top6 .top6-ref-rank {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #eef1ff;
+  color: #4658e0;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.top6-readonly-grid.compact-top6 .top6-ref-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #182032;
+}
+
+/* Step 5: 상단 컨트롤 슬림화 → 지도안 본문이 첫 화면에 바로 노출 */
+.teacher-verify-banner.compact-verify-banner {
+  padding: 9px 14px !important;
+  margin-bottom: 10px !important;
+  font-size: 13px;
+}
+.output-doc-tabs-bar {
+  margin-bottom: 10px !important;
+}
+.output-tab-btn {
+  padding: 11px 16px !important;
+  justify-content: center;
+  gap: 8px !important;
+}
+.output-tab-btn .doc-tab-icon {
+  font-size: 18px !important;
+}
+.output-tab-btn strong {
+  font-size: 14.5px !important;
+}
+.output-toolbar {
+  padding: 10px 14px !important;
+  margin-bottom: 14px !important;
+  gap: 8px !important;
+}
+
 @media print {
   .app-sidebar, .sidebar-backdrop, .app-header, .wizard-stepper-wrap, .output-doc-tabs-bar, .output-toolbar, .wizard-nav-bar, .teacher-verify-banner, .toast, .modal-backdrop, .entry-gate-overlay, .no-print, .ws-control-bar, .ws-overflow-alert, .reading-inline-editor {
     display: none !important;

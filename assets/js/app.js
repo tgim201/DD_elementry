@@ -807,21 +807,8 @@
 
     const roleBannerEl = document.getElementById('step1-role-recommend-banner');
     if (roleBannerEl) {
-      if (profile === 'LIB') {
-        roleBannerEl.style.display = 'flex';
-        roleBannerEl.className = 'role-recommend-banner lib-mode';
-        roleBannerEl.innerHTML = `
-          <span>📖 <strong>사서교사 맞춤 우선 추천:</strong> 아래에서 <strong>별표(⭐⭐)와 굵은 강조 테두리</strong>가 표시된 <strong>『사서교사 단독수업』</strong> 또는 <strong>『교과×사서교사 협력수업』</strong>을 클릭해 시작하세요.</span>
-        `;
-      } else if (profile === 'DD') {
-        roleBannerEl.style.display = 'flex';
-        roleBannerEl.className = 'role-recommend-banner dd-mode';
-        roleBannerEl.innerHTML = `
-          <span>🏫 <strong>교과교사 맞춤 우선 추천:</strong> 아래에서 <strong>별표(⭐⭐)와 굵은 강조 테두리</strong>가 표시된 <strong>『초등교사 단독수업(교실수업)』</strong> 또는 <strong>『교과×사서교사 협력수업』</strong>을 클릭해 시작하세요.</span>
-        `;
-      } else {
-        roleBannerEl.style.display = 'none';
-      }
+      roleBannerEl.style.display = 'none';
+      roleBannerEl.innerHTML = '';
     }
 
     document.querySelectorAll('.track-card').forEach(card => {
@@ -835,27 +822,30 @@
       if (profile === 'DD') {
         if (t === 'B') {
           card.classList.add('role-priority-primary');
-          if (slot) {
-            slot.innerHTML = `<div class="track-star-ribbon primary">⭐⭐ 교과교사 최우선 추천 (교실 교과수업)</div>`;
-          }
+          if (slot) slot.innerHTML = `<span class="track-star-ribbon primary">★ 추천</span>`;
         } else if (t === 'A') {
           card.classList.add('role-priority-secondary');
-          if (slot) {
-            slot.innerHTML = `<div class="track-star-ribbon secondary">⭐ 교과교사 추천 (도서관 연계 협력수업)</div>`;
-          }
+          if (slot) slot.innerHTML = `<span class="track-star-ribbon secondary">도서관 연계</span>`;
+        } else if (slot) {
+          slot.innerHTML = `<span class="track-tag tag-amber">도서관</span>`;
         }
       } else if (profile === 'LIB') {
         if (t === 'C') {
           card.classList.add('role-priority-primary', 'role-priority-lib');
-          if (slot) {
-            slot.innerHTML = `<div class="track-star-ribbon lib-primary">⭐⭐ 사서교사 최우선 추천 (도서관 단독수업)</div>`;
-          }
+          if (slot) slot.innerHTML = `<span class="track-star-ribbon lib-primary">★ 추천</span>`;
         } else if (t === 'A') {
           card.classList.add('role-priority-secondary', 'role-priority-lib');
-          if (slot) {
-            slot.innerHTML = `<div class="track-star-ribbon primary">⭐⭐ 사서교사 최우선 추천 (교과×사서 협력수업)</div>`;
-          }
+          if (slot) slot.innerHTML = `<span class="track-star-ribbon primary">★ 협력 추천</span>`;
+        } else if (slot) {
+          slot.innerHTML = `<span class="track-tag tag-mint">교실수업</span>`;
         }
+      } else if (slot) {
+        const tagMap = {
+          A: `<span class="track-tag tag-indigo">협력수업</span>`,
+          B: `<span class="track-tag tag-mint">교실수업</span>`,
+          C: `<span class="track-tag tag-amber">도서관</span>`,
+        };
+        slot.innerHTML = tagMap[t] || '';
       }
     });
     const subjWrap = document.getElementById('subject-config-section');
@@ -1001,12 +991,10 @@
               <div class="lib-std-head">
                 <div class="lib-std-badges">
                   <span class="lib-code" style="background:#0f766e;color:#fff;padding:2px 7px;border-radius:6px">${esc(std.code)}</span>
-                  <span class="lib-area-tag">${esc(subj.short)} · ${esc(std.areaName)}</span>
-                  ${std.isRecommended ? '<span class="lib-rec-badge">★ 추천</span>' : ''}
-                  ${on ? '<span class="lib-selected-badge">✓ 선택됨</span>' : ''}
-                  ${renderReviewBadge(std.reviewed ? '원문 확인' : '검토 전 초안', std.source, std.reviewedAt, { reviewed: std.reviewed === true })}
+                  ${std.isRecommended ? '<span class="lib-rec-badge">추천</span>' : ''}
+                  ${on ? '<span class="lib-selected-badge">✓ 선택</span>' : ''}
                 </div>
-                <button type="button" class="btn-help-mini" data-std-help="subj:${esc(std.code)}" title="성취기준 해설 보기">? 해설</button>
+                <button type="button" class="btn-help-mini" data-std-help="subj:${esc(std.code)}" title="성취기준 해설 보기">?</button>
               </div>
               <div class="lib-std-text">${esc(std.text)}</div>
             </div>
@@ -1014,7 +1002,7 @@
       }).join('');
     }
 
-    // 2) 2022 도서관과 정보생활 성취기준 목록 렌더링 (코드 순서 고정 · 추천 1개만 ★ 추천)
+    // 2) 2022 도서관과 정보생활 성취기준 목록 렌더링 (코드 순서 고정 · 추천 1개만 표시)
     const libListEl = document.getElementById('library-std-list');
     if (libListEl) {
       const recStds = recommendLibraryStandards(KB, STATE.grade, subj, area, STATE.topic, STATE.skills);
@@ -1028,11 +1016,10 @@
                 <div class="lib-std-badges">
                   <span class="lib-code">${esc(std.code)}</span>
                   <span class="lib-area-tag">${esc(std.areaName)}</span>
-                  ${std.isRecommended ? '<span class="lib-rec-badge">★ 추천</span>' : ''}
-                  ${on ? '<span class="lib-selected-badge">✓ 선택됨</span>' : ''}
-                  ${renderReviewBadge(std.reviewed ? '원문 확인' : '검토 전 초안', std.source || '도서관과 정보생활 교육과정 TTL (원문 대조 전)', std.reviewedAt, { reviewed: std.reviewed === true })}
+                  ${std.isRecommended ? '<span class="lib-rec-badge">추천</span>' : ''}
+                  ${on ? '<span class="lib-selected-badge">✓ 선택</span>' : ''}
                 </div>
-                <button type="button" class="btn-help-mini" data-std-help="lib:${esc(std.code)}" title="성취기준 해설 보기">? 해설</button>
+                <button type="button" class="btn-help-mini" data-std-help="lib:${esc(std.code)}" title="성취기준 해설 보기">?</button>
               </div>
               <div class="lib-std-text">${esc(std.text)}</div>
             </div>
@@ -1083,9 +1070,8 @@
       genreChipBar.innerHTML = TEXT_GENRES.map(g => {
         const on = activeGenres.includes(g.id);
         return `
-          <button type="button" class="genre-chip ${on ? 'active' : ''}" data-genre-id="${esc(g.id)}" aria-pressed="${on ? 'true' : 'false'}">
-            <span class="genre-chip-title">${on ? '✓' : '+'} ${esc(g.name)}</span>
-            <span class="genre-chip-desc">${esc(g.desc)}</span>
+          <button type="button" class="genre-chip compact-pill ${on ? 'active' : ''}" data-genre-id="${esc(g.id)}" aria-pressed="${on ? 'true' : 'false'}" title="${esc(g.desc)}">
+            <span class="genre-chip-title">${on ? '✓ ' : ''}${esc(g.name)}</span>
           </button>`;
       }).join('');
     }
@@ -1272,6 +1258,11 @@
     if (headerBadge) {
       const selCnt = (STATE.selectedLibraryBooks || []).length;
       headerBadge.textContent = summary.loaded ? (selCnt > 0 ? `${selCnt}권` : `${summary.totalBooks.toLocaleString()}`) : '0';
+    }
+    const homeLibBadge = document.getElementById('home-lib-status-badge');
+    if (homeLibBadge) {
+      homeLibBadge.textContent = summary.loaded ? `${summary.totalBooks.toLocaleString()}권` : '미연결';
+      homeLibBadge.classList.toggle('connected', !!summary.loaded);
     }
     const homeLibTxt = document.getElementById('home-lib-status-text');
     if (homeLibTxt) {
@@ -1472,29 +1463,31 @@
       }).join('');
     }
 
-    // 2) 선택한 탐구 단계의 간단한 설명 카드 (concept_inquiry.ttl 속성 반영)
+    // 2) 선택한 탐구 단계의 간결한 요약 (세부 교사 역할·발문·평가는 펼치기로 정리)
     const detailEl = document.getElementById('inquiry-phase-detail-box');
     if (detailEl && activePhase) {
       detailEl.innerHTML = `
-        <h4 class="inquiry-detail-title">🧭 ${esc(activePhase.name)}</h4>
-        <div class="inquiry-detail-grid">
-          <div class="inquiry-detail-item">
-            <strong>🎯 단계 목표</strong>
-            <span>${esc(activePhase.goal || activePhase.desc || '')}</span>
-          </div>
-          <div class="inquiry-detail-item">
-            <strong>👩‍🏫 교사의 역할</strong>
-            <span>${esc(activePhase.teacherRole || '')}</span>
-          </div>
-          <div class="inquiry-detail-item">
-            <strong>💬 핵심 발문 예시</strong>
-            <span>"${esc(activePhase.keyQuestionExample || '')}"</span>
-          </div>
-          <div class="inquiry-detail-item">
-            <strong>📋 평가 초점</strong>
-            <span>${esc(activePhase.assessmentFocus || '')}</span>
-          </div>
+        <div class="inquiry-goal-line">
+          <strong>${esc(activePhase.name)}</strong>
+          <span>${esc(activePhase.goal || activePhase.desc || '')}</span>
         </div>
+        <details class="inquiry-more-details">
+          <summary>교사 역할 · 핵심 발문 · 평가 초점 보기</summary>
+          <div class="inquiry-detail-grid" style="margin-top:10px">
+            <div class="inquiry-detail-item">
+              <strong>👩‍🏫 교사의 역할</strong>
+              <span>${esc(activePhase.teacherRole || '')}</span>
+            </div>
+            <div class="inquiry-detail-item">
+              <strong>💬 핵심 발문</strong>
+              <span>"${esc(activePhase.keyQuestionExample || '')}"</span>
+            </div>
+            <div class="inquiry-detail-item">
+              <strong>📋 평가 초점</strong>
+              <span>${esc(activePhase.assessmentFocus || '')}</span>
+            </div>
+          </div>
+        </details>
       `;
     }
 
@@ -1525,22 +1518,22 @@
         return `
           <div class="strat-card compact-strat-card ${!isSuitable ? 'strat-grade-mismatch' : ''} ${isSelected ? 'selected' : ''}" data-inq-strat-id="${esc(s.id)}" aria-disabled="${!isSuitable ? 'true' : 'false'}">
             <div class="strat-card-top">
-              <span class="strat-cat-tag">${esc(s.cat)}</span>
-              ${gradeBadge}
-              ${isSuitable ? depthTag : ''}
-              <button type="button" class="btn-help-pop sm" style="margin-left:auto" data-strat-help="${esc(s.id)}" title="전략 상세 안내 · 발문 보기">?</button>
+              <div class="strat-card-badges">
+                <span class="strat-cat-tag">${esc(s.cat)}</span>
+                ${gradeBadge}
+                ${isSuitable ? depthTag : ''}
+              </div>
+              <button type="button" class="btn-help-pop sm" data-strat-help="${esc(s.id)}" title="상세 안내 · 발문 보기">?</button>
             </div>
-            <div class="strat-card-title" style="margin:4px 0 6px">
+            <div class="strat-card-title" style="margin:6px 0 4px">
               ${isSelected ? `<span class="strat-order-badge">${selIdx + 1}</span>` : ''}
               <strong>${esc(s.name)}</strong>
             </div>
-            <p class="strat-card-desc">${esc(s.desc)}</p>
-            <div class="strat-card-foot">
-              ${!isSuitable
-                ? `<span class="strat-mismatch-lock">🔒 ${esc(s.levelLabel)} 적합 (현재 ${curGrade}학년 선택 불가)</span>`
-                : `<span class="strat-toggle-label">${isSelected ? '✓ 개념탐구 전략에 담김' : '+ 이 전략 선택하기'}</span>`
-              }
-            </div>
+            <p class="strat-card-desc clamp-1">${esc(s.desc)}</p>
+            ${!isSuitable
+              ? `<div class="strat-card-foot"><span class="strat-mismatch-lock">🔒 ${esc(s.shortLevel)} 적합</span></div>`
+              : (isSelected ? `<div class="strat-card-foot"><span class="strat-toggle-label">✓ 선택됨</span></div>` : '')
+            }
           </div>`;
       }).join('');
     }
@@ -1602,25 +1595,11 @@
     const inquirySet = new Set(STATE.selectedInquiryStrategies || []);
     const infoReadSet = new Set(STATE.selectedStrategies || []);
 
-    // 2) 맞춤형 추천 구성(미리 눌리지 않음 · 군더더기 배지 삭제) + 읽기 전용 추천 전략 TOP 6
+    // 2) 맞춤형 추천 구성 + 간결한 추천 TOP 6 칩
     if (step2PanelEl) {
       const topIndiv = step2Rec.topStrategies.slice(0, 6);
       step2PanelEl.innerHTML = `
-        <div class="step2-context-summary-bar compact">
-          <div class="step2-ctx-main">
-            <span class="step2-ctx-badge">2단계 연계</span>
-            <strong>${cs.grade}학년</strong> ·
-            <strong>${esc(cs.subjectShort)} (${esc(cs.areaLabel)})</strong>
-            ${cs.subjStdCode ? `<span class="step2-ctx-code">${esc(cs.subjStdCode)}</span>` : ''}
-            ${cs.libStdCode && cs.track !== 'B' ? `<span class="step2-ctx-code lib">${esc(cs.libStdCode)}</span>` : ''}
-          </div>
-          <button type="button" class="btn-help-mini" data-help-key="step3_step2_context" title="2단계 선택 연계 정보 상세 보기">? 연계 정보</button>
-        </div>
-
-        <div class="step2-rec-subhead">
-          <strong>① 맞춤형 추천 구성 (원하는 구성이 있으면 클릭 · 선택하지 않고 아래 도감에서 직접 고를 수 있습니다)</strong>
-        </div>
-        <div class="preset-grid-lg" style="margin-bottom:16px">
+        <div class="preset-grid-lg" style="margin-bottom:14px">
           ${step2Rec.packages.map(p => {
             const isExplicitlyActive = STATE.activeCourseId === p.id
               && p.ids.length === STATE.selectedStrategies.length
@@ -1630,32 +1609,27 @@
               <div class="preset-card compact-preset ${isExplicitlyActive ? 'active' : ''}" data-step2-pkg-id="${esc(p.id)}" role="button" tabindex="0">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
                   <div class="preset-name">${isExplicitlyActive ? '✓ ' : ''}${esc(p.name)}</div>
-                  <button type="button" class="btn-help-pop sm" data-pkg-help="${esc(p.id)}" title="코스 설명 상세 보기">?</button>
+                  <button type="button" class="btn-help-pop sm" data-pkg-help="${esc(p.id)}" title="코스 설명 보기">?</button>
                 </div>
                 <div class="preset-strat-pills">
-                  ${stratNames.map((n, idx) => `<span class="preset-mini-pill">${p.ids.length === 1 ? '단독: ' : `${idx + 1}. `}${esc(n)}</span>`).join('')}
+                  ${stratNames.map((n, idx) => `<span class="preset-mini-pill">${p.ids.length === 1 ? '단독 · ' : `${idx + 1}. `}${esc(n)}</span>`).join('')}
                 </div>
               </div>`;
           }).join('')}
         </div>
 
         <div class="step2-rec-subhead">
-          <strong>② ${cs.grade}학년 『${esc(cs.subjectShort)}』 추천 전략 TOP 6 (참고용)</strong>
-          <span>※ 선택·변경은 아래 도감에서 직접 클릭해 주세요</span>
+          <strong>추천 TOP 6</strong>
+          <span>아래 도감에서 클릭해 추가</span>
         </div>
-        <div class="top6-readonly-grid">
+        <div class="top6-readonly-grid compact-top6">
           ${topIndiv.map((s, idx) => {
             const isPicked = combinedSelected.includes(s.id);
             return `
               <div class="top6-ref-chip ${isPicked ? 'is-picked' : ''}">
-                <div style="display:flex;align-items:center;gap:8px;min-width:0">
-                  <span class="top6-ref-rank">${idx + 1}위</span>
-                  <div style="min-width:0">
-                    <div class="top6-ref-name">${esc(s.name)}${isPicked ? ' ✓' : ''}</div>
-                    <div class="top6-ref-meta">${s.sourceTtl === 'instruction_strategy' ? '정보활용·수업전략' : '독서전략'} · ${esc(s.shortLevel || '전학년')}</div>
-                  </div>
-                </div>
-                <button type="button" class="btn-help-pop sm" data-strat-help="${esc(s.id)}" title="전략 설명·발문 보기">?</button>
+                <span class="top6-ref-rank">${idx + 1}</span>
+                <span class="top6-ref-name">${esc(s.name)}${isPicked ? ' ✓' : ''}</span>
+                <button type="button" class="btn-help-pop sm" data-strat-help="${esc(s.id)}" title="전략 설명 보기">?</button>
               </div>`;
           }).join('')}
         </div>
@@ -1742,15 +1716,10 @@
 
     const gradeNoticeEl = document.getElementById('step3-grade-notice');
     if (gradeNoticeEl) {
-      gradeNoticeEl.innerHTML = `
-        🎓 <strong>현재 대상 학년: ${curGrade}학년 (${gradeBandOf(curGrade)}학년군)</strong> —
-        정보활용·수업전략(<strong>${instrCount}종</strong>) · 독서전략(<strong>${readCount}종</strong>) 총 <strong>${scored.length}종</strong> 중
-        적합 <strong>${suitableTotalCount}종</strong> 선택 가능 ·
-        부적합 <strong style="color:#b91c1c">${unsuitableTotalCount}종</strong>(선택 불가)
-      `;
+      gradeNoticeEl.textContent = `${curGrade}학년 적합 ${suitableTotalCount} / ${scored.length}종`;
     }
     const hideUnsuitLbl = document.getElementById('label-hide-unsuitable-grade');
-    if (hideUnsuitLbl) hideUnsuitLbl.textContent = `${curGrade}학년 적합 전략만 보기 (${suitableTotalCount}종)`;
+    if (hideUnsuitLbl) hideUnsuitLbl.textContent = `적합만 보기 (${suitableTotalCount})`;
     const hideUnsuitChk = document.getElementById('chk-hide-unsuitable-grade');
     if (hideUnsuitChk && hideUnsuitChk.checked !== !!STATE.hideUnsuitableGrade) {
       hideUnsuitChk.checked = !!STATE.hideUnsuitableGrade;
@@ -1818,17 +1787,15 @@
               </div>
               <button type="button" class="btn-help-pop sm" data-strat-help="${esc(s.id)}" title="전략 상세 안내 · 발문 보기">?</button>
             </div>
-            <div class="strat-card-title" style="margin:6px 0 6px">
+            <div class="strat-card-title" style="margin:6px 0 4px">
               ${isSelected ? `<span class="strat-order-badge">${selectedIdx + 1}</span>` : ''}
               <strong>${esc(s.name)}</strong>
             </div>
-            ${s.desc ? `<p class="strat-card-desc">${esc(s.desc)}</p>` : ''}
-            <div class="strat-card-foot">
-              ${isUnsuitable
-                ? `<span class="strat-mismatch-lock">🔒 ${esc(s.levelLabel)} 적합 (현재 ${curGrade}학년 선택 불가)</span>`
-                : `<span class="strat-toggle-label">${isSelected ? '✓ 선택됨 (클릭 시 해제)' : '+ 선택하기'}</span>`
-              }
-            </div>
+            ${s.desc ? `<p class="strat-card-desc clamp-1">${esc(s.desc)}</p>` : ''}
+            ${isUnsuitable
+              ? `<div class="strat-card-foot"><span class="strat-mismatch-lock">🔒 ${esc(s.shortLevel)} 적합</span></div>`
+              : (isSelected ? `<div class="strat-card-foot"><span class="strat-toggle-label">✓ 선택됨</span></div>` : '')
+            }
           </div>`;
       }).join('');
     }
