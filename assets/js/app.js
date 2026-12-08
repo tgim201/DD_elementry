@@ -126,6 +126,7 @@
   /* ---------------- 앱 전역 상태 (5단계 위저드) ---------------- */
   let KB = null;
   let CURRENT_STEP = 1;
+  let HAS_SELECTED_GRADE_SUBJECT = false;
   let STATE = {
     track: 'A',
     grade: 4,
@@ -311,6 +312,7 @@
       STATE.topic = `${STATE.topic} (복제)`;
       STATE.unitTitle = '';
     }
+    HAS_SELECTED_GRADE_SUBJECT = true;
     normalizeState(false);
     refreshUI();
     if (areaMissing || stdMissing) {
@@ -488,6 +490,10 @@
       panel.classList.toggle('active', +panel.getAttribute('data-step-panel') === CURRENT_STEP);
     });
 
+    if (CURRENT_STEP >= 3) {
+      HAS_SELECTED_GRADE_SUBJECT = true;
+    }
+
     if (CURRENT_STEP === 3) {
       renderInquiryStep();
     } else if (CURRENT_STEP === 4) {
@@ -522,7 +528,15 @@
     if (s1) s1.textContent = s1Text;
     if (s2) s2.textContent = s2Text;
     const hdrChip = document.getElementById('header-context-chip');
-    if (hdrChip) hdrChip.textContent = s2Text;
+    if (hdrChip) {
+      if (HAS_SELECTED_GRADE_SUBJECT) {
+        hdrChip.textContent = s2Text;
+        hdrChip.style.display = '';
+      } else {
+        hdrChip.textContent = '';
+        hdrChip.style.display = 'none';
+      }
+    }
     const homeRoleEl = document.getElementById('home-profile-role');
     if (homeRoleEl) {
       const u = Auth && Auth.getCurrentUser ? Auth.getCurrentUser() : null;
@@ -3272,9 +3286,11 @@
         if (Auth.clearAdminAuth) Auth.clearAdminAuth();
         if (global.LibraryCatalog) global.LibraryCatalog.clearCatalog();
         STATE.selectedLibraryBooks = [];
+        HAS_SELECTED_GRADE_SUBJECT = false;
         HOLDINGS_SYNC_UI.pendingPrompt = null;
         renderLibraryCatalogMatches();
         updateAuthHeaderUI();
+        updateStepperSummary();
       };
     }
 
@@ -3294,9 +3310,11 @@
         if (Auth.clearAdminAuth) Auth.clearAdminAuth();
         if (global.LibraryCatalog) global.LibraryCatalog.clearCatalog();
         STATE.selectedLibraryBooks = [];
+        HAS_SELECTED_GRADE_SUBJECT = false;
         HOLDINGS_SYNC_UI.pendingPrompt = null;
         renderLibraryCatalogMatches();
         updateAuthHeaderUI();
+        updateStepperSummary();
         showToast('로그아웃되어 초기 입장 화면으로 이동했습니다.');
       };
     }
@@ -4254,8 +4272,15 @@
     document.querySelectorAll('.grade-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const nextGrade = +btn.getAttribute('data-grade');
-        if (nextGrade === +STATE.grade) return;
+        if (nextGrade === +STATE.grade) {
+          if (!HAS_SELECTED_GRADE_SUBJECT) {
+            HAS_SELECTED_GRADE_SUBJECT = true;
+            updateStepperSummary();
+          }
+          return;
+        }
         if (!confirmDiscardCustomTextIfNeeded('학년을')) return;
+        HAS_SELECTED_GRADE_SUBJECT = true;
         STATE.grade = nextGrade;
         if (STATE.worksheetOptions) STATE.worksheetOptions._userPickedFont = false;
         if (STATE.grade <= 2 && !['korean', 'math', 'integrated'].includes(STATE.subjectKey)) {
@@ -4286,6 +4311,7 @@
       if (!btn) return;
       const newKey = btn.getAttribute('data-subj-key');
       if (newKey !== STATE.subjectKey && !confirmDiscardCustomTextIfNeeded('교과를')) return;
+      HAS_SELECTED_GRADE_SUBJECT = true;
       const targetSubj = KB.subjectByKey[newKey];
       if (targetSubj && !targetSubj.grades.includes(+STATE.grade)) {
         STATE.grade = targetSubj.grades[0];
@@ -4869,8 +4895,8 @@
     if (btnSbGuide) {
       btnSbGuide.addEventListener('click', () => {
         toggleSidebar(false);
-        const guideBtn = document.getElementById('btn-open-guide');
-        if (guideBtn) guideBtn.click();
+        const gm = document.getElementById('guide-modal');
+        if (gm) gm.classList.add('open');
       });
     }
     if (sidebarEl) {
@@ -5824,10 +5850,10 @@
       showToast('Markdown(.md) 파일이 다운로드되었습니다.');
     });
 
-    // 가이드 모달
+    // 가이드 모달 (좌측 사이드바 '사용 안내' 아이콘에서 열림)
     const guideModal = document.getElementById('guide-modal');
-    document.getElementById('btn-open-guide').onclick = () => guideModal.classList.add('open');
-    document.getElementById('btn-close-guide').onclick = () => guideModal.classList.remove('open');
+    const closeGuideBtn = document.getElementById('btn-close-guide');
+    if (closeGuideBtn && guideModal) closeGuideBtn.onclick = () => guideModal.classList.remove('open');
 
     initAuthAndStorage();
   }
