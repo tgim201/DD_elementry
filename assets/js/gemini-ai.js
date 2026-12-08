@@ -181,6 +181,7 @@ ${extraRequest ? `- 교사 추가 요청사항: ${extraRequest}` : ''}
 - 대상 학년: 초등학교 ${plan.grade}학년 (${plan.gradeBand}학년군)
 - 학년별 읽기 텍스트 분량 지침: ${spec.aiPromptGuide || ''}
 - 교과 및 영역: ${plan.subjectName} (${plan.areaName})
+- 함양 교과 핵심역량: ${(plan.competencies || []).map(c => (global.Util && global.Util.competencyName ? global.Util.competencyName(c) : String(c || ''))).filter(Boolean).join(', ') || '이 교과의 핵심역량 정보가 없습니다'}
 ${plan.subjectStandard ? `- 교과 성취기준: ${plan.subjectStandard.code} ${plan.subjectStandard.text}\n` : ''}${plan.libraryStandard ? `- 2022 도서관과 정보생활 성취기준: ${plan.libraryStandard.code} ${plan.libraryStandard.text}\n` : ''}- 수업 주제: ${plan.topic}
 - 핵심 개념 렌즈: ${(plan.conceptualFrame.macroConcepts || []).join(', ')}
 - 선택된 수업 전략: ${stratNames}

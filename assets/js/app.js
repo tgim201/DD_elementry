@@ -6,7 +6,7 @@
  * ===================================================================== */
 (function (global) {
   'use strict';
-  const { esc, uniq, uid } = global.Util;
+  const { esc, uniq, uid, competencyName, competencyDesc, normalizeCompetencies } = global.Util;
   const { gradeBandOf } = global.Ontology;
   const { recommendKDC, recommendSubjectStandards, searchSubjectStandards, suggestBetterAreaForTopic, recommendLibraryStandards, suggestConceptualFrame, scoreStrategies, recommendStrategySet, buildStep2TailoredRecommendations, STRATEGY_PRESETS } = global.Recommender;
   const { TEXT_GENRES, generateReadingText, generateLessonPlan } = global.Generators;
@@ -1160,43 +1160,251 @@
   }
 
   /* =====================================================================
+   *  학교도서관 장서 계정 동기화 상태 관리 & 교과 핵심역량 관리자 수정 반영
+   * ===================================================================== */
+  const HOLDINGS_SYNC_UI = {
+    busy: false,
+    progressText: '',
+    pendingPrompt: null, // { type: 'upload_local', record } | { type: 'conflict', localRecord, remoteMeta, newerSide } | { type: 'delete_choice' }
+  };
+  let COMPETENCY_OVERRIDES = {};
+
+  function applyCompetencyOverridesToKB(overridesMap) {
+    COMPETENCY_OVERRIDES = (overridesMap && typeof overridesMap === 'object') ? { ...overridesMap } : {};
+    if (!KB) return;
+    (KB.subjects || []).forEach(subj => {
+      const ov = COMPETENCY_OVERRIDES[subj.key];
+      if (ov && Array.isArray(ov.competencies)) {
+        subj.competencies = normalizeCompetencies(ov.competencies);
+        subj.competencyOverrideMeta = { updatedAt: ov.updatedAt || '', updatedBy: ov.updatedBy || '관리자' };
+      } else {
+        subj.competencies = normalizeCompetencies(subj.defaultCompetencies || []);
+        subj.competencyOverrideMeta = null;
+      }
+    });
+    if (KB.library) {
+      const libOv = COMPETENCY_OVERRIDES.library;
+      if (libOv && Array.isArray(libOv.competencies)) {
+        KB.library.competencies = normalizeCompetencies(libOv.competencies);
+        KB.library.competencyOverrideMeta = { updatedAt: libOv.updatedAt || '', updatedBy: libOv.updatedBy || '관리자' };
+      } else {
+        KB.library.competencies = normalizeCompetencies(KB.library.defaultCompetencies || []);
+        KB.library.competencyOverrideMeta = null;
+      }
+    }
+  }
+
+  function renderLibrarySyncBoxHtml(summary) {
+    const user = Auth && Auth.getCurrentUser ? Auth.getCurrentUser() : null;
+    const isMember = Boolean(user && !user.isGuest);
+    const parts = [];
+
+    if (HOLDINGS_SYNC_UI.busy) {
+      parts.push(`
+        <div class="lib-sync-prompt-box">
+          ⏳ <strong>${esc(HOLDINGS_SYNC_UI.progressText || '장서 목록을 동기화하는 중입니다...')}</strong>
+        </div>`);
+    }
+
+    if (!isMember) {
+      parts.push(`
+        <div class="lib-guest-hint">
+          💻 <strong>비회원 모드</strong> — 올리신 장서는 이 기기에만 저장됩니다. <strong>개인 회원으로 로그인하면 다른 컴퓨터에서도 같은 장서를 바로 쓸 수 있어요.</strong>
+        </div>`);
+    }
+
+    const p = HOLDINGS_SYNC_UI.pendingPrompt;
+    if (p && p.type === 'upload_local' && isMember) {
+      const rec = p.record || {};
+      parts.push(`
+        <div class="lib-sync-prompt-box">
+          <div>☁️ 이 기기에만 저장된 장서 <strong>${esc(rec.fileName || '')} (${(+rec.totalBooks || 0).toLocaleString()}권)</strong>가 있습니다. 내 계정에 저장해 다른 컴퓨터에서도 쓸까요?</div>
+          <div class="lib-sync-actions">
+            <button type="button" class="btn-primary btn-xs" data-lib-sync-action="upload_local">☁️ 내 계정에 저장</button>
+            <button type="button" class="btn-secondary btn-xs" data-lib-sync-action="dismiss_prompt">이 기기만 유지</button>
+          </div>
+        </div>`);
+    } else if (p && p.type === 'conflict' && isMember) {
+      const loc = p.localRecord || {};
+      const rem = p.remoteMeta || {};
+      const remNewer = p.newerSide === 'remote';
+      parts.push(`
+        <div class="lib-sync-prompt-box warn">
+          <div><strong>⚠️ 이 기기의 장서와 계정에 저장된 장서가 서로 다릅니다.</strong> 덮어쓰지 않고 대기 중이니 사용할 쪽을 선택해 주세요.</div>
+          <div class="lib-conflict-grid">
+            <div class="lib-conflict-col">
+              <div><strong>☁️ 내 계정(서버) 장서</strong> ${remNewer ? '<span class="lib-sync-badge synced">더 최근</span>' : ''}</div>
+              <div>파일명: <strong>${esc(rem.fileName || '')}</strong></div>
+              <div>권수: <strong>${(+rem.totalBooks || 0).toLocaleString()}권</strong> · 올린 날: ${esc(rem.uploadedAt || '기록 없음')}</div>
+              <button type="button" class="btn-primary btn-xs" data-lib-sync-action="use_remote">☁️ 계정 장서 불러오기</button>
+            </div>
+            <div class="lib-conflict-col">
+              <div><strong>💻 이 기기 장서</strong> ${!remNewer ? '<span class="lib-sync-badge local_only">더 최근</span>' : ''}</div>
+              <div>파일명: <strong>${esc(loc.fileName || '')}</strong></div>
+              <div>권수: <strong>${(+loc.totalBooks || 0).toLocaleString()}권</strong> · 올린 날: ${esc(loc.uploadedAt || '기록 없음')}</div>
+              <button type="button" class="btn-secondary btn-xs" data-lib-sync-action="use_local">💻 이 기기 장서로 계정에 저장</button>
+            </div>
+          </div>
+        </div>`);
+    } else if (p && p.type === 'delete_choice' && isMember) {
+      parts.push(`
+        <div class="lib-sync-prompt-box danger">
+          <div><strong>🗑️ 장서 지우기 범위를 선택해 주세요.</strong></div>
+          <div style="font-size:12.5px;color:#7f1d1d;margin-top:3px">이 기기에서만 지우면 다른 컴퓨터와 계정에는 장서가 유지되며, 모두 지우면 계정에서도 삭제됩니다.</div>
+          <div class="lib-sync-actions">
+            <button type="button" class="btn-secondary btn-xs" data-lib-sync-action="delete_local">💻 이 기기에서만 지우기</button>
+            <button type="button" class="btn-secondary btn-xs" style="color:#b91c1c;border-color:#fca5a5" data-lib-sync-action="delete_both">🗑️ 이 기기와 계정에서 모두 지우기</button>
+            <button type="button" class="btn-secondary btn-xs" data-lib-sync-action="dismiss_prompt">취소</button>
+          </div>
+        </div>`);
+    }
+
+    if (summary && summary.loaded) {
+      const statusMeta = {
+        synced: { cls: 'synced', label: '☁️ 계정에 저장됨' },
+        local_only: { cls: 'local_only', label: '💻 이 기기에만 있음' },
+        syncing: { cls: 'syncing', label: '⏳ 동기화 중...' },
+        failed: { cls: 'failed', label: '⚠️ 동기화 실패' },
+        conflict: { cls: 'conflict', label: '🔀 기기·계정 선택 필요' },
+      }[summary.syncStatus || 'local_only'] || { cls: 'local_only', label: '💻 이 기기에만 있음' };
+
+      parts.push(`
+        <div class="lib-sync-status-card">
+          <div class="lib-sync-meta-row">
+            <div>
+              <strong>${esc(summary.fileName)}</strong>
+              <span style="color:#475569">(${esc(summary.encoding || 'UTF-8')})</span>
+              — 총 <strong>${summary.totalBooks.toLocaleString()}권</strong>
+            </div>
+            <span class="lib-sync-badge ${statusMeta.cls}">${statusMeta.label}</span>
+          </div>
+          <div class="lib-sync-meta-row" style="font-size:12px;color:#64748b">
+            <span>올린 날짜: <strong>${esc(summary.uploadedAt || '방금 올림')}</strong>${summary.ignoredPiiCols && summary.ignoredPiiCols.length ? ` · 🔒 개인정보 의심 열 ${summary.ignoredPiiCols.length}개 자동 제외됨` : ''}</span>
+            ${isMember && summary.syncStatus === 'local_only' && !(p && p.type === 'upload_local') ? `<button type="button" class="btn-secondary btn-xs" data-lib-sync-action="upload_local">☁️ 계정에 저장</button>` : ''}
+            ${isMember && summary.syncStatus === 'failed' ? `<button type="button" class="btn-secondary btn-xs" data-lib-sync-action="retry_sync">🔄 다시 동기화</button>` : ''}
+          </div>
+          ${summary.syncError ? `<div style="font-size:12px;color:#b91c1c">⚠️ ${esc(summary.syncError)}</div>` : ''}
+        </div>`);
+    } else if (summary && summary.syncError) {
+      parts.push(`<div class="lib-sync-prompt-box warn">⚠️ ${esc(summary.syncError)}</div>`);
+    }
+
+    return parts.join('');
+  }
+
+  async function syncHoldingsForSession(options) {
+    const opts = options || {};
+    if (!global.LibraryCatalog || !Auth || typeof Auth.syncMemberHoldings !== 'function') return;
+    if (HOLDINGS_SYNC_UI.busy) return;
+    HOLDINGS_SYNC_UI.busy = true;
+    HOLDINGS_SYNC_UI.progressText = '계정에 저장된 학교도서관 장서를 확인하는 중...';
+    renderLibraryCatalogMatches();
+
+    try {
+      const res = await Auth.syncMemberHoldings((done, total) => {
+        HOLDINGS_SYNC_UI.progressText = `계정 장서를 불러오는 중... (${done}/${total} 조각)`;
+        renderLibraryCatalogMatches();
+      });
+
+      HOLDINGS_SYNC_UI.busy = false;
+      HOLDINGS_SYNC_UI.progressText = '';
+
+      if (res.status === 'none') {
+        global.LibraryCatalog.clearCatalog();
+        STATE.selectedLibraryBooks = [];
+        HOLDINGS_SYNC_UI.pendingPrompt = null;
+      } else if (res.status === 'guest_local') {
+        global.LibraryCatalog.loadFromCompactRecord(res.record, { syncStatus: 'local_only', syncError: '' });
+        HOLDINGS_SYNC_UI.pendingPrompt = null;
+      } else if (res.status === 'synced') {
+        global.LibraryCatalog.loadFromCompactRecord(res.record, { syncStatus: 'synced', syncError: '' });
+        HOLDINGS_SYNC_UI.pendingPrompt = null;
+      } else if (res.status === 'loaded_remote') {
+        global.LibraryCatalog.loadFromCompactRecord(res.record, { syncStatus: 'synced', syncError: '' });
+        STATE.selectedLibraryBooks = [];
+        HOLDINGS_SYNC_UI.pendingPrompt = null;
+        if (!opts.silent && res.message) showToast(`📚 ${res.message}`);
+      } else if (res.status === 'local_only_prompt') {
+        global.LibraryCatalog.loadFromCompactRecord(res.record, { syncStatus: res.record.syncStatus || 'local_only', syncError: res.record.syncError || '' });
+        HOLDINGS_SYNC_UI.pendingPrompt = { type: 'upload_local', record: res.record };
+        if (!opts.silent) {
+          showToast('💻 이 기기에만 저장된 장서가 있습니다. 장서 화면에서 계정에 저장할 수 있어요.');
+        }
+      } else if (res.status === 'conflict') {
+        global.LibraryCatalog.loadFromCompactRecord(res.record, { syncStatus: 'conflict', syncError: '', remoteMeta: res.remoteMeta });
+        HOLDINGS_SYNC_UI.pendingPrompt = {
+          type: 'conflict',
+          localRecord: res.record,
+          remoteMeta: res.remoteMeta,
+          newerSide: res.newerSide,
+        };
+        if (!opts.silent) {
+          showToast('⚠️ 이 기기와 계정의 장서가 서로 다릅니다. 학교도서관 장서 화면에서 사용할 쪽을 선택해 주세요.');
+        }
+      } else if (res.status === 'offline_local') {
+        global.LibraryCatalog.loadFromCompactRecord(res.record, { syncStatus: 'failed', syncError: res.message || '' });
+        HOLDINGS_SYNC_UI.pendingPrompt = null;
+      } else if (res.status === 'offline_empty') {
+        global.LibraryCatalog.clearCatalog();
+        global.LibraryCatalog.setSyncMeta({ syncStatus: 'failed', syncError: res.message || '' });
+        HOLDINGS_SYNC_UI.pendingPrompt = null;
+      }
+
+      renderLibraryCatalogMatches();
+      regenerateAll();
+    } catch (err) {
+      HOLDINGS_SYNC_UI.busy = false;
+      HOLDINGS_SYNC_UI.progressText = '';
+      global.LibraryCatalog.setSyncMeta({ syncStatus: 'failed', syncError: (err && err.message) || '동기화 중 오류가 발생했습니다.' });
+      renderLibraryCatalogMatches();
+    }
+  }
+
+  /* =====================================================================
    *  Prompt 6-3: 학교도서관 장서 목록 CSV 열 연결 & 소장 도서 매칭 렌더러
    *  - Step 2 카드 및 상단 헤더/5단계 모달(#lib-catalog-modal) 동시 동기화
    * ===================================================================== */
   function renderLibraryCatalogInto(prefix, customQuery) {
+    const syncBox = document.getElementById(`${prefix}lib-catalog-sync-box`);
     const statusEl = document.getElementById(`${prefix}lib-catalog-status`);
     const mapBox = document.getElementById(`${prefix}lib-catalog-mapping-box`);
     const matchBox = document.getElementById(`${prefix}lib-catalog-matches-box`);
     const clearBtn = document.getElementById(prefix ? 'btn-modal-clear-lib-catalog' : 'btn-clear-lib-catalog');
+    const resyncBtn = prefix ? document.getElementById('btn-modal-resync-lib-catalog') : null;
+    const uploadLbl = prefix ? document.getElementById('modal-lib-upload-label') : null;
     const searchRow = prefix ? document.getElementById('modal-lib-search-row') : null;
     if (!global.LibraryCatalog || !matchBox) return;
 
     const summary = global.LibraryCatalog.getSummary();
+    const user = Auth && Auth.getCurrentUser ? Auth.getCurrentUser() : null;
+    const isMember = Boolean(user && !user.isGuest);
+
     if (clearBtn) clearBtn.style.display = summary.loaded ? 'inline-flex' : 'none';
+    if (resyncBtn) resyncBtn.style.display = isMember ? 'inline-flex' : 'none';
+    if (uploadLbl) uploadLbl.textContent = summary.loaded ? '📂 장서 새로 올리기(교체)' : '📂 장서 파일 올리기 (.csv)';
     if (searchRow) searchRow.style.display = summary.loaded ? 'block' : 'none';
+    if (syncBox) syncBox.innerHTML = renderLibrarySyncBoxHtml(summary);
+    if (statusEl) statusEl.innerHTML = '';
 
     if (!summary.loaded) {
-      if (statusEl) statusEl.innerHTML = '';
       if (mapBox) { mapBox.style.display = 'none'; mapBox.innerHTML = ''; }
       matchBox.innerHTML = prefix
-        ? `<div class="lib-no-match-box">📂 위 <strong>[파일 선택]</strong>에서 학교도서관 장서 목록 <strong>CSV 파일</strong>을 올리면, 현재 수업 주제에 맞는 소장 도서와 청구기호를 자동으로 찾아 드립니다.</div>`
+        ? `<div class="lib-no-match-box">📂 위 <strong>[장서 파일 올리기]</strong>에서 학교도서관 장서 목록 <strong>CSV 파일</strong>을 올리면, 현재 수업 주제에 맞는 소장 도서와 청구기호를 자동으로 찾아 드립니다.</div>`
         : '';
       return;
     }
 
-    if (statusEl) {
-      const piiNote = summary.ignoredPiiCols.length
-        ? ` · 🔒 개인정보 의심 열 ${summary.ignoredPiiCols.length}개 자동 제외됨`
-        : '';
-      statusEl.innerHTML = `✅ <strong>${esc(summary.fileName)}</strong> (${esc(summary.encoding)}) — 총 <strong>${summary.totalBooks.toLocaleString()}권</strong> 로드 완료${piiNote}`;
-    }
-
     if (mapBox) {
-      mapBox.style.display = 'block';
-      mapBox.innerHTML = `
-        <div class="lib-map-head"><strong>열 연결 확인</strong> (자동 추정됨 · 필요 시 수정 가능)</div>
-        ${global.LibraryCatalog.renderMappingControlsHtml()}
-      `;
+      if (summary.headers && summary.headers.length) {
+        mapBox.style.display = 'block';
+        mapBox.innerHTML = `
+          <div class="lib-map-head"><strong>열 연결 확인</strong> (자동 추정됨 · 필요 시 수정 가능)</div>
+          ${global.LibraryCatalog.renderMappingControlsHtml()}
+        `;
+      } else {
+        mapBox.style.display = 'none';
+        mapBox.innerHTML = '';
+      }
     }
 
     const subj = KB && KB.subjectByKey ? KB.subjectByKey[STATE.subjectKey] : null;
@@ -1922,7 +2130,14 @@
             </tr>
             <tr>
               <th>${plan.track === 'C' ? '도서관과 정보생활<br>교과 역량' : `${esc(plan.subjectShort)} 교과 핵심역량`}</th>
-              <td colspan="3">${plan.competencies.map(c => `<span class="doc-tag">${esc(c)}</span>`).join(' ')}</td>
+              <td colspan="3">${(plan.competencies && plan.competencies.length)
+                ? plan.competencies.map(c => {
+                    const nm = competencyName(c);
+                    const ds = competencyDesc(c);
+                    return nm ? `<span class="doc-tag" ${ds ? `title="${esc(ds)}"` : ''}>${esc(nm)}</span>` : '';
+                  }).join(' ')
+                : `<span style="color:#64748b;font-size:13px">이 교과의 핵심역량 정보가 없습니다</span>`
+              }</td>
             </tr>
           </tbody>
         </table>
@@ -3003,7 +3218,11 @@
         const role = document.getElementById('gate-guest-role').value;
         const name = document.getElementById('gate-guest-name').value;
         await Auth.enterAsGuest({ inviteCode: code, role, name });
+        if (global.LibraryCatalog) global.LibraryCatalog.clearCatalog();
+        STATE.selectedLibraryBooks = [];
+        HOLDINGS_SYNC_UI.pendingPrompt = null;
         await updateAuthHeaderUI();
+        await syncHoldingsForSession({ silent: true });
         applyRolePriorityOnEntry(true);
         showToast('🔑 인증코드 확인 완료! 선생님 맞춤형 활용 안내를 확인해 보세요.');
       } catch (err) {
@@ -3050,6 +3269,11 @@
     if (guestExitBtn) {
       guestExitBtn.onclick = () => {
         Auth.logoutTeacher();
+        if (Auth.clearAdminAuth) Auth.clearAdminAuth();
+        if (global.LibraryCatalog) global.LibraryCatalog.clearCatalog();
+        STATE.selectedLibraryBooks = [];
+        HOLDINGS_SYNC_UI.pendingPrompt = null;
+        renderLibraryCatalogMatches();
         updateAuthHeaderUI();
       };
     }
@@ -3067,6 +3291,11 @@
     if (logoutBtn) {
       logoutBtn.onclick = () => {
         Auth.logoutTeacher();
+        if (Auth.clearAdminAuth) Auth.clearAdminAuth();
+        if (global.LibraryCatalog) global.LibraryCatalog.clearCatalog();
+        STATE.selectedLibraryBooks = [];
+        HOLDINGS_SYNC_UI.pendingPrompt = null;
+        renderLibraryCatalogMatches();
         updateAuthHeaderUI();
         showToast('로그아웃되어 초기 입장 화면으로 이동했습니다.');
       };
@@ -3107,13 +3336,18 @@
         const pw = document.getElementById('login-password').value;
         const user = await Auth.loginTeacher(userId, pw);
         authModal.classList.remove('open');
+        if (global.LibraryCatalog) global.LibraryCatalog.clearCatalog();
+        STATE.selectedLibraryBooks = [];
+        HOLDINGS_SYNC_UI.pendingPrompt = null;
         await updateAuthHeaderUI();
         if (pendingSaveAfterAuth) {
           pendingSaveAfterAuth = false;
           await handleSaveCurrentLesson();
+          await syncHoldingsForSession({ silent: false });
         } else {
           applyRolePriorityOnEntry(true);
           showToast(`🎉 환영합니다, ${user.name} 선생님! 이제 내 수업 자료함을 이용하실 수 있습니다.`);
+          await syncHoldingsForSession({ silent: false });
         }
       } catch (err) {
         errEl.textContent = '⚠️ ' + err.message;
@@ -3143,13 +3377,18 @@
             school: document.getElementById('reg-school').value,
           });
           authModal.classList.remove('open');
+          if (global.LibraryCatalog) global.LibraryCatalog.clearCatalog();
+          STATE.selectedLibraryBooks = [];
+          HOLDINGS_SYNC_UI.pendingPrompt = null;
           await updateAuthHeaderUI();
           if (pendingSaveAfterAuth) {
             pendingSaveAfterAuth = false;
             await handleSaveCurrentLesson();
+            await syncHoldingsForSession({ silent: false });
           } else {
             applyRolePriorityOnEntry(true);
             showToast(`🎉 인증코드 확인 완료! ${user.name} 선생님 계정으로 로그인되었습니다.`);
+            await syncHoldingsForSession({ silent: false });
           }
         } catch (err) {
           errEl.textContent = '⚠️ ' + err.message;
@@ -3164,11 +3403,11 @@
         const pass = document.getElementById('admin-pass-input').value;
         const msgEl = document.getElementById('admin-status-msg');
         const mgr = document.getElementById('admin-code-manager');
-        const expected = (global.ADMIN_CONFIG && global.ADMIN_CONFIG.adminPasscode) || 'admin2026';
-        if (pass === expected) {
+        if (Auth && Auth.verifyAdminPasscode ? Auth.verifyAdminPasscode(pass) : (pass === ((global.ADMIN_CONFIG && global.ADMIN_CONFIG.adminPasscode) || 'admin2026'))) {
           msgEl.textContent = '';
           mgr.style.display = 'block';
           await renderAdminCodeChips();
+          showToast('🔓 관리자 인증 완료 — 2단계 핵심역량 팝업에서도 역량 편집이 활성화됩니다.');
         } else {
           mgr.style.display = 'none';
           msgEl.textContent = '⚠️ 관리자 비밀번호가 올바르지 않습니다.';
@@ -3592,25 +3831,48 @@
           </ul>
         `,
       },
-      step2_core_idea: {
-        tag: `💡 ${subj ? subj.name : ''} · 단원 교육과정 정보`,
-        title: `${area ? area.name : '단원'} 영역 핵심 아이디어 및 교과 핵심역량`,
-        html: `
-          <div class="help-pop-section">
-            <h4>📌 단원 핵심 아이디어 (Big Idea)</h4>
-            <ul class="help-pop-list">
-              ${(area && area.coreIdeas ? area.coreIdeas : []).map(ci => `<li>${esc(ci.text)}</li>`).join('')}
-            </ul>
-          </div>
-          <div class="help-pop-section">
-            <h4>🏆 ${subj ? esc(subj.name) : '교과'} 공식 교과 핵심역량</h4>
-            <div class="help-pop-badges">
-              ${(subj && subj.competencies ? subj.competencies : []).map(c => `<span class="help-pop-badge">${esc(c)}</span>`).join('')}
+      step2_core_idea: (() => {
+        const isLibOnly = STATE.track === 'C';
+        const targetKey = isLibOnly ? 'library' : (subj ? subj.key : 'korean');
+        const targetName = isLibOnly ? '도서관과 정보생활' : (subj ? subj.name : '교과');
+        const compList = normalizeCompetencies(
+          isLibOnly
+            ? (KB && KB.library ? KB.library.competencies : [])
+            : (subj ? subj.competencies : [])
+        );
+        const isOverridden = Boolean(COMPETENCY_OVERRIDES && COMPETENCY_OVERRIDES[targetKey]);
+        const isAdmin = Boolean(Auth && Auth.isAdminAuthenticated && Auth.isAdminAuthenticated());
+        const compHtml = compList.length
+          ? `<div class="comp-card-list">
+              ${compList.map(c => `
+                <div class="comp-card-item">
+                  <div class="comp-card-name">${esc(competencyName(c))}</div>
+                  ${competencyDesc(c) ? `<div class="comp-card-desc">${esc(competencyDesc(c))}</div>` : ''}
+                </div>`).join('')}
+            </div>`
+          : `<div class="comp-empty-notice">이 교과의 핵심역량 정보가 없습니다</div>`;
+        return {
+          tag: `💡 ${targetName} · 단원 교육과정 정보`,
+          title: `${isLibOnly ? '도서관과 정보생활' : (area ? area.name : '단원')} 핵심 아이디어 및 교과 핵심역량`,
+          html: `
+            ${!isLibOnly ? `
+            <div class="help-pop-section">
+              <h4>📌 단원 핵심 아이디어 (Big Idea)</h4>
+              <ul class="help-pop-list">
+                ${(area && area.coreIdeas ? area.coreIdeas : []).map(ci => `<li>${esc(ci.text)}</li>`).join('')}
+              </ul>
+            </div>` : ''}
+            <div class="help-pop-section" id="comp-popup-section" data-comp-subject-key="${esc(targetKey)}">
+              <div class="comp-head-bar">
+                <h4 style="margin:0">🏆 ${esc(targetName)} 공식 교과 핵심역량 ${isOverridden ? '<span class="lib-sync-badge local_only">관리자 수정값 적용 중</span>' : ''}</h4>
+                ${isAdmin ? `<button type="button" class="btn-secondary btn-xs" id="btn-open-comp-editor" data-comp-key="${esc(targetKey)}">✏️ 역량 고치기</button>` : ''}
+              </div>
+              <div id="comp-popup-content">${compHtml}</div>
+              <p style="font-size:12.5px;color:#64748b;margin-top:8px">* 5단계 최종 지도안과 내보내기 문서(한글/워드·MD·AI 프롬프트)에 위 핵심역량이 동일하게 반영됩니다.</p>
             </div>
-            <p style="font-size:12.5px;color:#475569;margin-top:8px">* 4단계 최종 지도안에는 위 공식 교과 핵심역량만 정확히 표기됩니다.</p>
-          </div>
-        `,
-      },
+          `,
+        };
+      })(),
       step2_subj_std: {
         tag: '📘 교과 성취기준 안내',
         title: '2022 개정 교과 성취기준 선택',
@@ -4228,7 +4490,45 @@
       showToast('📂 제안된 단원 영역과 성취기준으로 변경했습니다.');
     });
 
-    // Prompt 6-3: 학교도서관 장서 CSV 파일 업로드 · 열 연결 · 도서 체크 · 삭제 (Step 2 + 상단/5단계 모달 공용)
+    // Prompt 6-3 + 계정 연동: 학교도서관 장서 CSV 업로드(교체) · 열 연결 · 동기화 · 삭제
+    const persistCurrentLibraryCatalog = async (toastPrefix) => {
+      if (!global.LibraryCatalog || !Auth || typeof Auth.saveMemberHoldings !== 'function') return;
+      const compact = global.LibraryCatalog.exportCompactRecord();
+      const user = Auth.getCurrentUser();
+      const isMember = Boolean(user && !user.isGuest);
+
+      HOLDINGS_SYNC_UI.busy = true;
+      HOLDINGS_SYNC_UI.pendingPrompt = null;
+      HOLDINGS_SYNC_UI.progressText = isMember ? '장서를 내 계정에 저장하는 중...' : '이 기기에 저장하는 중...';
+      global.LibraryCatalog.setSyncMeta({ syncStatus: 'syncing', syncError: '' });
+      renderLibraryCatalogMatches();
+
+      const res = await Auth.saveMemberHoldings(compact, (done, total) => {
+        HOLDINGS_SYNC_UI.progressText = `계정에 저장 중... (${done}/${total} 조각)`;
+        renderLibraryCatalogMatches();
+      });
+
+      HOLDINGS_SYNC_UI.busy = false;
+      HOLDINGS_SYNC_UI.progressText = '';
+      global.LibraryCatalog.setSyncMeta({
+        syncStatus: res.syncStatus,
+        syncError: res.syncError || '',
+        uploadedAt: res.record.uploadedAt,
+        uploadedAtMs: res.record.uploadedAtMs,
+        fingerprint: res.record.fingerprint,
+      });
+      renderLibraryCatalogMatches();
+      regenerateAll();
+
+      if (res.syncStatus === 'synced') {
+        showToast(`☁️ ${toastPrefix || '장서'} ${compact.totalBooks.toLocaleString()}권이 내 계정에 저장되었습니다 (다른 컴퓨터에서도 자동 연동).`);
+      } else if (res.syncStatus === 'failed') {
+        showToast(`⚠️ ${res.syncError || '이 기기에만 저장되었습니다.'}`);
+      } else {
+        showToast(`💻 ${toastPrefix || '장서'} ${compact.totalBooks.toLocaleString()}권을 이 기기에 저장했습니다. (로그인 시 다른 컴퓨터에서도 사용 가능)`);
+      }
+    };
+
     const handleLibFileLoad = async file => {
       if (!file || !global.LibraryCatalog) return;
       try {
@@ -4236,12 +4536,14 @@
         STATE.selectedLibraryBooks = [];
         renderLibraryCatalogMatches();
         regenerateAll();
-        showToast(`📚 장서 목록 ${info.totalBooks.toLocaleString()}권을 브라우저에 불러왔습니다 (${info.encoding}).`);
+        await persistCurrentLibraryCatalog(`장서(${info.encoding})`);
       } catch (err) {
+        HOLDINGS_SYNC_UI.busy = false;
+        HOLDINGS_SYNC_UI.progressText = '';
         showToast(`⚠️ CSV 파일을 읽지 못했습니다: ${err.message || err}`);
       }
     };
-    const handleLibMappingChange = e => {
+    const handleLibMappingChange = async e => {
       const sel = e.target.closest('.lib-map-select');
       if (!sel || !global.LibraryCatalog) return;
       const key = sel.getAttribute('data-map-key');
@@ -4250,6 +4552,7 @@
       STATE.selectedLibraryBooks = [];
       renderLibraryCatalogMatches();
       regenerateAll();
+      await persistCurrentLibraryCatalog('열 연결 수정 장서');
     };
     const handleLibBookCheck = (e, customQuery) => {
       const chk = e.target.closest('.chk-lib-book');
@@ -4275,8 +4578,19 @@
       renderLibraryCatalogMatches();
       regenerateAll();
     };
-    const handleLibClear = () => {
+    const executeLibDelete = async scope => {
       if (!global.LibraryCatalog) return;
+      const msg = scope === 'both'
+        ? '이 기기와 내 계정(클라우드)에 저장된 학교도서관 장서 목록을 모두 지울까요?\n(다른 컴퓨터에서도 사라집니다.)'
+        : '이 기기에 저장된 학교도서관 장서 목록을 지울까요?';
+      if (!global.confirm(msg)) return;
+      HOLDINGS_SYNC_UI.busy = true;
+      HOLDINGS_SYNC_UI.pendingPrompt = null;
+      HOLDINGS_SYNC_UI.progressText = scope === 'both' ? '이 기기와 계정에서 장서를 지우는 중...' : '이 기기에서 장서를 지우는 중...';
+      renderLibraryCatalogMatches();
+      const delRes = (Auth && Auth.deleteMemberHoldings) ? await Auth.deleteMemberHoldings(scope) : { ok: true };
+      HOLDINGS_SYNC_UI.busy = false;
+      HOLDINGS_SYNC_UI.progressText = '';
       global.LibraryCatalog.clearCatalog();
       STATE.selectedLibraryBooks = [];
       const f1 = document.getElementById('lib-catalog-file-input');
@@ -4285,12 +4599,34 @@
       if (f2) f2.value = '';
       renderLibraryCatalogMatches();
       regenerateAll();
-      showToast('🗑️ 업로드된 학교도서관 장서 목록을 지웠습니다.');
+      if (scope === 'both' && delRes && !delRes.ok) {
+        showToast(`⚠️ 이 기기에서는 지웠지만 계정 삭제에 실패했습니다: ${delRes.error || ''}`);
+      } else {
+        showToast(scope === 'both' ? '🗑️ 이 기기와 계정에서 장서 목록을 모두 지웠습니다.' : '🗑️ 이 기기에서 장서 목록을 지웠습니다.');
+      }
+    };
+    const handleLibClear = async () => {
+      if (!global.LibraryCatalog) return;
+      const user = Auth && Auth.getCurrentUser ? Auth.getCurrentUser() : null;
+      const isMember = Boolean(user && !user.isGuest);
+      if (!isMember) {
+        await executeLibDelete('local');
+        return;
+      }
+      // 로그인 회원은 이 기기만 / 계정 포함 모두 지우기 선택 UI 표시
+      HOLDINGS_SYNC_UI.pendingPrompt = { type: 'delete_choice' };
+      renderLibraryCatalogMatches();
     };
 
     ['lib-catalog-file-input', 'modal-lib-catalog-file-input'].forEach(id => {
       const inp = document.getElementById(id);
-      if (inp) inp.addEventListener('change', e => handleLibFileLoad(e.target.files && e.target.files[0]));
+      if (inp) {
+        inp.addEventListener('change', e => {
+          const f = e.target.files && e.target.files[0];
+          if (f) handleLibFileLoad(f);
+          e.target.value = '';
+        });
+      }
     });
     ['lib-catalog-mapping-box', 'modal-lib-catalog-mapping-box'].forEach(id => {
       const box = document.getElementById(id);
@@ -4315,6 +4651,188 @@
       const btn = document.getElementById(id);
       if (btn) btn.addEventListener('click', handleLibClear);
     });
+    const resyncLibBtn = document.getElementById('btn-modal-resync-lib-catalog');
+    if (resyncLibBtn) {
+      resyncLibBtn.addEventListener('click', () => syncHoldingsForSession({ silent: false }));
+    }
+
+    // 장서 동기화 액션 버튼 (계정 저장 · 충돌 선택 · 삭제 범위 선택 · 재동기화)
+    document.body.addEventListener('click', async e => {
+      const actBtn = e.target.closest('[data-lib-sync-action]');
+      if (!actBtn) return;
+      const action = actBtn.getAttribute('data-lib-sync-action');
+      if (action === 'dismiss_prompt') {
+        HOLDINGS_SYNC_UI.pendingPrompt = null;
+        renderLibraryCatalogMatches();
+      } else if (action === 'upload_local' || action === 'use_local' || action === 'retry_sync') {
+        await persistCurrentLibraryCatalog('장서');
+      } else if (action === 'use_remote') {
+        const user = Auth && Auth.getCurrentUser ? Auth.getCurrentUser() : null;
+        const p = HOLDINGS_SYNC_UI.pendingPrompt;
+        if (!user || user.isGuest || !p || !p.remoteMeta) return;
+        HOLDINGS_SYNC_UI.busy = true;
+        HOLDINGS_SYNC_UI.progressText = '계정 장서를 불러오는 중...';
+        renderLibraryCatalogMatches();
+        try {
+          const downloaded = await Auth.downloadRemoteHoldings(user.userId, p.remoteMeta, (done, total) => {
+            HOLDINGS_SYNC_UI.progressText = `계정 장서를 불러오는 중... (${done}/${total} 조각)`;
+            renderLibraryCatalogMatches();
+          });
+          if (downloaded) {
+            await Auth.saveLocalHoldings(downloaded, user);
+            global.LibraryCatalog.loadFromCompactRecord(downloaded, { syncStatus: 'synced', syncError: '' });
+            STATE.selectedLibraryBooks = [];
+            HOLDINGS_SYNC_UI.pendingPrompt = null;
+            showToast(`☁️ 장서 ${downloaded.totalBooks.toLocaleString()}권을 불러왔습니다 (올린 날: ${downloaded.uploadedAt || '기록 없음'})`);
+          }
+        } catch (err) {
+          global.LibraryCatalog.setSyncMeta({ syncStatus: 'failed', syncError: (err && err.message) || '불러오기 실패' });
+          showToast(`⚠️ 계정 장서를 불러오지 못했습니다: ${(err && err.message) || ''}`);
+        } finally {
+          HOLDINGS_SYNC_UI.busy = false;
+          HOLDINGS_SYNC_UI.progressText = '';
+          renderLibraryCatalogMatches();
+          regenerateAll();
+        }
+      } else if (action === 'delete_local') {
+        await executeLibDelete('local');
+      } else if (action === 'delete_both') {
+        await executeLibDelete('both');
+      }
+    });
+
+    // 오프라인 복구 시 자동 재동기화
+    global.addEventListener('online', async () => {
+      const user = Auth && Auth.getCurrentUser ? Auth.getCurrentUser() : null;
+      if (!user || user.isGuest || !global.LibraryCatalog) return;
+      const sum = global.LibraryCatalog.getSummary();
+      if (sum.loaded && sum.syncStatus === 'failed') {
+        await persistCurrentLibraryCatalog('오프라인 복구 장서');
+      } else {
+        await syncHoldingsForSession({ silent: true });
+      }
+    });
+
+    // 2단계 핵심역량 팝업 내부: 관리자 전용 인라인 편집기 이벤트
+    let compEditorDraft = [];
+    let compEditorTargetKey = '';
+    const renderCompEditorIntoModal = () => {
+      const box = document.getElementById('comp-popup-content');
+      if (!box) return;
+      const isOverridden = Boolean(COMPETENCY_OVERRIDES && COMPETENCY_OVERRIDES[compEditorTargetKey]);
+      box.innerHTML = `
+        <div class="comp-editor-list">
+          ${compEditorDraft.length ? compEditorDraft.map((item, idx) => `
+            <div class="comp-editor-row" data-comp-idx="${idx}">
+              <div class="comp-editor-row-head">
+                <strong style="font-size:12.5px;color:#4053df">역량 ${idx + 1}</strong>
+                <div class="comp-editor-row-btns">
+                  <button type="button" class="btn-secondary btn-xs" data-comp-act="up" data-comp-idx="${idx}" ${idx === 0 ? 'disabled' : ''}>▲</button>
+                  <button type="button" class="btn-secondary btn-xs" data-comp-act="down" data-comp-idx="${idx}" ${idx === compEditorDraft.length - 1 ? 'disabled' : ''}>▼</button>
+                  <button type="button" class="btn-secondary btn-xs" style="color:#b91c1c" data-comp-act="del" data-comp-idx="${idx}">삭제</button>
+                </div>
+              </div>
+              <input type="text" class="text-input comp-edit-name" data-comp-idx="${idx}" value="${esc(item.name || '')}" placeholder="핵심역량 이름 (필수)">
+              <textarea class="textarea-input comp-edit-desc" data-comp-idx="${idx}" rows="2" placeholder="역량 설명 (선택)">${esc(item.desc || '')}</textarea>
+            </div>
+          `).join('') : '<div class="comp-empty-notice">등록된 역량이 없습니다. 아래 [+ 역량 추가]를 눌러 입력하세요.</div>'}
+        </div>
+        <div class="comp-editor-actions">
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn-secondary btn-xs" data-comp-act="add">+ 역량 추가</button>
+            <button type="button" class="btn-secondary btn-xs" style="color:#b45309;border-color:#fde68a" data-comp-act="reset" ${!isOverridden ? 'title="현재 TTL 기본값입니다"' : ''}>🔄 원래대로 (TTL 기본값)</button>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn-secondary btn-xs" data-comp-act="cancel">취소</button>
+            <button type="button" class="btn-primary btn-xs" data-comp-act="save">💾 저장 (전체 이용자 적용)</button>
+          </div>
+        </div>
+      `;
+    };
+    const syncCompDraftFromInputs = () => {
+      document.querySelectorAll('#comp-popup-content .comp-edit-name').forEach(inp => {
+        const idx = +inp.getAttribute('data-comp-idx');
+        if (compEditorDraft[idx]) compEditorDraft[idx].name = inp.value;
+      });
+      document.querySelectorAll('#comp-popup-content .comp-edit-desc').forEach(ta => {
+        const idx = +ta.getAttribute('data-comp-idx');
+        if (compEditorDraft[idx]) compEditorDraft[idx].desc = ta.value;
+      });
+    };
+    document.body.addEventListener('click', async e => {
+      const openEdBtn = e.target.closest('#btn-open-comp-editor');
+      if (openEdBtn) {
+        if (!Auth || !Auth.isAdminAuthenticated || !Auth.isAdminAuthenticated()) {
+          showToast('⚠️ 관리자 인증이 필요합니다.');
+          return;
+        }
+        compEditorTargetKey = openEdBtn.getAttribute('data-comp-key') || STATE.subjectKey;
+        const curList = compEditorTargetKey === 'library'
+          ? (KB && KB.library ? KB.library.competencies : [])
+          : ((KB && KB.subjectByKey && KB.subjectByKey[compEditorTargetKey]) ? KB.subjectByKey[compEditorTargetKey].competencies : []);
+        compEditorDraft = normalizeCompetencies(curList).map(c => ({ ...c }));
+        openEdBtn.style.display = 'none';
+        renderCompEditorIntoModal();
+        return;
+      }
+      const actBtn = e.target.closest('[data-comp-act]');
+      if (!actBtn) return;
+      const act = actBtn.getAttribute('data-comp-act');
+      const idx = +(actBtn.getAttribute('data-comp-idx') || 0);
+      syncCompDraftFromInputs();
+
+      if (act === 'up' && idx > 0) {
+        const tmp = compEditorDraft[idx - 1];
+        compEditorDraft[idx - 1] = compEditorDraft[idx];
+        compEditorDraft[idx] = tmp;
+        renderCompEditorIntoModal();
+      } else if (act === 'down' && idx < compEditorDraft.length - 1) {
+        const tmp = compEditorDraft[idx + 1];
+        compEditorDraft[idx + 1] = compEditorDraft[idx];
+        compEditorDraft[idx] = tmp;
+        renderCompEditorIntoModal();
+      } else if (act === 'del') {
+        compEditorDraft.splice(idx, 1);
+        renderCompEditorIntoModal();
+      } else if (act === 'add') {
+        compEditorDraft.push({ name: '', desc: '' });
+        renderCompEditorIntoModal();
+      } else if (act === 'cancel') {
+        showNamedHelpPopup('step2_core_idea');
+      } else if (act === 'save') {
+        const cleaned = normalizeCompetencies(compEditorDraft);
+        if (!cleaned.length) {
+          showToast('⚠️ 최소 1개 이상의 역량 이름을 입력해 주세요.');
+          return;
+        }
+        try {
+          const res = await Auth.saveCompetencyOverride(compEditorTargetKey, cleaned);
+          const nextMap = Auth.getLocalCompetencyOverrides();
+          applyCompetencyOverridesToKB(nextMap);
+          regenerateAll();
+          showNamedHelpPopup('step2_core_idea');
+          showToast(res.syncedToCloud
+            ? '☁️ 핵심역량 수정값이 저장되어 전체 이용자 지도안에 반영되었습니다.'
+            : `💻 핵심역량 수정값이 이 기기에 저장되었습니다.${res.error ? ` (${res.error})` : ''}`);
+        } catch (err) {
+          showToast(`⚠️ 저장 실패: ${(err && err.message) || err}`);
+        }
+      } else if (act === 'reset') {
+        if (!global.confirm('이 교과의 핵심역량을 TTL 원래 기본값으로 되돌릴까요?')) return;
+        try {
+          const res = await Auth.resetCompetencyOverride(compEditorTargetKey);
+          const nextMap = Auth.getLocalCompetencyOverrides();
+          applyCompetencyOverridesToKB(nextMap);
+          regenerateAll();
+          showNamedHelpPopup('step2_core_idea');
+          showToast(res.syncedToCloud
+            ? '🔄 TTL 기본 핵심역량으로 복원되었습니다.'
+            : '🔄 이 기기에서 TTL 기본 핵심역량으로 복원되었습니다.');
+        } catch (err) {
+          showToast(`⚠️ 복원 실패: ${(err && err.message) || err}`);
+        }
+      }
+    });
 
     // 상단 헤더 & 5단계 툴바 → 학교도서관 장서 연결 모달 열기/닫기
     const libCatModal = document.getElementById('lib-catalog-modal');
@@ -4322,6 +4840,11 @@
       if (!libCatModal) return;
       renderLibraryCatalogMatches();
       libCatModal.classList.add('open');
+      // 장서 화면을 열 때 로그인 회원이면 서버 동기화 확인
+      const u = Auth && Auth.getCurrentUser ? Auth.getCurrentUser() : null;
+      if (u && !u.isGuest && !HOLDINGS_SYNC_UI.busy) {
+        syncHoldingsForSession({ silent: false });
+      }
     };
     const headerLibBtn = document.getElementById('btn-open-lib-catalog-modal');
     if (headerLibBtn) headerLibBtn.addEventListener('click', openLibCatalogModal);
@@ -5397,9 +5920,23 @@
     }
     renderRecentLessonsBox();
     renderQuickSampleBar();
+    // 1) 로컬 캐시 핵심역량 수정값 즉시 반영 + 서버 동기화 비동기 로드
+    if (Auth && Auth.getLocalCompetencyOverrides) {
+      applyCompetencyOverridesToKB(Auth.getLocalCompetencyOverrides());
+    }
     normalizeState(true);
     bindEvents();
     refreshUI();
+
+    if (Auth && Auth.loadAllCompetencyOverrides) {
+      Auth.loadAllCompetencyOverrides().then(ovMap => {
+        applyCompetencyOverridesToKB(ovMap);
+        regenerateAll();
+      }).catch(() => {});
+    }
+    if (Auth && Auth.isAuthorized && Auth.isAuthorized()) {
+      syncHoldingsForSession({ silent: true });
+    }
   }
 
   document.addEventListener('DOMContentLoaded', init);

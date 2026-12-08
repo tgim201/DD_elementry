@@ -29,8 +29,26 @@
     ignoredPiiCols: [],
     rawRows: [],       // 원시 배열 행 (개인정보 열은 이미 공백 처리됨)
     mapping: { title: -1, author: -1, publisher: -1, year: -1, callNo: -1, available: -1 },
-    books: [],         // 정규화된 도서 배열
+    books: [],         // 정규화된 도서 배열 (6개 열만 보관)
+    uploadedAt: '',
+    uploadedAtMs: 0,
+    fingerprint: '',
+    syncStatus: 'idle', // 'idle' | 'synced' | 'local_only' | 'syncing' | 'failed' | 'conflict'
+    syncError: '',
+    remoteMeta: null,
   };
+
+  function computeFingerprint(fileName, books, uploadedAtMs) {
+    const first = books[0] ? `${books[0].title}|${books[0].callNo}` : '';
+    const last = books.length > 1 ? `${books[books.length - 1].title}|${books[books.length - 1].callNo}` : '';
+    const raw = `${fileName}|${books.length}|${first}|${last}|${uploadedAtMs || 0}`;
+    let h = 2166136261;
+    for (let i = 0; i < raw.length; i++) {
+      h ^= raw.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return 'fp_' + (h >>> 0).toString(16);
+  }
 
   /** UTF-8(strict) 우선 디코딩 후 실패 시 EUC-KR 자동 전환 */
   function decodeBuffer(arrayBuffer) {
@@ -182,6 +200,7 @@
     // 개인정보 열 값은 메모리에도 보관하지 않고 즉시 제거
     const dataRows = rows.slice(1).map(r => r.map((cell, idx) => (piiIndices.has(idx) ? '' : cell)));
 
+    const nowMs = Date.now();
     state.fileName = fileName || '장서목록.csv';
     state.encoding = encoding;
     state.headers = safeHeaders;
@@ -189,6 +208,12 @@
     state.rawRows = dataRows;
     state.mapping = autoDetectMapping(safeHeaders);
     rebuildBooks();
+    state.uploadedAtMs = nowMs;
+    state.uploadedAt = new Date(nowMs).toLocaleString('ko-KR');
+    state.fingerprint = computeFingerprint(state.fileName, state.books, nowMs);
+    state.syncStatus = 'local_only';
+    state.syncError = '';
+    state.remoteMeta = null;
 
     return getSummary();
   }
@@ -214,10 +239,93 @@
   function updateMapping(newMapping) {
     state.mapping = { ...state.mapping, ...newMapping };
     rebuildBooks();
+    const nowMs = Date.now();
+    state.uploadedAtMs = nowMs;
+    state.uploadedAt = new Date(nowMs).toLocaleString('ko-KR');
+    state.fingerprint = computeFingerprint(state.fileName, state.books, nowMs);
+    state.syncStatus = 'local_only';
+    state.syncError = '';
     return getSummary();
   }
 
-  /** 장서 목록 완전 삭제 */
+  /**
+   * 6개 허용 열(서명·저자·출판사·출판연도·청구기호·대출가능여부)만 추출해 저장용 레코드 생성
+   * 개인정보 열은 절대 포함하지 않음.
+   */
+  function exportCompactRecord() {
+    const rows = state.books.map(b => [
+      b.title || '',
+      b.author || '',
+      b.publisher || '',
+      b.year || '',
+      b.callNo || '',
+      b.available || '',
+    ]);
+    return {
+      fileName: state.fileName || '장서목록.csv',
+      encoding: state.encoding || 'UTF-8',
+      totalBooks: rows.length,
+      uploadedAt: state.uploadedAt || new Date().toLocaleString('ko-KR'),
+      uploadedAtMs: state.uploadedAtMs || Date.now(),
+      fingerprint: state.fingerprint || computeFingerprint(state.fileName, state.books, state.uploadedAtMs),
+      rows,
+    };
+  }
+
+  /** 저장된(로컬/Firestore) 6열 튜플 레코드를 메모리에 복원 */
+  function loadFromCompactRecord(record, syncMeta) {
+    if (!record || !Array.isArray(record.rows)) {
+      clearCatalog();
+      return getSummary();
+    }
+    const books = [];
+    for (let i = 0; i < record.rows.length; i++) {
+      const tup = record.rows[i];
+      if (!Array.isArray(tup)) continue;
+      const title = String(tup[0] || '').trim();
+      if (!title) continue;
+      const author = String(tup[1] || '').trim();
+      const publisher = String(tup[2] || '').trim();
+      const year = String(tup[3] || '').trim();
+      const callNo = String(tup[4] || '').trim();
+      const available = String(tup[5] || '').trim();
+      books.push({
+        id: `libbook_${i}`,
+        title,
+        titleLower: title.toLowerCase(),
+        author,
+        publisher,
+        year,
+        callNo,
+        kdcMajor: extractKdcMajor(callNo),
+        available,
+      });
+    }
+    state.fileName = record.fileName || '장서목록.csv';
+    state.encoding = record.encoding || 'UTF-8';
+    state.headers = [];
+    state.ignoredPiiCols = [];
+    state.rawRows = [];
+    state.mapping = { title: 0, author: 1, publisher: 2, year: 3, callNo: 4, available: 5 };
+    state.books = books;
+    state.uploadedAt = record.uploadedAt || '';
+    state.uploadedAtMs = +(record.uploadedAtMs || 0);
+    state.fingerprint = record.fingerprint || computeFingerprint(state.fileName, books, state.uploadedAtMs);
+    if (syncMeta) setSyncMeta(syncMeta);
+    return getSummary();
+  }
+
+  function setSyncMeta(meta) {
+    if (!meta) return;
+    if (meta.syncStatus !== undefined) state.syncStatus = meta.syncStatus;
+    if (meta.syncError !== undefined) state.syncError = meta.syncError;
+    if (meta.remoteMeta !== undefined) state.remoteMeta = meta.remoteMeta;
+    if (meta.uploadedAt !== undefined) state.uploadedAt = meta.uploadedAt;
+    if (meta.uploadedAtMs !== undefined) state.uploadedAtMs = meta.uploadedAtMs;
+    if (meta.fingerprint !== undefined) state.fingerprint = meta.fingerprint;
+  }
+
+  /** 장서 목록 완전 삭제 (메모리 초기화) */
   function clearCatalog() {
     state.fileName = '';
     state.encoding = '';
@@ -226,6 +334,12 @@
     state.rawRows = [];
     state.mapping = { title: -1, author: -1, publisher: -1, year: -1, callNo: -1, available: -1 };
     state.books = [];
+    state.uploadedAt = '';
+    state.uploadedAtMs = 0;
+    state.fingerprint = '';
+    state.syncStatus = 'idle';
+    state.syncError = '';
+    state.remoteMeta = null;
   }
 
   const TOPIC_SYNONYMS = [
@@ -488,15 +602,21 @@
 
   function getSummary() {
     return {
-      loaded: state.rawRows.length > 0,
+      loaded: state.books.length > 0 || state.rawRows.length > 0,
       fileName: state.fileName,
       encoding: state.encoding,
       headers: state.headers,
       ignoredPiiCols: state.ignoredPiiCols,
-      totalRows: state.rawRows.length,
+      totalRows: state.rawRows.length || state.books.length,
       totalBooks: state.books.length,
       mapping: { ...state.mapping },
       fieldSpecs: FIELD_SPECS,
+      uploadedAt: state.uploadedAt,
+      uploadedAtMs: state.uploadedAtMs,
+      fingerprint: state.fingerprint,
+      syncStatus: state.syncStatus,
+      syncError: state.syncError,
+      remoteMeta: state.remoteMeta,
     };
   }
 
@@ -522,6 +642,9 @@
     loadFromFile,
     loadFromArrayBuffer,
     updateMapping,
+    exportCompactRecord,
+    loadFromCompactRecord,
+    setSyncMeta,
     clearCatalog,
     searchMatchingBooks,
     getBooksForLessonPlan,

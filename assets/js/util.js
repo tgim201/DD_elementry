@@ -135,5 +135,30 @@
     return v;
   }
 
-  global.Util = { fixJosa, deepFixJosa, hasBatchim, josa, fill, esc, sentences, keywords, stripJosa, canDo, uid, uniq, clone, today };
+  /** 교과/도서관 핵심역량(문자열 또는 { name, desc } 객체) 안전 추출 헬퍼 */
+  function competencyName(c) {
+    if (c === undefined || c === null) return '';
+    if (typeof c === 'string') return c.trim();
+    if (typeof c === 'object') return String(c.name || c.label || '').trim();
+    return String(c).trim();
+  }
+  function competencyDesc(c) {
+    if (!c || typeof c !== 'object') return '';
+    return String(c.desc || c.description || '').trim();
+  }
+  function normalizeCompetencies(list) {
+    if (!Array.isArray(list)) return [];
+    const out = [];
+    list.forEach(item => {
+      const name = competencyName(item);
+      if (!name) return;
+      out.push({ name, desc: competencyDesc(item) });
+    });
+    return out;
+  }
+
+  global.Util = {
+    fixJosa, deepFixJosa, hasBatchim, josa, fill, esc, sentences, keywords, stripJosa, canDo, uid, uniq, clone, today,
+    competencyName, competencyDesc, normalizeCompetencies,
+  };
 })(window);

@@ -1009,9 +1009,11 @@
       duration: '40분 (1차시 기준 · 블록수업 확장 가능)',
       place: track === 'B' ? `${grade}학년 교실` : '학교도서관 (또는 교실-도서관 연계)',
       teachers: track === 'A' ? '담임(교과)교사 · 사서교사 협력(Co-teaching)' : (track === 'B' ? '담임(교과)교사' : '사서교사'),
-      competencies: track === 'C'
-        ? kb.library.competencies
-        : (subj ? subj.competencies.map(c => c.name) : []),
+      competencies: global.Util.normalizeCompetencies(
+        track === 'C'
+          ? (kb.library ? kb.library.competencies : [])
+          : (subj ? subj.competencies : [])
+      ),
       subjectStandard: subjStd || null,
       libraryStandard: libStd || null,
       libraryArea: libArea || null,

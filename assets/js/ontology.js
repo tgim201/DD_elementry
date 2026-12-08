@@ -83,10 +83,14 @@
       });
       return { id: localName(a), name: g.label(a), coreIdeas, knowledge, skills, attitudes };
     });
+    const defaultCompetencies = competencies.map(c => ({ name: c.name || '', desc: c.desc || '' }));
     return {
       key: meta.key, name: meta.name, short: meta.short || meta.name, dbName: meta.dbName, icon: meta.icon,
       grades: meta.grades, file,
-      desc: g.text(subjIri, 'description'), competencies, areas: areaObjs,
+      desc: g.text(subjIri, 'description'),
+      competencies: defaultCompetencies.map(c => ({ ...c })),
+      defaultCompetencies,
+      areas: areaObjs,
     };
   }
 
@@ -121,8 +125,14 @@
       });
       return area;
     });
-    const competencies = subj ? g.all(subj, 'developsCompetency').map(o => g.label(o.v)) : [];
-    return { name: '도서관과 정보생활', areas, standards, competencies };
+    const competencies = subj
+      ? g.all(subj, 'developsCompetency').map(o => ({
+          name: g.label(o.v),
+          desc: g.text(o.v, 'description') || g.text(o.v, 'comment') || '',
+        }))
+      : [];
+    const defaultCompetencies = competencies.map(c => ({ ...c }));
+    return { name: '도서관과 정보생활', areas, standards, competencies, defaultCompetencies };
   }
 
   function buildInquiry(g) {

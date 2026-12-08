@@ -614,6 +614,616 @@
     return Array.from(mergedMap.values()).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
   }
 
+  /* ---------------- 6. 관리자 세션 인증 (교과 핵심역량 편집 등 관리자 전용 기능) ---------------- */
+  const SS_ADMIN_AUTH = 'dd_elementary_admin_verified_v3';
+
+  function isAdminAuthenticated() {
+    try { return sessionStorage.getItem(SS_ADMIN_AUTH) === '1'; }
+    catch (_) { return false; }
+  }
+
+  function verifyAdminPasscode(pass) {
+    const expected = getAdminCfg().adminPasscode || 'admin2026';
+    const ok = String(pass || '') === String(expected);
+    try {
+      if (ok) sessionStorage.setItem(SS_ADMIN_AUTH, '1');
+      else sessionStorage.removeItem(SS_ADMIN_AUTH);
+    } catch (_) {}
+    return ok;
+  }
+
+  function clearAdminAuth() {
+    try { sessionStorage.removeItem(SS_ADMIN_AUTH); } catch (_) {}
+  }
+
+  /* ---------------- 7. 로그인 계정 연동 학교도서관 장서 저장·동기화 (IndexedDB/localStorage + Firestore 500권 분할) ---------------- */
+  const HOLDINGS_CHUNK_SIZE = 500;
+  const HOLDINGS_IDB_NAME = 'dd_elementary_holdings_db_v1';
+  const HOLDINGS_IDB_STORE = 'holdings';
+  const LS_HOLDINGS_PREFIX = 'dd_elementary_holdings_local_v1_';
+
+  function holdingsScopeKey(userOpt) {
+    const u = userOpt !== undefined ? userOpt : getCurrentUser();
+    if (u && u.userId && !u.isGuest) return 'member_' + String(u.userId).toLowerCase();
+    return 'guest_local';
+  }
+
+  function yieldTick() {
+    return new Promise(resolve => setTimeout(resolve, 0));
+  }
+
+  function openHoldingsIdb() {
+    return new Promise((resolve, reject) => {
+      if (typeof indexedDB === 'undefined') return reject(new Error('IndexedDB 미지원'));
+      try {
+        const req = indexedDB.open(HOLDINGS_IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(HOLDINGS_IDB_STORE)) {
+            db.createObjectStore(HOLDINGS_IDB_STORE, { keyPath: 'scopeKey' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error('IndexedDB 열기 실패'));
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
+  async function saveLocalHoldings(record, userOpt) {
+    const scopeKey = holdingsScopeKey(userOpt);
+    const payload = { ...record, scopeKey };
+    let savedIdb = false;
+    try {
+      const db = await openHoldingsIdb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(HOLDINGS_IDB_STORE, 'readwrite');
+        tx.objectStore(HOLDINGS_IDB_STORE).put(payload);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error('IndexedDB 저장 실패'));
+      });
+      db.close();
+      savedIdb = true;
+    } catch (_) {}
+
+    // IndexedDB 실패 시 또는 소용량(<2500권) 보조 백업으로 localStorage 저장
+    if (!savedIdb || (Array.isArray(record.rows) && record.rows.length <= 2500)) {
+      try {
+        localStorage.setItem(LS_HOLDINGS_PREFIX + scopeKey, JSON.stringify(payload));
+      } catch (_) {
+        // 대용량으로 localStorage 한도 초과 시 IndexedDB만 사용
+        if (savedIdb) {
+          try { localStorage.removeItem(LS_HOLDINGS_PREFIX + scopeKey); } catch (__) {}
+        }
+      }
+    } else {
+      try { localStorage.removeItem(LS_HOLDINGS_PREFIX + scopeKey); } catch (_) {}
+    }
+    return payload;
+  }
+
+  async function loadLocalHoldings(userOpt) {
+    const scopeKey = holdingsScopeKey(userOpt);
+    try {
+      const db = await openHoldingsIdb();
+      const hit = await new Promise((resolve, reject) => {
+        const tx = db.transaction(HOLDINGS_IDB_STORE, 'readonly');
+        const req = tx.objectStore(HOLDINGS_IDB_STORE).get(scopeKey);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error || new Error('IndexedDB 조회 실패'));
+      });
+      db.close();
+      if (hit && Array.isArray(hit.rows)) return hit;
+    } catch (_) {}
+
+    try {
+      const raw = localStorage.getItem(LS_HOLDINGS_PREFIX + scopeKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.rows)) return parsed;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  async function deleteLocalHoldings(userOpt) {
+    const scopeKey = holdingsScopeKey(userOpt);
+    try {
+      const db = await openHoldingsIdb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(HOLDINGS_IDB_STORE, 'readwrite');
+        tx.objectStore(HOLDINGS_IDB_STORE).delete(scopeKey);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error('IndexedDB 삭제 실패'));
+      });
+      db.close();
+    } catch (_) {}
+    try { localStorage.removeItem(LS_HOLDINGS_PREFIX + scopeKey); } catch (_) {}
+  }
+
+  function holdingsMetaDocId(userId) {
+    return `${String(userId).toLowerCase()}_holdings_meta`;
+  }
+
+  function holdingsChunkDocId(userId, oneBasedIdx) {
+    return `${String(userId).toLowerCase()}_holdings_${String(oneBasedIdx).padStart(4, '0')}`;
+  }
+
+  function translateNetworkError(err, status) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return '오프라인 상태여서 이 기기에만 저장되었습니다. 인터넷 연결이 복구되면 자동으로 다시 동기화합니다.';
+    }
+    if (status === 403 || status === 401) {
+      return `서버 접근 권한 오류(HTTP ${status})로 계정에 저장하지 못했습니다. 이 기기에서는 계속 사용할 수 있습니다.`;
+    }
+    if (status === 413 || status === 400) {
+      return `장서 데이터 크기 또는 형식 오류(HTTP ${status})로 동기화에 실패했습니다.`;
+    }
+    if (status) {
+      return `서버 응답 오류(HTTP ${status})로 동기화에 실패했습니다. 잠시 후 다시 시도해 주세요.`;
+    }
+    const msg = String((err && err.message) || '');
+    if (/Failed to fetch|NetworkError|Load failed|AbortError/i.test(msg)) {
+      return '네트워크 연결이 원활하지 않아 이 기기에만 저장되었습니다. 연결이 복구되면 자동으로 다시 동기화합니다.';
+    }
+    return `동기화 중 오류가 발생했습니다(${msg || '알 수 없는 오류'}). 이 기기 저장본으로 계속 작동합니다.`;
+  }
+
+  /** 원격 장서 목록 메타데이터 조회 (404이면 null 반환, 통신 실패 시 throw) */
+  async function fetchRemoteHoldingsMeta(userId) {
+    if (!userId || !isFirebaseEnabled()) return null;
+    const res = await fetch(firestoreDocUrl('holdings', holdingsMetaDocId(userId)));
+    if (res.status === 404) return null;
+    if (!res.ok) {
+      const e = new Error(translateNetworkError(null, res.status));
+      e.httpStatus = res.status;
+      throw e;
+    }
+    const doc = await res.json();
+    const f = doc.fields || {};
+    const str = k => (f[k] && f[k].stringValue) || '';
+    const num = k => +((f[k] && f[k].integerValue) || 0);
+    const totalBooks = num('totalBooks');
+    const chunkCount = num('chunkCount');
+    if (!chunkCount && !totalBooks) return null;
+    return {
+      ownerId: str('ownerId') || String(userId).toLowerCase(),
+      fileName: str('fileName') || '장서목록.csv',
+      encoding: str('encoding') || 'UTF-8',
+      totalBooks,
+      uploadedAt: str('uploadedAt'),
+      uploadedAtMs: num('uploadedAtMs'),
+      chunkCount,
+      chunkSize: num('chunkSize') || HOLDINGS_CHUNK_SIZE,
+      fingerprint: str('fingerprint'),
+    };
+  }
+
+  /** 원격 장서 조각 전체 다운로드 및 병합 (병렬 4개씩 · UI 멈춤 방지) */
+  async function downloadRemoteHoldings(userId, metaOpt, onProgress) {
+    const meta = metaOpt || (await fetchRemoteHoldingsMeta(userId));
+    if (!meta) return null;
+    const totalChunks = Math.max(0, +meta.chunkCount || 0);
+    const chunkRows = new Array(totalChunks);
+    const BATCH = 4;
+    let done = 0;
+
+    for (let start = 0; start < totalChunks; start += BATCH) {
+      const tasks = [];
+      for (let i = start; i < Math.min(totalChunks, start + BATCH); i++) {
+        const chunkNo = i + 1;
+        tasks.push(
+          fetch(firestoreDocUrl('holdings', holdingsChunkDocId(userId, chunkNo))).then(async res => {
+            if (!res.ok) {
+              const e = new Error(translateNetworkError(null, res.status));
+              e.httpStatus = res.status;
+              throw e;
+            }
+            const doc = await res.json();
+            const rawJson = (doc.fields && doc.fields.rowsJson && doc.fields.rowsJson.stringValue) || '[]';
+            chunkRows[i] = JSON.parse(rawJson);
+            done++;
+            if (typeof onProgress === 'function') onProgress(done, totalChunks);
+          })
+        );
+      }
+      await Promise.all(tasks);
+      await yieldTick();
+    }
+
+    const rows = [];
+    for (let i = 0; i < chunkRows.length; i++) {
+      const part = chunkRows[i];
+      if (Array.isArray(part)) {
+        for (let j = 0; j < part.length; j++) rows.push(part[j]);
+      }
+    }
+
+    return {
+      fileName: meta.fileName,
+      encoding: meta.encoding,
+      totalBooks: rows.length,
+      uploadedAt: meta.uploadedAt,
+      uploadedAtMs: meta.uploadedAtMs,
+      chunkCount: totalChunks,
+      fingerprint: meta.fingerprint,
+      syncStatus: 'synced',
+      syncError: '',
+      rows,
+    };
+  }
+
+  /** 장서 저장 (로컬 즉시 저장 + 로그인 회원일 경우 Firestore 500권 단위 분할 저장) */
+  async function saveMemberHoldings(compactRecord, onProgress) {
+    const user = getCurrentUser();
+    const rows = Array.isArray(compactRecord && compactRecord.rows) ? compactRecord.rows : [];
+    const chunkCount = Math.ceil(rows.length / HOLDINGS_CHUNK_SIZE);
+    const baseRecord = {
+      fileName: compactRecord.fileName || '장서목록.csv',
+      encoding: compactRecord.encoding || 'UTF-8',
+      totalBooks: rows.length,
+      uploadedAt: compactRecord.uploadedAt || new Date().toLocaleString('ko-KR'),
+      uploadedAtMs: compactRecord.uploadedAtMs || Date.now(),
+      chunkCount,
+      fingerprint: compactRecord.fingerprint || '',
+      syncStatus: 'local_only',
+      syncError: '',
+      rows,
+    };
+
+    // 1) 항상 로컬(IndexedDB/localStorage)에 먼저 저장
+    await saveLocalHoldings(baseRecord, user);
+
+    // 2) 비회원이거나 Firebase 미연결 시 로컬 저장으로 완료
+    if (!user || user.isGuest) {
+      return { ok: true, syncStatus: 'local_only', syncError: '', chunkCount, record: baseRecord };
+    }
+    if (!isFirebaseEnabled()) {
+      const reason = 'Firebase 클라우드 설정이 비어 있어 이 기기에만 저장되었습니다.';
+      baseRecord.syncStatus = 'failed';
+      baseRecord.syncError = reason;
+      await saveLocalHoldings(baseRecord, user);
+      return { ok: false, syncStatus: 'failed', syncError: reason, chunkCount, record: baseRecord };
+    }
+
+    try {
+      // 이전 조각 개수 확인 (줄어든 경우 잔여 조각 정리용)
+      let prevChunkCount = 0;
+      try {
+        const prevMeta = await fetchRemoteHoldingsMeta(user.userId);
+        if (prevMeta) prevChunkCount = prevMeta.chunkCount || 0;
+      } catch (_) {}
+
+      // 3) 500권 단위 조각을 병렬 4개씩 업로드 (매니페스트보다 먼저 저장해 원자성 확보)
+      const BATCH = 4;
+      let uploaded = 0;
+      for (let start = 0; start < chunkCount; start += BATCH) {
+        const tasks = [];
+        for (let i = start; i < Math.min(chunkCount, start + BATCH); i++) {
+          const chunkNo = i + 1;
+          const slice = rows.slice(i * HOLDINGS_CHUNK_SIZE, (i + 1) * HOLDINGS_CHUNK_SIZE);
+          tasks.push(
+            fetch(firestoreDocUrl('holdings', holdingsChunkDocId(user.userId, chunkNo)), {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                fields: {
+                  ownerId: { stringValue: String(user.userId) },
+                  chunkIndex: { integerValue: String(chunkNo) },
+                  totalChunks: { integerValue: String(chunkCount) },
+                  uploadedAtMs: { integerValue: String(baseRecord.uploadedAtMs) },
+                  rowsJson: { stringValue: JSON.stringify(slice) },
+                },
+              }),
+            }).then(res => {
+              if (!res.ok) {
+                const e = new Error(translateNetworkError(null, res.status));
+                e.httpStatus = res.status;
+                throw e;
+              }
+              uploaded++;
+              if (typeof onProgress === 'function') onProgress(uploaded, chunkCount);
+            })
+          );
+        }
+        await Promise.all(tasks);
+        await yieldTick();
+      }
+
+      // 4) 목록 메타데이터 문서를 마지막에 저장 (커밋)
+      const metaRes = await fetch(firestoreDocUrl('holdings', holdingsMetaDocId(user.userId)), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fields: {
+            ownerId: { stringValue: String(user.userId) },
+            fileName: { stringValue: baseRecord.fileName },
+            encoding: { stringValue: baseRecord.encoding },
+            totalBooks: { integerValue: String(baseRecord.totalBooks) },
+            uploadedAt: { stringValue: baseRecord.uploadedAt },
+            uploadedAtMs: { integerValue: String(baseRecord.uploadedAtMs) },
+            chunkCount: { integerValue: String(chunkCount) },
+            chunkSize: { integerValue: String(HOLDINGS_CHUNK_SIZE) },
+            fingerprint: { stringValue: baseRecord.fingerprint },
+          },
+        }),
+      });
+      if (!metaRes.ok) {
+        const e = new Error(translateNetworkError(null, metaRes.status));
+        e.httpStatus = metaRes.status;
+        throw e;
+      }
+
+      // 5) 이전보다 조각 수가 줄었다면 남은 옛 조각 정리 (best-effort)
+      if (prevChunkCount > chunkCount) {
+        for (let k = chunkCount + 1; k <= prevChunkCount; k++) {
+          fetch(firestoreDocUrl('holdings', holdingsChunkDocId(user.userId, k)), { method: 'DELETE' }).catch(() => {});
+        }
+      }
+
+      baseRecord.syncStatus = 'synced';
+      baseRecord.syncError = '';
+      await saveLocalHoldings(baseRecord, user);
+      return { ok: true, syncStatus: 'synced', syncError: '', chunkCount, record: baseRecord };
+    } catch (err) {
+      const reason = translateNetworkError(err, err && err.httpStatus);
+      baseRecord.syncStatus = 'failed';
+      baseRecord.syncError = reason;
+      await saveLocalHoldings(baseRecord, user);
+      return { ok: false, syncStatus: 'failed', syncError: reason, chunkCount, record: baseRecord };
+    }
+  }
+
+  /**
+   * 로그인 직후 / 장서 화면 열기 / 온라인 복구 시 동기화 판별
+   * - 서버와 로컬이 같으면 그대로 사용
+   * - 로컬에만 있고 서버에 없으면 'local_only_prompt' 반환 ("내 계정에 저장할까요?")
+   * - 서버에만 있고 로컬에 없으면 자동 다운로드 후 'loaded_remote' 반환
+   * - 서로 다르면 말없이 덮어쓰지 않고 'conflict' 반환 (사용자가 선택)
+   */
+  async function syncMemberHoldings(onProgress) {
+    const user = getCurrentUser();
+    const localRec = await loadLocalHoldings(user);
+
+    if (!user || user.isGuest) {
+      return {
+        status: localRec ? 'guest_local' : 'none',
+        record: localRec || null,
+        remoteMeta: null,
+        message: '',
+      };
+    }
+
+    if (!isFirebaseEnabled()) {
+      return {
+        status: localRec ? 'offline_local' : 'none',
+        record: localRec || null,
+        remoteMeta: null,
+        message: 'Firebase 설정이 없어 이 기기 저장본을 사용합니다.',
+      };
+    }
+
+    try {
+      const remoteMeta = await fetchRemoteHoldingsMeta(user.userId);
+
+      if (!localRec && !remoteMeta) {
+        return { status: 'none', record: null, remoteMeta: null, message: '' };
+      }
+
+      if (localRec && !remoteMeta) {
+        // 이전에 실패해서 pending이었던 경우 온라인 복구 시 자동 재동기화 시도 가능, 그 외엔 사용자에게 질문
+        return {
+          status: 'local_only_prompt',
+          record: { ...localRec, syncStatus: localRec.syncStatus === 'failed' ? 'failed' : 'local_only' },
+          remoteMeta: null,
+          message: '이 기기에만 저장된 장서 목록이 있습니다. 내 계정에 저장할까요?',
+        };
+      }
+
+      if (!localRec && remoteMeta) {
+        const downloaded = await downloadRemoteHoldings(user.userId, remoteMeta, onProgress);
+        if (downloaded) {
+          await saveLocalHoldings(downloaded, user);
+          return {
+            status: 'loaded_remote',
+            record: downloaded,
+            remoteMeta,
+            message: `장서 ${downloaded.totalBooks.toLocaleString()}권을 불러왔습니다 (올린 날: ${downloaded.uploadedAt || '기록 없음'})`,
+          };
+        }
+        return { status: 'none', record: null, remoteMeta: null, message: '' };
+      }
+
+      // 둘 다 존재하는 경우 지문(또는 올린 시각+파일명+권수) 비교
+      const sameData = (localRec.fingerprint && remoteMeta.fingerprint && localRec.fingerprint === remoteMeta.fingerprint)
+        || (localRec.uploadedAtMs === remoteMeta.uploadedAtMs && localRec.fileName === remoteMeta.fileName && localRec.totalBooks === remoteMeta.totalBooks);
+
+      if (sameData) {
+        const syncedRec = { ...localRec, syncStatus: 'synced', syncError: '' };
+        await saveLocalHoldings(syncedRec, user);
+        return { status: 'synced', record: syncedRec, remoteMeta, message: '' };
+      }
+
+      // 서로 다르면 말없이 덮어쓰지 않고 선택하게 함 (최신 쪽 표시 정보 포함)
+      return {
+        status: 'conflict',
+        record: { ...localRec, syncStatus: 'conflict' },
+        remoteMeta,
+        newerSide: (remoteMeta.uploadedAtMs || 0) >= (localRec.uploadedAtMs || 0) ? 'remote' : 'local',
+        message: '이 기기의 장서와 계정에 저장된 장서가 서로 다릅니다. 어느 쪽을 사용할지 선택해 주세요.',
+      };
+    } catch (err) {
+      const reason = translateNetworkError(err, err && err.httpStatus);
+      if (localRec) {
+        const offRec = { ...localRec, syncStatus: 'failed', syncError: reason };
+        await saveLocalHoldings(offRec, user);
+        return { status: 'offline_local', record: offRec, remoteMeta: null, message: reason };
+      }
+      return { status: 'offline_empty', record: null, remoteMeta: null, message: reason };
+    }
+  }
+
+  /** 장서 삭제 (scope: 'local' = 이 기기만 | 'both' = 이 기기 + 계정 클라우드 모두) */
+  async function deleteMemberHoldings(scope) {
+    const user = getCurrentUser();
+    const delScope = scope === 'both' ? 'both' : 'local';
+    let localRec = null;
+    try { localRec = await loadLocalHoldings(user); } catch (_) {}
+
+    await deleteLocalHoldings(user);
+
+    if (delScope === 'both' && user && !user.isGuest && isFirebaseEnabled()) {
+      try {
+        let chunkCount = (localRec && localRec.chunkCount) || 0;
+        try {
+          const meta = await fetchRemoteHoldingsMeta(user.userId);
+          if (meta && meta.chunkCount) chunkCount = Math.max(chunkCount, meta.chunkCount);
+        } catch (_) {}
+
+        const metaDel = await fetch(firestoreDocUrl('holdings', holdingsMetaDocId(user.userId)), { method: 'DELETE' });
+        if (!metaDel.ok && metaDel.status !== 404) {
+          throw new Error(translateNetworkError(null, metaDel.status));
+        }
+
+        const BATCH = 4;
+        for (let start = 1; start <= chunkCount; start += BATCH) {
+          const jobs = [];
+          for (let i = start; i <= Math.min(chunkCount, start + BATCH - 1); i++) {
+            jobs.push(fetch(firestoreDocUrl('holdings', holdingsChunkDocId(user.userId, i)), { method: 'DELETE' }).catch(() => {}));
+          }
+          await Promise.all(jobs);
+        }
+        return { ok: true, cloudDeleted: true, error: '' };
+      } catch (err) {
+        return { ok: false, cloudDeleted: false, error: translateNetworkError(err, err && err.httpStatus) };
+      }
+    }
+    return { ok: true, cloudDeleted: false, error: '' };
+  }
+
+  /* ---------------- 8. 교과 핵심역량 관리자 편집 저장·동기화 (전체 이용자 공용 · Firestore + localStorage) ---------------- */
+  const LS_COMP_OVERRIDES = 'dd_elementary_competency_overrides_v3';
+
+  function getLocalCompetencyOverrides() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(LS_COMP_OVERRIDES) || '{}');
+      return (parsed && typeof parsed === 'object') ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveLocalCompetencyOverrides(map) {
+    try { localStorage.setItem(LS_COMP_OVERRIDES, JSON.stringify(map || {})); } catch (_) {}
+  }
+
+  async function loadAllCompetencyOverrides() {
+    const merged = { ...getLocalCompetencyOverrides() };
+    if (isFirebaseEnabled()) {
+      try {
+        const res = await fetch(firestoreDocUrl('competencies'));
+        if (res.ok) {
+          const data = await res.json();
+          const remoteMap = {};
+          (data.documents || []).forEach(doc => {
+            const f = doc.fields || {};
+            const str = k => (f[k] && f[k].stringValue) || '';
+            const subjKey = str('subjectKey');
+            const json = str('competenciesJson');
+            if (subjKey && json) {
+              try {
+                const list = JSON.parse(json);
+                if (Array.isArray(list)) {
+                  remoteMap[subjKey] = {
+                    subjectKey: subjKey,
+                    competencies: list,
+                    updatedAt: str('updatedAt'),
+                    updatedBy: str('updatedBy'),
+                  };
+                }
+              } catch (_) {}
+            }
+          });
+          // 서버 응답 성공 시 서버 정본을 우선 반영 (관리자가 다른 컴퓨터에서 원래대로 복구한 경우도 반영)
+          saveLocalCompetencyOverrides(remoteMap);
+          return remoteMap;
+        }
+      } catch (_) {}
+    }
+    return merged;
+  }
+
+  async function saveCompetencyOverride(subjectKey, competenciesList) {
+    if (!isAdminAuthenticated()) {
+      throw new Error('관리자 인증이 필요합니다. 먼저 관리자 비밀번호로 인증해 주세요.');
+    }
+    const cleanKey = String(subjectKey || '').trim();
+    if (!cleanKey) throw new Error('교과 정보가 올바르지 않습니다.');
+    const norm = (global.Util && global.Util.normalizeCompetencies)
+      ? global.Util.normalizeCompetencies(competenciesList)
+      : (competenciesList || []).filter(c => c && c.name).map(c => ({ name: String(c.name).trim(), desc: String(c.desc || '').trim() }));
+
+    const user = getCurrentUser();
+    const record = {
+      subjectKey: cleanKey,
+      competencies: norm,
+      updatedAt: new Date().toLocaleString('ko-KR'),
+      updatedBy: (user && user.name) || '관리자',
+    };
+
+    const map = getLocalCompetencyOverrides();
+    map[cleanKey] = record;
+    saveLocalCompetencyOverrides(map);
+
+    let syncedToCloud = false;
+    let error = '';
+    if (isFirebaseEnabled()) {
+      try {
+        const res = await fetch(firestoreDocUrl('competencies', `subject_${cleanKey}`), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            fields: {
+              subjectKey: { stringValue: record.subjectKey },
+              competenciesJson: { stringValue: JSON.stringify(record.competencies) },
+              updatedAt: { stringValue: record.updatedAt },
+              updatedBy: { stringValue: record.updatedBy },
+            },
+          }),
+        });
+        if (res.ok) syncedToCloud = true;
+        else error = translateNetworkError(null, res.status);
+      } catch (err) {
+        error = translateNetworkError(err);
+      }
+    }
+    return { ok: true, syncedToCloud, error, record };
+  }
+
+  async function resetCompetencyOverride(subjectKey) {
+    if (!isAdminAuthenticated()) {
+      throw new Error('관리자 인증이 필요합니다.');
+    }
+    const cleanKey = String(subjectKey || '').trim();
+    const map = getLocalCompetencyOverrides();
+    delete map[cleanKey];
+    saveLocalCompetencyOverrides(map);
+
+    let syncedToCloud = false;
+    let error = '';
+    if (isFirebaseEnabled()) {
+      try {
+        const res = await fetch(firestoreDocUrl('competencies', `subject_${cleanKey}`), { method: 'DELETE' });
+        if (res.ok || res.status === 404) syncedToCloud = true;
+        else error = translateNetworkError(null, res.status);
+      } catch (err) {
+        error = translateNetworkError(err);
+      }
+    }
+    return { ok: true, syncedToCloud, error };
+  }
+
   global.AuthStore = {
     getCurrentUser,
     isAuthorized,
@@ -631,5 +1241,25 @@
     addInviteCode,
     removeInviteCode,
     isFirebaseEnabled,
+    // 관리자 인증
+    isAdminAuthenticated,
+    verifyAdminPasscode,
+    clearAdminAuth,
+    // 장서 동기화 (IndexedDB + Firestore 500권 분할)
+    HOLDINGS_CHUNK_SIZE,
+    holdingsScopeKey,
+    saveLocalHoldings,
+    loadLocalHoldings,
+    deleteLocalHoldings,
+    fetchRemoteHoldingsMeta,
+    downloadRemoteHoldings,
+    saveMemberHoldings,
+    syncMemberHoldings,
+    deleteMemberHoldings,
+    // 교과 핵심역량 전체 이용자 편집 동기화
+    getLocalCompetencyOverrides,
+    loadAllCompetencyOverrides,
+    saveCompetencyOverride,
+    resetCompetencyOverride,
   };
 })(window);

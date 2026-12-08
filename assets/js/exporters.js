@@ -43,7 +43,8 @@
       if (plan.libraryStandard) {
         lines.push(`- **2022 도서관과 정보생활 성취기준**: ${plan.libraryStandard.code} ${plan.libraryStandard.text}`);
       }
-      lines.push(`- **${plan.track === 'C' ? '도서관과 정보생활 교과 역량' : `${plan.subjectShort} 교과 핵심역량`}**: ${plan.competencies.join(', ')}`);
+      const compNames = (plan.competencies || []).map(c => global.Util.competencyName(c)).filter(Boolean);
+      lines.push(`- **${plan.track === 'C' ? '도서관과 정보생활 교과 역량' : `${plan.subjectShort} 교과 핵심역량`}**: ${compNames.length ? compNames.join(', ') : '이 교과의 핵심역량 정보가 없습니다'}`);
       lines.push(`- **핵심 개념**: ${plan.conceptualFrame.macroConcepts.join(', ')}`);
       lines.push(`- **핵심 이해 문장(원리)**: ${plan.conceptualFrame.generalization}`);
       lines.push(`- **적용 수업 전략**: ${plan.strategies.map(s => s.name).join(' → ')}`);
@@ -310,7 +311,7 @@ ${plan.subjectStandard ? `- 교과 성취기준: ${plan.subjectStandard.code} ${
 - 선택한 수업 전략: ${plan.strategies.map(s => `【${s.name}】(${s.cat})`).join(' → ')}${plan.kdcRecommendations && plan.kdcRecommendations.length ? `\n- 추천 KDC 분류: ${plan.kdcRecommendations.map(k => `${k.code} ${k.name}`).join(', ')}` : ''}${plan.track === 'A' && plan.cooperationDesignMeta ? `\n- 도서관 탐구활동: ${plan.cooperationDesignMeta.infoActivities.map(a => a.label).join(' · ')}\n- 교사 간 협력수업 형태: ${plan.cooperationDesignMeta.coTeachingApproach.label}\n- 시간표 운영: ${plan.cooperationDesignMeta.scheduleModel.label}\n- 디지털·도서관 도구 활용: ${plan.cooperationDesignMeta.picratIntegration.surfaceLabel} (${plan.cooperationDesignMeta.picratIntegration.toolExamples.join(', ')})` : ''}
 
 [요청 사항]
-1. 위 맥락을 완벽히 반영하여 ${plan.track === 'A' ? '교과교사와 사서교사의 발문·역할이 분리된 2열 협력수업' : '단계별 발문과 도움 질문이 구체적으로 드러난 1열'} 40분 차시 지도안을 초등 ${plan.grade}학년 눈높이에 맞게 작성해 주세요. 함양 교과역량은 반드시 해당 교과의 공식 핵심역량(${plan.competencies.join(', ')})으로만 한정하여 표기하세요.
+1. 위 맥락을 완벽히 반영하여 ${plan.track === 'A' ? '교과교사와 사서교사의 발문·역할이 분리된 2열 협력수업' : '단계별 발문과 도움 질문이 구체적으로 드러난 1열'} 40분 차시 지도안을 초등 ${plan.grade}학년 눈높이에 맞게 작성해 주세요. 함양 교과역량은 반드시 해당 교과의 공식 핵심역량(${(plan.competencies || []).map(c => global.Util.competencyName(c)).filter(Boolean).join(', ') || '이 교과의 핵심역량 정보가 없습니다'})으로만 한정하여 표기하세요.
 2. '${text.title}' 주제의 ${plan.grade}학년 눈높이 수업용 읽기 텍스트(4문단, 사실 문장 2개·의견 문장 2개 포함, 거짓 도서명·가상 저자 표기 금지)와, 선택한 전략(${plan.strategies.map(s => s.name).join(', ')})에 맞추어 교사가 바로 인쇄해 배부할 수 있는 학생용 활동지 문항(예시 답안 표출 금지, 학생 작성 공간 확보)을 작성해 주세요.`;
   }
 
